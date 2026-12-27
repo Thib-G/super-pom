@@ -10,6 +10,8 @@ Répondre en français.
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
 - **Jeu : étapes 1 à 4 faites** et testées dans le navigateur avec des touches simulées : bonds, saut, bananes, écrasements, vagues, trois sortes de monstres, 5 vies, fin de partie et record (localStorage `super-pom-record`).
 - **Étape 5 en cours** : version mobile faite (commandes tactiles, testées avec des doigts simulés, pas encore sur un vrai téléphone). Restent : musique, manette, décor plus vivant, et le retour de l'utilisateur sur la difficulté.
+- **Riri (deuxième personnage) : modèle version 3**, visible dans la visionneuse. **Pas encore dans le jeu** : attendre le retour et le feu vert de l'utilisateur.
+- À faire ensuite : ajuster le gameplay (demandé par l'utilisateur, détails à lui demander).
 
 Mettre cette section à jour à chaque étape terminée.
 
@@ -20,7 +22,7 @@ Mettre cette section à jour à chaque étape terminée.
 - `monsters.js` : les sortes de monstres sont décrites dans `TYPES`. Rond (marche), sauteur (dès la vague 2, atteint les souches pour qu'elles ne soient pas un refuge), épineux (dès la vague 3, blesse Pom s'il tombe dessus sans tendre les pieds).
 - L'écrasement assis protège Pom jusqu'à l'impact seulement, puis impose un repos : sans cela, le répéter rend invincible.
 - `input.js` : clavier, souris et tactile. `input.axis()` donne la direction. En tactile (classe `touch` sur `body`) : joystick là où se pose le pouce gauche, caméra en glissant ailleurs ou depuis un bouton, visée des bananes plus large (`aimConeTouch`), caméra qui suit Pom (`cameraFollow`). Le mode bascule selon le dernier appui, doigt ou souris.
-- `bananas.js`, `effects.js`, `arena.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html`.
+- `bananas.js`, `effects.js`, `arena.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
 - Tests : en développement, `window.__pom` expose `step(1/60)` pour avancer le jeu pas à pas. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.
 
 ## Publication
@@ -70,6 +72,15 @@ Après chaque modification, regarder les rendus et les comparer aux photos avant
 - Il reste **assis**, comme sur les photos, et se déplace **par bonds sans se lever**.
 - Attaque : il tend ses jambes et écrase avec ses gros pieds.
 - Ses pieds ont la taille des photos ; ils ne grossissent (x 1,28) que pendant les deux écrasements, Stomp et Pound.
+
+## Riri, le hérisson
+
+- Voulu par l'utilisateur : « il », **beaucoup plus grand que Pom**, se déplace aussi **par bonds**. Attaques : **« posto »**, sa place, où il est invincible ; et il **mange les monstres** (il mange des limaces).
+- Photos dans `photos/riri/`. Source : `modele/build_riri.py`, avec les fonctions communes de `modele/outils.py` (`build_pom.py` garde sa propre copie). Historique : `build_riri_v1.py`, `build_riri_v2.py`, `patch_riri_v2.py`, `patch_riri_v3.py`. Pas de Python sur ce PC : lancer aussi les patchs avec Blender.
+- Sorties : `modele/riri.blend`, `modele/textures/riri_*`, `modele/rendus_riri/`, `public/models/riri.glb` (5,7 Mo, 87 000 triangles). Il mesure environ 2,4 unités de haut et regarde vers +Z dans Three.js.
+- Le pelage est fait de vraies mèches (3 500 cônes), pas seulement d'une texture.
+- Animations : Idle, Run (bond, hauteur comprise), Jump, Fall, Land, Eat (bouchée à la frame 7, soit 0,23 s), Posto (boucle, yeux clos). Bouche ouverte et paupières sont des pièces cachées, agrandies par les os `mouth`, `lidR` et `lidL`.
+- Son identité, à garder : pointe de poils au milieu du front, fils sombres qui pendent à la bouche et à la main droite, petit bout clair dans l'oreille gauche, étiquette à l'arrière.
 
 ## Étapes du jeu
 

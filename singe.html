@@ -7,12 +7,16 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #aab4c4; font-family: "Trebuchet MS", system-ui, sans-serif; }
   canvas { display: block; }
+  #persos { position: fixed; top: 16px; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; }
+  #persos a { font-weight: 700; padding: 10px 22px; border-radius: 10px; background: #fff; color: #3b2413; text-decoration: none; }
+  #persos a[aria-current] { background: #ffe14d; }
   #anims { position: fixed; bottom: 16px; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   button { font: inherit; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 10px; background: #fff; color: #3b2413; cursor: pointer; }
   button[aria-pressed="true"] { background: #6c3c26; color: #fff; }
 </style>
 </head>
 <body>
+<nav id="persos" aria-label="Personnages"></nav>
 <div id="anims"></div>
 <script type="module" src="/src/visionneuse.js"></script>
 </body>

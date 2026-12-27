@@ -8,3 +8,6 @@ photos/
 # Régénérés par modele/build_pom.py
 modele/rendus*/
 *.blend1
+
+# Python
+__pycache__/

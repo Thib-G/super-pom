@@ -1,9 +1,22 @@
-// Page de contrôle du modèle : tourner autour de Pom et jouer ses animations.
+// Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air' };
+const PERSOS = {
+  pom: { nom: 'Pom', vue: [2, 1.9, 4.6], centre: 0.9 },
+  riri: { nom: 'Riri', vue: [3.4, 2.7, 6.6], centre: 1.1 },
+};
+const wanted = new URLSearchParams(location.search).get('perso');
+const id = Object.hasOwn(PERSOS, wanted ?? '') ? wanted : 'pom', perso = PERSOS[id];
+document.title = `${perso.nom} en 3D`;
+for (const [k, p] of Object.entries(PERSOS)) {
+  const a = Object.assign(document.createElement('a'), { href: `?perso=${k}`, textContent: p.nom });
+  if (k === id) a.setAttribute('aria-current', 'page');
+  document.getElementById('persos').append(a);
+}
+
+const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air', Eat: 'Gloup !', Posto: 'Posto' };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -23,12 +36,12 @@ floor.receiveShadow = true;
 scene.add(floor);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
-camera.position.set(2, 1.9, 4.6);
+camera.position.set(...perso.vue);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0.9, 0);
+controls.target.set(0, perso.centre, 0);
 controls.enableDamping = true;
 
-const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/pom.glb`);
+const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`);
 gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
 scene.add(gltf.scene);
 const mixer = new THREE.AnimationMixer(gltf.scene);
@@ -42,6 +55,7 @@ function play(name) {
   for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.name === name);
 }
 for (const [name, label] of Object.entries(LABELS)) {
+  if (!THREE.AnimationClip.findByName(gltf.animations, name)) continue;
   const b = document.createElement('button');
   b.textContent = label;
   b.dataset.name = name;
@@ -53,6 +67,7 @@ play('Idle');
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 62 : 40; // téléphone tenu droit
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
