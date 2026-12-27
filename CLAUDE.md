@@ -1,0 +1,81 @@
+# Super Pom
+
+Jeu 3D dont le héros est le singe en peluche de l'utilisateur, modélisé d'après photos.
+Il lance des bananes qui explosent et écrase des monstres avec ses gros pieds.
+
+Répondre en français.
+
+## État
+
+- **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
+- **Jeu : étapes 1 à 4 faites** et testées dans le navigateur avec des touches simulées : bonds, saut, bananes, écrasements, vagues, trois sortes de monstres, 5 vies, fin de partie et record (localStorage `super-pom-record`).
+- **Prochaine étape : retour de l'utilisateur** sur la difficulté et le plaisir de jeu, puis étape 5.
+
+Mettre cette section à jour à chaque étape terminée.
+
+## Code du jeu (`src/`)
+
+- `main.js` : boucle, joueur, combats, vagues (`waveMonsters`), vies, menus, caméra. Tous les réglages de sensation sont dans l'objet `T` en haut du fichier.
+- `monkey.js` : charge `pom.glb` et choisit l'animation. Le lancer est additif : il se superpose aux bonds. `hopPhase` sert à ralentir Pom au contact du sol.
+- `monsters.js` : les sortes de monstres sont décrites dans `TYPES`. Rond (marche), sauteur (dès la vague 2, atteint les souches pour qu'elles ne soient pas un refuge), épineux (dès la vague 3, blesse Pom s'il tombe dessus sans tendre les pieds).
+- L'écrasement assis protège Pom jusqu'à l'impact seulement, puis impose un repos : sans cela, le répéter rend invincible.
+- `bananas.js`, `effects.js`, `arena.js`, `input.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html`.
+- Tests : en développement, `window.__pom` expose `step(1/60)` pour avancer le jeu pas à pas. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.
+
+## Publication
+
+- Dépôt : `thib-g/super-pom`, jeu sur https://thib-g.github.io/super-pom/. Chaque push sur `main` publie via `.github/workflows/pages.yml` (dans les réglages du dépôt, Pages doit avoir « GitHub Actions » comme source).
+- Le site est servi sous `/super-pom/` : aucun chemin absolu, passer par `import.meta.env.BASE_URL`.
+- `photos/` et les rendus sont exclus par `.gitignore` : ne jamais les envoyer sur GitHub sans accord explicite.
+
+## Contraintes
+
+- Pas de compte Adobe : ne pas utiliser Mixamo.
+- Squelette et animations : Blender, piloté par scripts Python. L'utilisateur ne doit pas avoir à manipuler Blender.
+- Ne pas envoyer les photos à un service tiers sans accord explicite.
+- Tous les fichiers sources restent dans ce répertoire, rien dans un dossier temporaire.
+- Garder les scripts `.py` intermédiaires dans `modele/` : ne pas les supprimer ni les écraser. Archiver la version courante (`build_pom_vN.py`) avant de la modifier.
+
+## Outils sur ce PC (Windows)
+
+- Blender 5.1.0, absent du PATH : `C:\Program Files\Blender Foundation\Blender 5.1\blender.exe`
+- Node 24
+- Lancer un script Blender :
+
+  ```powershell
+  & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --background --python-exit-code 1 --python <script.py>
+  ```
+
+## Choix techniques
+
+- Jeu web avec Three.js et Vite, jouable dans le navigateur : `npm run dev`, puis http://localhost:5173/ (jeu) ou http://localhost:5173/singe.html (visionneuse du modèle).
+- Pom est modélisé dans Blender d'après les photos, sans IA image-vers-3D.
+- Garder le modèle séparé de la logique du jeu.
+
+## Pipeline du singe
+
+- `photos/` : originaux HEIC ; `photos/jpg/` : copies réduites, lisibles par les outils.
+- `modele/build_pom.py` fait tout (forme, texture, squelette, animations, export, rendus). C'est la source : ne pas retoucher `pom.blend` à la main, il est régénéré.
+- Historique : chaque `patch_vN.py` transforme `build_pom_v(N-1).py` en version N. Versions 1 et 2 debout, à partir de la 3 assis. Les rendus de la version 2 sont dans `modele/rendus_v2/`.
+- Sorties : `modele/pom.blend`, `modele/textures/`, `modele/rendus/`, `public/models/pom.glb`.
+- Animations : Idle, Run (bond sur place, à répéter ; la hauteur du bond est dans l'animation), Jump, Fall, Land, Throw, Stomp (attaque assise, impact à 0,30 s, pieds jusqu'à 1,5 unité devant lui), Pound (attaque en l'air, plantes de pieds à l'origine). La banane part de l'os `handR`. Pom assis mesure 1,85 unité et regarde vers +Z dans Three.js.
+
+L'usure de la fourrure (trame crème apparente) est l'identité de Pom : chaque tache est relevée sur les photos, ne pas la « réparer ». Seuls les trous du torse et la colle sous la truffe ont été omis.
+
+Après chaque modification, regarder les rendus et les comparer aux photos avant de les montrer à l'utilisateur.
+
+## Comportement de Pom (demandé par l'utilisateur)
+
+- Il reste **assis**, comme sur les photos, et se déplace **par bonds sans se lever**.
+- Attaque : il tend ses jambes et écrase avec ses gros pieds.
+- Ses pieds ont la taille des photos ; ils ne grossissent (x 1,28) que pendant les deux écrasements, Stomp et Pound.
+
+## Étapes du jeu
+
+1. Base : arène, caméra à la 3e personne, se déplacer par bonds et sauter.
+2. Bananes : lancer en cloche, explosion, dégâts de zone, monstres projetés.
+3. Gros pieds : retomber sur un monstre l'aplatit et fait rebondir le singe ; jambes tendues, il écrase devant lui (assis) ou sous lui (en l'air, avec onde de choc).
+4. Monstres : 2 ou 3 types, par vagues, avec score et vies.
+5. Finitions : sons, particules, tremblement de caméra, manette ou mobile.
+
+Après l'étape 3, faire tester à l'utilisateur : lancer et écraser doivent déjà être amusants avant de continuer.

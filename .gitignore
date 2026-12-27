@@ -1,0 +1,10 @@
+node_modules/
+dist/
+
+# Photos personnelles : elles restent sur le PC, jamais sur GitHub
+photos/
+*.heic
+
+# Régénérés par modele/build_pom.py
+modele/rendus*/
+*.blend1
