@@ -19,6 +19,16 @@
   #result:empty { display: none; }
   #combo { position: absolute; top: 18%; width: 100%; text-align: center; font-size: 48px; color: #ffe14d; opacity: 0; }
   #aim { position: absolute; top: 42%; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #3b241399; }
+  #super { position: absolute; top: 60px; left: 24px; font-size: 24px; }
+  #super i { font-style: normal; opacity: .5; filter: grayscale(1); }
+  #super i.on { opacity: 1; filter: none; }
+  #super.ready { color: #ffe14d; }
+  .pad.super { border-color: #ffe14d; box-shadow: 0 0 0 4px #ffe14d99; }
+  .riri .pour-pom, body:not(.riri) .pour-riri { display: none; }
+  #heroes { display: flex; gap: 12px; justify-content: center; margin: 0 0 20px; }
+  #heroes[hidden] { display: none; }
+  #heroes button { font-size: 20px; padding: 8px 24px; background: #3b2413; color: #fff; border: 3px solid #ffffff80; }
+  #heroes button[aria-pressed=true] { border-color: #ffe14d; color: #ffe14d; }
   /* Commandes tactiles */
   #touch { position: fixed; inset: 0; display: none; touch-action: none; }
   .touch #touch { display: block; }
@@ -36,6 +46,7 @@
   #pause { position: absolute; top: calc(56px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; border-radius: 12px; font-size: 18px; background: #3b2413a6; color: #fff; }
   .touch .souris, body:not(.touch) .doigts { display: none; }
   .touch #score { font-size: 24px; top: calc(14px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); }
+  .touch #super { font-size: 18px; top: calc(48px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); }
   .touch #wave { font-size: 18px; top: calc(18px + env(safe-area-inset-top)); }
   .touch #lives { font-size: 24px; top: calc(12px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); }
   .touch #combo { font-size: 32px; }
@@ -47,36 +58,46 @@
   dt { text-align: right; font-weight: 700; color: #ffe14d; }
   dd { margin: 0; text-align: left; }
   button:disabled { opacity: .6; cursor: wait; }
-  @media (max-height: 480px) { h1 { margin-bottom: 8px; } dl { font-size: 15px; gap: 4px 16px; margin-bottom: 12px; } #result { font-size: 18px; margin-bottom: 12px; } }
+  @media (max-height: 480px) { h1 { margin-bottom: 8px; } dl { font-size: 15px; gap: 4px 16px; margin-bottom: 12px; } #result { font-size: 18px; margin-bottom: 12px; } #heroes { margin-bottom: 8px; } #heroes button { font-size: 16px; padding: 4px 20px; } }
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
 </style>
 </head>
 <body>
-<div id="hud"><div id="score">0</div><div id="wave"></div><div id="lives"></div><div id="banner"></div><div id="combo"></div><div id="aim"></div></div>
+<div id="hud"><div id="score">0</div><div id="super"></div><div id="wave"></div><div id="lives"></div><div id="banner"></div><div id="combo"></div><div id="aim"></div></div>
 <div id="touch">
   <div id="stick" hidden><i></i></div>
   <button class="pad" data-action="jump"><b>⬆</b>Saut</button>
-  <button class="pad" data-action="pound"><b>🦶</b>Pieds</button>
-  <button class="pad" data-action="throw" aria-label="Lancer une banane"><b>🍌</b></button>
+  <button class="pad" data-action="pound"><b class="pour-pom">🦶</b><b class="pour-riri">💤</b><span class="pour-pom">Pieds</span><span class="pour-riri">Posto</span></button>
+  <button class="pad" data-action="throw" aria-label="Lancer une banane"><b class="pour-pom">🍌</b><b class="pour-riri">😋</b></button>
   <button id="pause" aria-label="Pause">❚❚</button>
 </div>
 <div id="menu"><div>
   <h1 id="title">Super Pom</h1>
   <p id="result"></p>
+  <div id="heroes" role="group" aria-label="Choisir son personnage">
+    <button data-hero="pom" aria-pressed="true" disabled>Pom</button>
+    <button data-hero="riri" aria-pressed="false" disabled>Riri</button>
+  </div>
   <dl class="souris">
     <dt>ZQSD ou flèches</dt><dd>avancer par bonds</dd>
     <dt>Souris</dt><dd>regarder</dd>
-    <dt>Espace</dt><dd>sauter (retombe sur les monstres !)</dd>
-    <dt>Clic gauche ou F</dt><dd>lancer une banane explosive</dd>
-    <dt>Clic droit ou E</dt><dd>écraser avec ses gros pieds (au sol ou en l'air)</dd>
+    <dt>Espace</dt><dd>sauter<span class="pour-pom"> (retombe sur les monstres !)</span></dd>
+    <dt>Clic gauche ou F</dt><dd class="pour-pom">lancer une banane explosive</dd><dd class="pour-riri">Gloup ! manger le monstre devant lui</dd>
+    <dt>Clic droit ou E</dt><dd class="pour-pom">écraser avec ses gros pieds (au sol ou en l'air)</dd><dd class="pour-riri">posto : invincible, 3 fois par vague</dd>
+    <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
+    <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur de plus s'il la mange</dd>
     <dt>Échap</dt><dd>pause</dd>
   </dl>
   <dl class="doigts">
     <dt>Pouce gauche</dt><dd>avancer par bonds</dd>
     <dt>Glisser à droite</dt><dd>tourner la caméra</dd>
-    <dt>Saut</dt><dd>retombe sur les monstres !</dd>
-    <dt>Banane</dt><dd>vise toute seule, explose</dd>
-    <dt>Pieds</dt><dd>écrase, au sol ou en l'air</dd>
+    <dt class="pour-pom">Saut</dt><dd class="pour-pom">retombe sur les monstres !</dd>
+    <dt class="pour-pom">Banane</dt><dd class="pour-pom">vise toute seule, explose</dd>
+    <dt class="pour-riri">😋</dt><dd class="pour-riri">Gloup ! mange les monstres</dd>
+    <dt class="pour-pom">Pieds</dt><dd class="pour-pom">écrase, au sol ou en l'air</dd>
+    <dt class="pour-riri">Posto</dt><dd class="pour-riri">invincible, 3 fois par vague</dd>
+    <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements</dd>
+    <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur de plus</dd>
   </dl>
   <button id="play" disabled>Chargement…</button>
 </div></div>

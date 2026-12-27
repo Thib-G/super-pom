@@ -10,16 +10,16 @@ Répondre en français.
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
 - **Jeu : étapes 1 à 4 faites** et testées dans le navigateur avec des touches simulées : bonds, saut, bananes, écrasements, vagues, trois sortes de monstres, 5 vies, fin de partie et record (localStorage `super-pom-record`).
 - **Étape 5 en cours** : version mobile faite (commandes tactiles, testées avec des doigts simulés, pas encore sur un vrai téléphone). Restent : musique, manette, décor plus vivant, et le retour de l'utilisateur sur la difficulté.
-- **Riri (deuxième personnage) : modèle version 3**, visible dans la visionneuse. **Pas encore dans le jeu** : attendre le retour et le feu vert de l'utilisateur.
-- À faire ensuite : ajuster le gameplay (demandé par l'utilisateur, détails à lui demander).
+- **Riri (deuxième personnage) : modèle version 3 validé, et jouable** (choix Pom ou Riri au menu, règles plus bas). Testé avec des touches simulées ; reste à recueillir l'avis de l'utilisateur sur l'équilibre.
+- Gameplay ajusté à la demande de l'utilisateur : piquants rétractables et Super Gros Pied (voir « Comportement de Pom »).
 
 Mettre cette section à jour à chaque étape terminée.
 
 ## Code du jeu (`src/`)
 
 - `main.js` : boucle, joueur, combats, vagues (`waveMonsters`), vies, menus, caméra. Tous les réglages de sensation sont dans l'objet `T` en haut du fichier.
-- `monkey.js` : charge `pom.glb` et choisit l'animation. Le lancer est additif : il se superpose aux bonds. `hopPhase` sert à ralentir Pom au contact du sol.
-- `monsters.js` : les sortes de monstres sont décrites dans `TYPES`. Rond (marche), sauteur (dès la vague 2, atteint les souches pour qu'elles ne soient pas un refuge), épineux (dès la vague 3, blesse Pom s'il tombe dessus sans tendre les pieds).
+- `monkey.js` : `createHero(id)` charge `pom.glb` ou `riri.glb` et choisit l'animation. Le lancer est additif : il se superpose aux bonds. `hopPhase` sert à ralentir le héros au contact du sol. Réglages propres à chaque héros : `HEROES` dans `main.js`. Riri n'est chargé que si on le choisit.
+- `monsters.js` : les sortes de monstres sont décrites dans `TYPES`. Rond (marche), sauteur (dès la vague 2, atteint les souches pour qu'elles ne soient pas un refuge), épineux (dès la vague 3 ; piquants sortis 2 s puis rentrés 2 s, ils frémissent avant de ressortir ; `m.spiky` = sortis), limace (`harmless`, seulement avec Riri, une par vague, ne compte pas pour finir la vague).
 - L'écrasement assis protège Pom jusqu'à l'impact seulement, puis impose un repos : sans cela, le répéter rend invincible.
 - `input.js` : clavier, souris et tactile. `input.axis()` donne la direction. En tactile (classe `touch` sur `body`) : joystick là où se pose le pouce gauche, caméra en glissant ailleurs ou depuis un bouton, visée des bananes plus large (`aimConeTouch`), caméra qui suit Pom (`cameraFollow`). Le mode bascule selon le dernier appui, doigt ou souris.
 - `bananas.js`, `effects.js`, `arena.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
@@ -71,11 +71,15 @@ Après chaque modification, regarder les rendus et les comparer aux photos avant
 
 - Il reste **assis**, comme sur les photos, et se déplace **par bonds sans se lever**.
 - Attaque : il tend ses jambes et écrase avec ses gros pieds.
-- Ses pieds ont la taille des photos ; ils ne grossissent (x 1,28) que pendant les deux écrasements, Stomp et Pound.
+- Piquants sortis, un épineux blesse Pom dans tous ses écrasements ; rentrés, il s'écrase normalement. Les bananes marchent toujours.
+- **Super Gros Pied** : gagné après 3 sauts + écrasements réussis (l'écrasement assis ne compte pas), il permet d'écraser une fois les épineux piquants sortis, puis il faut en refaire 3. Il n'est dépensé que sur des piquants sortis.
+- Ses pieds ont la taille des photos ; ils ne grossissent (x 1,28) que pendant les deux écrasements, Stomp et Pound, et x 1,5 de plus en l'air ou en écrasant quand le Super Gros Pied est prêt.
 
 ## Riri, le hérisson
 
 - Voulu par l'utilisateur : « il », **beaucoup plus grand que Pom**, se déplace aussi **par bonds**. Attaques : **« posto »**, sa place, où il est invincible ; et il **mange les monstres** (il mange des limaces).
+- Règles données par l'utilisateur : **3 postos par tour** (compris comme : par vague), invincible pendant le posto ; il mange les monstres, mais les épineux seulement piquants rentrés, sinon il perd une vie ; **manger une limace lui donne un cœur** (5 au maximum).
+- Choix faits sans lui, à confirmer : posto n'importe où au sol, 3 s, un deuxième appui l'arrête, ce qui le touche rebondit ; une bouchée avale jusqu'à 3 monstres ; tomber sur un monstre l'assomme sans le tuer.
 - Photos dans `photos/riri/`. Source : `modele/build_riri.py`, avec les fonctions communes de `modele/outils.py` (`build_pom.py` garde sa propre copie). Historique : `build_riri_v1.py`, `build_riri_v2.py`, `patch_riri_v2.py`, `patch_riri_v3.py`. Pas de Python sur ce PC : lancer aussi les patchs avec Blender.
 - Sorties : `modele/riri.blend`, `modele/textures/riri_*`, `modele/rendus_riri/`, `public/models/riri.glb` (5,7 Mo, 87 000 triangles). Il mesure environ 2,4 unités de haut et regarde vers +Z dans Three.js.
 - Le pelage est fait de vraies mèches (3 500 cônes), pas seulement d'une texture.

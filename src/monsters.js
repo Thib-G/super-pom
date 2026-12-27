@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { ARENA_RADIUS, collide, groundAt } from './arena.js';
 
 const GRAVITY = 28;
+// Piquants : sortis 2 s, rentrés 2 s ; ils frémissent juste avant de ressortir
+const SPIKES_OUT = 2, SPIKES_IN = 2, SPIKES_WARN = 0.45;
 
 // radius et height servent aux collisions ; points : gain de base quand Pom l'écrase
 export const TYPES = {
@@ -9,12 +11,14 @@ export const TYPES = {
   rond: { radius: 0.7, height: 1.2, speed: [2.2, 3.8], points: 100, colors: [0x9b5de5, 0xe5567a] },
   // Petit et rapide, avance par grands sauts : peut monter sur les souches
   sauteur: { radius: 0.55, height: 0.95, speed: [4.6, 5.6], points: 150, colors: [0x2fb7a8], hop: 11.5 },
-  // Lent, couvert de piquants : interdit de lui tomber dessus, il faut une banane ou les pieds
-  epineux: { radius: 0.8, height: 1.4, speed: [1.7, 2.3], points: 200, colors: [0xf08a24], spiky: true },
+  // Lent. Piquants sortis, il blesse les pieds de Pom (sauf Super Gros Pied) ; rentrés, il s'écrase comme les autres
+  epineux: { radius: 0.8, height: 1.4, speed: [1.7, 2.3], points: 200, colors: [0xf08a24], spikes: true },
+  // Inoffensive, fuit Riri : la manger rend un cœur
+  limace: { radius: 0.5, height: 0.6, speed: [1.3, 1.8], points: 50, colors: [0xc98a5b], harmless: true },
 };
 
 const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
-const skins = {}, white = mat(0xffffff), dark = mat(0x1c1220), horn = mat(0xffe9c0);
+const skins = {}, white = mat(0xffffff), dark = mat(0x1c1220), red = mat(0xff4d5e), horn = mat(0xffe9c0);
 const sphere = new THREE.SphereGeometry(1, 20, 14), cone = new THREE.ConeGeometry(0.12, 0.35, 8), brow = new THREE.BoxGeometry(1, 1, 1);
 
 function buildMesh(type, color) {
@@ -39,6 +43,19 @@ function buildMesh(type, color) {
     add(sphere, dark, 0, 0.5, 0.36, 0.2, 0.05, 0.07);
     return g;
   }
+  if (type === 'limace') {
+    add(sphere, skin, 0, 0.2, -0.1, 0.27, 0.2, 0.62);
+    add(sphere, skin, 0, 0.32, 0.36, 0.2, 0.24, 0.22);
+    for (const s of [-1, 1]) {
+      add(sphere, skin, s * 0.11, 0.58, 0.45, 0.035, 0.16, 0.035);
+      add(sphere, white, s * 0.12, 0.74, 0.46, 0.085);
+      add(sphere, dark, s * 0.12, 0.75, 0.53, 0.042);
+      add(sphere, red, s * 0.08, 1.2, 0, 0.11, 0.11, 0.07); // petit cœur au-dessus d'elle
+    }
+    add(cone, red, 0, 1.06, 0, 1.35, 0.75, 0.6).rotation.x = Math.PI;
+    add(sphere, dark, 0, 0.3, 0.57, 0.08, 0.02, 0.03);
+    return g;
+  }
   const big = type === 'epineux' ? 1.12 : 1;
   add(sphere, skin, 0, 0.55 * big, 0, 0.68 * big, 0.6 * big, 0.64 * big);
   for (const s of [-1, 1]) {
@@ -50,13 +67,19 @@ function buildMesh(type, color) {
   }
   add(sphere, dark, 0, 0.42 * big, 0.58 * big, 0.24, 0.09, 0.08);
   if (type === 'epineux') {
+    // Groupe centré dans le corps : le réduire fait rentrer les piquants
+    const spikes = g.userData.spikes = new THREE.Group();
+    spikes.position.y = 0.62;
+    g.add(spikes);
     const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
     for (const [tilt, count] of [[0, 1], [0.6, 6], [1.2, 9]]) {
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + tilt;
         dir.set(Math.sin(tilt) * Math.sin(a), Math.cos(tilt), Math.sin(tilt) * Math.cos(a));
         if (dir.z > 0.55) continue; // laisse le visage dégagé
-        add(cone, horn, dir.x * 0.82, 0.62 + dir.y * 0.74, dir.z * 0.78, 1.15, 1.3, 1.15).quaternion.setFromUnitVectors(up, dir);
+        const spike = add(cone, horn, dir.x * 0.82, dir.y * 0.74, dir.z * 0.78, 1.15, 1.3, 1.15);
+        spike.quaternion.setFromUnitVectors(up, dir);
+        spikes.add(spike);
       }
     }
   }
@@ -69,10 +92,11 @@ export function createMonsters(scene) {
   function spawn(x, z, type = 'rond', pace = 1) {
     const def = TYPES[type], color = def.colors[Math.floor(Math.random() * def.colors.length)];
     const m = {
-      type, color, radius: def.radius, height: def.height, spiky: !!def.spiky, points: def.points, hop: def.hop,
+      type, color, radius: def.radius, height: def.height, spiky: !!def.spikes, points: def.points, hop: def.hop, harmless: !!def.harmless,
       object: buildMesh(type, color),
       pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(),
-      state: 'walk', // walk | flung | stunned | dying (projeté, mort) | flat
+      state: 'walk', // walk | flung | stunned | dying (projeté, mort) | flat | eaten
+      spikeTime: Math.random() * SPIKES_OUT, spikeOut: 1,
       timer: 0, hopTimer: Math.random() * 0.6, age: Math.random() * 10,
       speed: (def.speed[0] + Math.random() * (def.speed[1] - def.speed[0])) * pace,
     };
@@ -84,7 +108,7 @@ export function createMonsters(scene) {
 
   function walk(m, dt, player, grounded) {
     const dx = player.x - m.pos.x, dz = player.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
-    const angle = Math.atan2(dx, dz) + (d > 5 ? Math.sin(m.age * 1.3) * 0.5 : 0);
+    const angle = Math.atan2(dx, dz) + (m.harmless ? Math.PI + Math.sin(m.age * 0.7) * 1.2 : d > 5 ? Math.sin(m.age * 1.3) * 0.5 : 0);
     if (m.hop) {
       if (grounded) {
         m.vel.x = m.vel.z = 0;
@@ -104,7 +128,17 @@ export function createMonsters(scene) {
     m.pos.z += m.vel.z * dt;
   }
 
-  return {
+  // m.spiky : les piquants sont sortis, donc dangereux
+  function updateSpikes(m, dt) {
+    m.spikeTime = (m.spikeTime + dt) % (SPIKES_OUT + SPIKES_IN);
+    m.spiky = m.spikeTime < SPIKES_OUT;
+    const warn = m.spikeTime > SPIKES_OUT + SPIKES_IN - SPIKES_WARN;
+    const goal = m.spiky ? 1 : warn ? 0.72 + 0.06 * Math.sin(m.age * 60) : 0.5;
+    m.spikeOut += (goal - m.spikeOut) * (1 - Math.exp(-22 * dt));
+    m.object.userData.spikes.scale.setScalar(m.spikeOut);
+  }
+
+  const monsters = {
     list,
     spawn,
     clear() {
@@ -126,6 +160,12 @@ export function createMonsters(scene) {
       m.timer = 1.1;
       m.pos.y = groundAt(m.pos.x, m.pos.z, m.pos.y);
     },
+    // Avalé : il file vers la bouche en rapetissant
+    eat(m, mouth) {
+      m.state = 'eaten';
+      m.timer = 0.16;
+      m.mouth = mouth;
+    },
     // Projette un monstre depuis un point ; lethal : il éclate en retombant
     fling(m, from, power, lethal) {
       const dx = m.pos.x - from.x, dz = m.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
@@ -139,11 +179,16 @@ export function createMonsters(scene) {
         m.age += dt;
         m.timer -= dt;
         let gone = false;
+        if (TYPES[m.type].spikes && monsters.isAlive(m)) updateSpikes(m, dt);
 
         if (m.state === 'flat') {
           const k = Math.min(1, (1.1 - m.timer) / 0.07), fade = Math.min(1, m.timer / 0.25);
           o.rotation.set(0, o.rotation.y, 0);
           o.scale.set((1 + 0.8 * k) * fade, 1 - 0.92 * k, (1 + 0.8 * k) * fade);
+          gone = m.timer <= 0;
+        } else if (m.state === 'eaten') {
+          m.pos.lerp(m.mouth, 1 - Math.exp(-20 * dt));
+          o.scale.setScalar(Math.max(0.01, m.timer / 0.16));
           gone = m.timer <= 0;
         } else if (m.state === 'flung' || m.state === 'dying') {
           m.vel.y -= GRAVITY * dt;
@@ -185,4 +230,5 @@ export function createMonsters(scene) {
       }
     },
   };
+  return monsters;
 }

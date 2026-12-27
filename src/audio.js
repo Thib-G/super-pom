@@ -47,6 +47,12 @@ export const sounds = {
   squash: (combo) => { tone('square', 240 + 70 * combo, 70, 0.14, 0.09); hiss(1400, 300, 0.12, 0.3); },
   pound: () => { tone('sine', 110, 28, 0.45, 0.6); hiss(700, 60, 0.35, 0.4); },
   wave: () => [392, 523, 659].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.22, 0.2), i * 110)),
+  eat: () => { hiss(900, 200, 0.1, 0.35); tone('sine', 300, 90, 0.12, 0.35); setTimeout(() => tone('sine', 140, 330, 0.12, 0.3), 110); },
+  miss: () => tone('sine', 240, 140, 0.09, 0.15),
+  posto: () => { tone('triangle', 330, 494, 0.3, 0.2); tone('sine', 165, 247, 0.4, 0.2); },
+  bump: () => tone('sine', 190, 110, 0.12, 0.25),
+  heart: () => [659, 988].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.22, 0.22), i * 110)),
+  super: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.2, 0.2), i * 70)),
   over: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone('triangle', f, f * 0.97, 0.35, 0.22), i * 200)),
   hurt: () => tone('sawtooth', 420, 130, 0.25, 0.09),
 };

@@ -1,15 +1,16 @@
-// Pom : charge le modèle et choisit l'animation selon ce que fait le joueur.
-// Origine au sol sous ses fesses, regarde vers +Z, 1,85 de haut.
+// Pom ou Riri : charge le modèle et choisit l'animation selon ce que fait le joueur.
+// Origine au sol, regarde vers +Z. Pom : 1,85 de haut ; Riri : 2,4.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const ONCE = ['Jump', 'Land', 'Pound', 'Stomp'];
-const SPEED = { Run: 1.15, Land: 1.3 };
+const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat'];
+const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3 };
 const THROW_SPEED = 1.3;
+const SUPER_FOOT = 1.5; // Super Gros Pied : taille des pieds en l'air et pendant l'écrasement
 const THROW_BONES = /^(chest|head|armR|armL|forearmR|forearmL)\./;
 
-export async function createMonkey(url = `${import.meta.env.BASE_URL}models/pom.glb`) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+export async function createHero(id) {
+  const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`);
   const object = gltf.scene;
   object.traverse((o) => {
     if (o.isMesh) {
@@ -29,9 +30,10 @@ export async function createMonkey(url = `${import.meta.env.BASE_URL}models/pom.
     a.clampWhenFinished = ONCE.includes(clip.name);
     a.timeScale = SPEED[clip.name] ?? 1;
   }
-  actions.Throw.timeScale = THROW_SPEED;
+  if (actions.Throw) actions.Throw.timeScale = THROW_SPEED; // Riri ne lance rien
 
-  let current = 'Idle', landing = 0;
+  const feet = ['footL', 'footR'].map((n) => object.getObjectByName(n)).map((bone) => ({ bone, base: bone.scale.clone() }));
+  let current = 'Idle', landing = 0, footSize = 1;
   actions.Idle.play();
 
   function play(name, fade = 0.1, restart = false) {
@@ -53,16 +55,22 @@ export async function createMonkey(url = `${import.meta.env.BASE_URL}models/pom.
     throwBanana() { actions.Throw.reset().play(); },
     jump() { play('Jump', 0.05, true); },
     land() { landing = 0.2; },
-    update(dt, { moving, grounded, vy, pounding, stomping }) {
+    update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto }) {
       landing -= dt;
-      if (pounding) play('Pound', 0.05);
+      if (posto) play('Posto', 0.12);
+      else if (eating) play('Eat', 0.04);
+      else if (pounding) play('Pound', 0.05);
       else if (stomping) play('Stomp', 0.05);
       else if (!grounded) play(vy > 0 ? 'Jump' : 'Fall', 0.12);
       else if (moving) play('Run', 0.06);
       else if (hopPhase() > 0.1 && hopPhase() < 0.88) { /* il termine son bond avant de s'arrêter */ }
       else if (landing > 0) play('Land', 0.04);
       else if (current !== 'Land' || actions.Land.paused) play('Idle', 0.12);
+      // Agrandit les pieds par-dessus l'animation, qui ne réécrit l'échelle que lorsqu'elle change
+      for (const f of feet) f.bone.scale.copy(f.base);
       mixer.update(dt);
+      footSize += ((superFoot && (!grounded || stomping) ? SUPER_FOOT : 1) - footSize) * (1 - Math.exp(-18 * dt));
+      for (const f of feet) { f.base.copy(f.bone.scale); f.bone.scale.multiplyScalar(footSize); }
     },
   };
 }
