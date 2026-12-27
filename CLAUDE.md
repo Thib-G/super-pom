@@ -10,7 +10,7 @@ Répondre en français.
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
 - **Jeu : étapes 1 à 4 faites** et testées dans le navigateur avec des touches simulées : bonds, saut, bananes, écrasements, vagues, trois sortes de monstres, 5 vies, fin de partie et record (localStorage `super-pom-record`).
 - **Étape 5 en cours** : version mobile faite (commandes tactiles, testées avec des doigts simulés, pas encore sur un vrai téléphone). Restent : musique, manette, décor plus vivant, et le retour de l'utilisateur sur la difficulté.
-- **Riri (deuxième personnage) : modèle version 4 validé (d'après les photos du 27/12 à 16 h 20), et jouable** (choix Pom ou Riri au menu, règles plus bas). Testé avec des touches simulées ; reste à recueillir l'avis de l'utilisateur sur l'équilibre.
+- **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix Pom ou Riri au menu, règles plus bas). Testé avec des touches simulées ; reste à recueillir l'avis de l'utilisateur sur l'équilibre.
 - Gameplay ajusté à la demande de l'utilisateur : piquants rétractables et Super Gros Pied (voir « Comportement de Pom »).
 
 Mettre cette section à jour à chaque étape terminée.
@@ -80,11 +80,11 @@ Après chaque modification, regarder les rendus et les comparer aux photos avant
 - Voulu par l'utilisateur : « il », **beaucoup plus grand que Pom**, se déplace aussi **par bonds**. Attaques : **« posto »**, sa place, où il est invincible ; et il **mange les monstres** (il mange des limaces).
 - Règles données par l'utilisateur : **3 postos par tour** (compris comme : par vague), invincible pendant le posto ; il mange les monstres, mais les épineux seulement piquants rentrés, sinon il perd une vie ; **manger une limace lui donne un cœur** (5 au maximum).
 - Choix faits sans lui, à confirmer : posto n'importe où au sol, 3 s, un deuxième appui l'arrête, ce qui le touche rebondit ; une bouchée avale jusqu'à 3 monstres ; tomber sur un monstre l'assomme sans le tuer.
-- Photos dans `photos/riri/`. Source : `modele/build_riri.py`, avec les fonctions communes de `modele/outils.py` (`build_pom.py` garde sa propre copie). Historique : `build_riri_v1.py`, `build_riri_v2.py`, `build_riri_v3.py`, `patch_riri_v2.py`, `patch_riri_v3.py`, `patch_riri_v4.py` (part de `build_riri_v3.py`). Rendus de la version 3 : `modele/rendus_riri_v3/`. Pas de Python sur ce PC : lancer aussi les patchs avec Blender.
-- Sorties : `modele/riri.blend`, `modele/textures/riri_*`, `modele/rendus_riri/`, `public/models/riri.glb` (6,3 Mo, 93 000 triangles). Il mesure environ 2,4 unités de haut et regarde vers +Z dans Three.js.
-- Le pelage est fait de vraies mèches (5 400 cônes fins), pas seulement d'une texture.
+- Photos dans `photos/riri/`. Source : `modele/build_riri.py`, avec les fonctions communes de `modele/outils.py` (`build_pom.py` garde sa propre copie). Historique : `build_riri_v1.py`, `build_riri_v2.py`, `build_riri_v3.py`, `patch_riri_v2.py`, `patch_riri_v3.py`, `patch_riri_v4.py`, `build_riri_v4.py`, `patch_riri_v5.py` (chaque patch part du `build` précédent). Anciens rendus : `modele/rendus_riri_v3/`, `modele/rendus_riri_v4/`. Pas de Python sur ce PC : lancer aussi les patchs avec Blender.
+- Sorties : `modele/riri.blend`, `modele/textures/riri_*`, `modele/rendus_riri/`, `public/models/riri.glb` (6,5 Mo, 96 000 triangles). Il mesure environ 2,4 unités de haut et regarde vers +Z dans Three.js.
+- Le pelage est fait de vraies mèches (5 600 cônes fins), pas seulement d'une texture.
 - Animations : Idle, Run (bond, hauteur comprise), Jump, Fall, Land, Eat (bouchée à la frame 7, soit 0,23 s), Posto (boucle, yeux clos). Bouche ouverte et paupières sont des pièces cachées, agrandies par les os `mouth`, `lidR` et `lidL`.
-- Son identité, à garder : pointe de poils au milieu du front, petit bout beige dans l'oreille gauche, étiquette à l'arrière. Les fils sombres sous le nez et à la main droite, visibles sur les photos, ont été enlevés à la demande de l'utilisateur : ne pas les remettre.
+- Son identité, à garder : pointe de poils au milieu du front, petit bout beige dans l'oreille gauche, étiquette à l'arrière, ventre ivoire d'une main à l'autre, qui s'arrête à l'arrière des pieds (tout le reste du dessous est en poils). Les fils sombres sous le nez et à la main droite, visibles sur les photos, ont été enlevés à la demande de l'utilisateur : ne pas les remettre.
 
 ## Étapes du jeu
 

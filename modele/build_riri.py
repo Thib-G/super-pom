@@ -67,7 +67,7 @@ def sdf(p):
 gradient = lambda p: O.gradient(sdf, p)
 
 # ------------------------------------------------------------------ zones, relevées sur les photos
-_half = [(0.0, 1.79), (0.10, 1.82), (0.24, 1.90), (0.46, 1.93), (0.68, 1.80), (0.84, 1.58), (0.90, 1.30), (0.87, 1.02), (0.76, 0.78), (0.66, 0.62), (0.64, -0.5)]
+_half = [(0.0, 1.79), (0.10, 1.82), (0.24, 1.90), (0.46, 1.93), (0.68, 1.80), (0.84, 1.58), (0.90, 1.30), (0.88, 1.02), (0.84, 0.78), (0.80, 0.60), (0.70, 0.36), (0.62, 0.15), (0.62, -0.5)]
 FACE = _half + [(-x, z) for x, z in reversed(_half[1:])]      # pointe de poils au milieu du front
 SMILE = lambda x: 1.135 + 1.05 * x**2
 
@@ -75,12 +75,14 @@ SMILE = lambda x: 1.135 + 1.05 * x**2
 def furry(p, part):
     """Distance signée au bord du pelage : positive dans le pelage."""
     face = np.where(p[:, 1] < -0.30, poly_sd(p[:, [0, 2]], FACE), 1.0)
-    face = np.maximum(face, p[:, 1] + 0.30)
+    # Dessous : le blanc s'arrête à l'arrière des pieds, en léger arrondi ; derrière, tout est en poils
+    low = np.clip((0.75 - p[:, 2]) / 0.45, 0, 1)
+    face = np.maximum(face, p[:, 1] + 0.30 + low * (0.36 + 0.25 * p[:, 0] ** 2))
     return np.where(part == 0, face, -1.0)
 
 
 rgb = lambda *c: np.array(c) / 255
-CREAM, BELLY, VELOUR, DARK, UNDER = rgb(243, 229, 204), rgb(244, 233, 213), rgb(219, 191, 163), rgb(66, 40, 32), rgb(70, 47, 38)
+CREAM, BELLY, VELOUR, DARK, UNDER = rgb(247, 236, 215), rgb(251, 238, 215), rgb(219, 191, 163), rgb(66, 40, 32), rgb(70, 47, 38)
 
 
 def paint(p, n):
@@ -96,9 +98,9 @@ def paint(p, n):
 
     # Visage bouclé, ventre plus blanc sous la couture
     t = np.clip((0.74 - p[:, 2]) / 0.05 + 0.5, 0, 1)[:, None]
-    col = (CREAM * (1 - t) + BELLY * t) * (0.80 + 0.20 * clump + 0.12 * strand)[:, None]
+    col = (CREAM * (1 - t) + BELLY * t) * (0.80 + 0.03 * t[:, 0] + 0.20 * clump + 0.12 * strand)[:, None]
     col *= (1 - 0.10 * np.exp(-((p[:, 2] - 0.74) / 0.03) ** 2))[:, None]          # pli sous la couture
-    height = 0.012 * clump + 0.006 * strand
+    height = (0.012 * clump + 0.006 * strand) * (1 + 0.4 * t[:, 0])
     # Velours ras : museau, mains, pieds
     soft = (part == 1) | (part >= 4)
     col[soft] = (VELOUR * (0.93 + 0.12 * fine + 0.04 * clump)[:, None])[soft]
@@ -154,7 +156,7 @@ def build_tufts(rng):
     g = groups(p)
     part = np.argmin([g[k] for k in PARTS], axis=0)
     clear = (np.min([g[k] for k in PARTS[2:]], axis=0) > 0.03) & (np.minimum(g["handR"], g["handL"]) > 0.09)
-    p = p[(furry(p, part) > 0.0) & clear & (p[:, 2] > 0.075)]
+    p = p[(furry(p, part) > 0.0) & clear]
     space, seen, keep = 0.040, {}, []           # espacement régulier
     for i, q in enumerate(p):
         k = tuple(np.floor(q / space).astype(int))
@@ -166,7 +168,8 @@ def build_tufts(rng):
     m = len(p)
     flow = np.array([0, 0.75, -0.55]) + np.stack([noise(p * 2.2 + o) - 0.5 for o in (5, 25, 45)], 1) * 1.1
     flow -= n * np.sum(flow * n, 1, keepdims=True)
-    d = n * 0.85 + flow * 0.62 + rng.normal(0, 0.20, (m, 3))
+    flat = np.clip((0.16 - p[:, 2]) / 0.10, 0, 1)[:, None]          # près du sol, elles se couchent
+    d = n * (0.85 - 0.75 * flat) + flow * 0.62 + rng.normal(0, 0.20, (m, 3)) * (1 - 0.6 * flat)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     side = np.cross(d, n + rng.normal(0, 0.05, (m, 3)))
     side /= np.linalg.norm(side, axis=1, keepdims=True)
@@ -443,6 +446,11 @@ def main():
     O.shot(OUT, "main_droite", -75, 1.6, 4.5, (-0.6, -0.7, 0.8))
     O.shot(OUT, "dessus", -12, 6.0, 4.2, T)
     O.shot(OUT, "visage", 20, 1.9, 4.4, (0, -0.9, 1.25))
+    ground = bpy.data.objects["Sol"]
+    ground.hide_render = True
+    O.shot(OUT, "ventre", 0, -3.6, 4.8, (0, -0.4, 0.8))
+    O.shot(OUT, "dessous", 0, -6.2, 1.4, (0, -0.4, 0.8))
+    ground.hide_render = False
     for name, frame in (("Run", 7), ("Jump", 6), ("Eat", 7), ("Eat", 13), ("Posto", 0)):
         use(name, frame)
         O.shot(OUT, f"anim_{name.lower()}_{frame}", 40, 1.9, 7.5, T)

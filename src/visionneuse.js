@@ -24,8 +24,8 @@ renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xaab4c4);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 2));
-const sun = new THREE.DirectionalLight(0xfff2e0, 2.4);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xf0e8dc, 2)); // clair aussi par en dessous, pour voir le ventre
+const sun = new THREE.DirectionalLight(0xfff2e0, 1.9);
 sun.position.set(3, 6, 5);
 sun.castShadow = true;
 sun.shadow.normalBias = 0.03;
@@ -36,6 +36,10 @@ floor.receiveShadow = true;
 scene.add(floor);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+const lamp = new THREE.DirectionalLight(0xffffff, 0.7); // suit la caméra
+camera.add(lamp, lamp.target);
+lamp.target.position.z = -1;
+scene.add(camera);
 camera.position.set(...perso.vue);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, perso.centre, 0);
@@ -80,4 +84,4 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, camera);
 });
 
-if (import.meta.env.DEV) window.__viewer = { THREE, gltf, renderer };
+if (import.meta.env.DEV) window.__viewer = { THREE, gltf, renderer, camera, controls };
