@@ -2,11 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Super Pom</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ef; font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff; }
-  canvas { display: block; }
+  html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 2px 0 #3b2413; font-weight: 700; }
   #score { position: absolute; top: 16px; left: 24px; font-size: 32px; }
   #lives { position: absolute; top: 12px; right: 24px; font-size: 36px; color: #ff4d5e; }
@@ -18,29 +19,64 @@
   #result:empty { display: none; }
   #combo { position: absolute; top: 18%; width: 100%; text-align: center; font-size: 48px; color: #ffe14d; opacity: 0; }
   #aim { position: absolute; top: 42%; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #3b241399; }
-  #menu { position: fixed; inset: 0; display: grid; place-items: center; background: #2b1a0e99; cursor: pointer; }
+  /* Commandes tactiles */
+  #touch { position: fixed; inset: 0; display: none; touch-action: none; }
+  .touch #touch { display: block; }
+  .touch #aim { display: none; }
+  #stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; background: #ffffff40; border: 3px solid #ffffff99; box-sizing: border-box; pointer-events: none; }
+  #stick[hidden] { display: none; }
+  #stick i { position: absolute; inset: 25px; border-radius: 50%; background: #ffffffd9; }
+  .pad { position: absolute; display: grid; place-content: center; justify-items: center; width: 76px; height: 76px; padding: 0; border-radius: 50%; border: 3px solid #ffffffb3; background: #3b2413a6; color: #fff; font-size: 14px; line-height: 1.1; touch-action: none; }
+  .pad b { font-size: 28px; }
+  .pad.on { background: #ffe14dd9; color: #3b2413; }
+  .pad[data-action=throw] { width: 96px; height: 96px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .pad[data-action=throw] b { font-size: 40px; }
+  .pad[data-action=jump] { right: calc(124px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .pad[data-action=pound] { right: calc(22px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
+  #pause { position: absolute; top: calc(56px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; border-radius: 12px; font-size: 18px; background: #3b2413a6; color: #fff; }
+  .touch .souris, body:not(.touch) .doigts { display: none; }
+  .touch #score { font-size: 24px; top: calc(14px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); }
+  .touch #wave { font-size: 18px; top: calc(18px + env(safe-area-inset-top)); }
+  .touch #lives { font-size: 24px; top: calc(12px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); }
+  .touch #combo { font-size: 32px; }
+  #menu { overflow: auto; position: fixed; inset: 0; display: grid; place-items: center; background: #2b1a0e99; cursor: pointer; }
   #menu[hidden] { display: none; }
   #menu > div { text-align: center; padding: 16px; }
-  h1 { font-size: 64px; margin: 0 0 16px; color: #ffe14d; text-shadow: 0 4px 0 #3b2413; }
+  h1 { font-size: clamp(40px, 12vmin, 64px); margin: 0 0 16px; color: #ffe14d; text-shadow: 0 4px 0 #3b2413; }
   dl { display: grid; grid-template-columns: auto auto; gap: 8px 20px; justify-content: center; font-size: 18px; margin: 0 0 24px; }
   dt { text-align: right; font-weight: 700; color: #ffe14d; }
   dd { margin: 0; text-align: left; }
   button:disabled { opacity: .6; cursor: wait; }
+  @media (max-height: 480px) { h1 { margin-bottom: 8px; } dl { font-size: 15px; gap: 4px 16px; margin-bottom: 12px; } #result { font-size: 18px; margin-bottom: 12px; } }
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
 </style>
 </head>
 <body>
 <div id="hud"><div id="score">0</div><div id="wave"></div><div id="lives"></div><div id="banner"></div><div id="combo"></div><div id="aim"></div></div>
+<div id="touch">
+  <div id="stick" hidden><i></i></div>
+  <button class="pad" data-action="jump"><b>⬆</b>Saut</button>
+  <button class="pad" data-action="pound"><b>🦶</b>Pieds</button>
+  <button class="pad" data-action="throw" aria-label="Lancer une banane"><b>🍌</b></button>
+  <button id="pause" aria-label="Pause">❚❚</button>
+</div>
 <div id="menu"><div>
   <h1 id="title">Super Pom</h1>
   <p id="result"></p>
-  <dl>
+  <dl class="souris">
     <dt>ZQSD ou flèches</dt><dd>avancer par bonds</dd>
     <dt>Souris</dt><dd>regarder</dd>
     <dt>Espace</dt><dd>sauter (retombe sur les monstres !)</dd>
     <dt>Clic gauche ou F</dt><dd>lancer une banane explosive</dd>
     <dt>Clic droit ou E</dt><dd>écraser avec ses gros pieds (au sol ou en l'air)</dd>
     <dt>Échap</dt><dd>pause</dd>
+  </dl>
+  <dl class="doigts">
+    <dt>Pouce gauche</dt><dd>avancer par bonds</dd>
+    <dt>Glisser à droite</dt><dd>tourner la caméra</dd>
+    <dt>Saut</dt><dd>retombe sur les monstres !</dd>
+    <dt>Banane</dt><dd>vise toute seule, explose</dd>
+    <dt>Pieds</dt><dd>écrase, au sol ou en l'air</dd>
   </dl>
   <button id="play" disabled>Chargement…</button>
 </div></div>

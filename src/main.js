@@ -11,13 +11,14 @@ import { createMonsters } from './monsters.js';
 const T = {
   runSpeed: 9, accel: 14, airAccel: 6, gravity: 32, jump: 13, bounce: 12, bounceHeld: 15.5,
   poundHover: 0.14, poundSpeed: 30, poundRadius: 5.5, poundKillRadius: 2.4,
-  throwDelay: 0.14, throwCooldown: 0.38, throwRange: 13, aimRange: 24, aimCone: 0.22,
+  throwDelay: 0.14, throwCooldown: 0.38, throwRange: 13, aimRange: 24, aimCone: 0.22, aimConeTouch: 0.6,
   blastRadius: 4.2, blastKillRadius: 2.6, playerRadius: 0.6,
   // Écrasement assis : impact quand les pieds touchent le sol dans l'animation Stomp
   stompImpact: 0.3, stompEnd: 0.56, stompSafe: 0.4, stompRest: 0.4, // protégé jusqu'à l'impact, puis temps de repos avant le suivant
   stompReach: 1.25, stompKillRadius: 1.5, stompRadius: 3.2, stompAim: 4,
   lives: 5, hurtTime: 1.6, stunTime: 0.3, comboTime: 2, comboMax: 10,
   sensitivity: 0.0024, cameraDistance: 8.5,
+  cameraFollow: 1.5, // tactile : la caméra tourne seule vers le côté où va Pom
 };
 const STEP = 1 / 60;
 
@@ -36,7 +37,7 @@ function waveMonsters(n) {
 const WAVE_HINTS = { 1: 'Écrase-les tous !', 2: 'Attention, ça saute !', 3: 'Ne tombe pas sur les piquants !' };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)); // ménage les téléphones
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -55,7 +56,7 @@ const player = {
 };
 const game = { playing: false, started: false, score: 0, combo: 0, yaw: 0, pitch: 0.32, shake: 0, freeze: 0, spawnTimer: 0, comboTimer: 0,
   lives: T.lives, wave: 0, queue: [], nextWave: 0, bannerTimer: 0, dying: 0, over: false };
-const ui = Object.fromEntries(['score', 'combo', 'menu', 'play', 'lives', 'wave', 'banner', 'title', 'result'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['score', 'combo', 'menu', 'play', 'lives', 'wave', 'banner', 'title', 'result', 'pause'].map((id) => [id, document.getElementById(id)]));
 const focus = new THREE.Vector3(0, 1.6, 0);
 
 function showBanner(text, hint = '') {
@@ -191,7 +192,7 @@ function throwBanana() {
   const from = monkey.hand.getWorldPosition(new THREE.Vector3());
   const dirX = Math.sin(game.yaw), dirZ = Math.cos(game.yaw);
   // Aide à la visée : le monstre le plus proche de l'axe de la caméra
-  let best = null, bestScore = T.aimCone;
+  let best = null, bestScore = input.touch ? T.aimConeTouch : T.aimCone;
   for (const m of monsters.list) {
     if (!monsters.isAlive(m)) continue;
     const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z, d = Math.hypot(dx, dz);
@@ -212,9 +213,9 @@ function throwBanana() {
 }
 
 function updatePlayer(dt) {
-  const p = player, right = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0), fwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
-  const s = Math.sin(game.yaw), c = Math.cos(game.yaw), len = Math.hypot(right, fwd) || 1;
-  const wishX = ((s * fwd - c * right) / len) * T.runSpeed, wishZ = ((c * fwd + s * right) / len) * T.runSpeed;
+  const p = player, { x: right, y: fwd } = input.axis();
+  const s = Math.sin(game.yaw), c = Math.cos(game.yaw);
+  const wishX = (s * fwd - c * right) * T.runSpeed, wishZ = (c * fwd + s * right) * T.runSpeed;
   p.hurt -= dt;
   const stunned = p.hurt > T.hurtTime - T.stunTime || game.lives <= 0, moving = (right !== 0 || fwd !== 0) && !stunned && !p.stomp;
   // Par bonds : il file en l'air et ralentit quand il touche le sol
@@ -332,6 +333,7 @@ function step(dt) {
 
 function updateCamera(dt) {
   game.yaw -= input.lookX * T.sensitivity;
+  if (input.touch && game.playing && !input.looking) game.yaw -= input.axis().x * T.cameraFollow * dt;
   game.pitch = THREE.MathUtils.clamp(game.pitch + input.lookY * T.sensitivity, 0.02, 1.2);
   input.lookX = input.lookY = 0;
   const k = 1 - Math.exp(-14 * dt);
@@ -351,6 +353,7 @@ function updateCamera(dt) {
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 74 : 60; // en portrait, élargit la vue
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -406,6 +409,8 @@ function pause() {
 ui.menu.addEventListener('click', play);
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
 addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+ui.pause.addEventListener('click', pause);
 addEventListener('keydown', (e) => { if (e.code === 'Escape') pause(); });
 
 for (const [x, z, type] of [[-3, 5, 'sauteur'], [3, 6, 'rond'], [-1, 9, 'epineux']]) monsters.spawn(x, z, type);

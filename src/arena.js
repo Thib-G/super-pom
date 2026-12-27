@@ -41,7 +41,8 @@ export function createArena(scene) {
   const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
   sun.position.set(14, 30, -18);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadow = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; // ménage les téléphones
+  sun.shadow.mapSize.set(shadow, shadow);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
   sun.shadow.normalBias = 0.05;
   scene.add(sun);

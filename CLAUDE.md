@@ -9,7 +9,7 @@ Répondre en français.
 
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
 - **Jeu : étapes 1 à 4 faites** et testées dans le navigateur avec des touches simulées : bonds, saut, bananes, écrasements, vagues, trois sortes de monstres, 5 vies, fin de partie et record (localStorage `super-pom-record`).
-- **Prochaine étape : retour de l'utilisateur** sur la difficulté et le plaisir de jeu, puis étape 5.
+- **Étape 5 en cours** : version mobile faite (commandes tactiles, testées avec des doigts simulés, pas encore sur un vrai téléphone). Restent : musique, manette, décor plus vivant, et le retour de l'utilisateur sur la difficulté.
 
 Mettre cette section à jour à chaque étape terminée.
 
@@ -19,7 +19,8 @@ Mettre cette section à jour à chaque étape terminée.
 - `monkey.js` : charge `pom.glb` et choisit l'animation. Le lancer est additif : il se superpose aux bonds. `hopPhase` sert à ralentir Pom au contact du sol.
 - `monsters.js` : les sortes de monstres sont décrites dans `TYPES`. Rond (marche), sauteur (dès la vague 2, atteint les souches pour qu'elles ne soient pas un refuge), épineux (dès la vague 3, blesse Pom s'il tombe dessus sans tendre les pieds).
 - L'écrasement assis protège Pom jusqu'à l'impact seulement, puis impose un repos : sans cela, le répéter rend invincible.
-- `bananas.js`, `effects.js`, `arena.js`, `input.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html`.
+- `input.js` : clavier, souris et tactile. `input.axis()` donne la direction. En tactile (classe `touch` sur `body`) : joystick là où se pose le pouce gauche, caméra en glissant ailleurs ou depuis un bouton, visée des bananes plus large (`aimConeTouch`), caméra qui suit Pom (`cameraFollow`). Le mode bascule selon le dernier appui, doigt ou souris.
+- `bananas.js`, `effects.js`, `arena.js`, `audio.js` (bruitages synthétisés). `visionneuse.js` : page `singe.html`.
 - Tests : en développement, `window.__pom` expose `step(1/60)` pour avancer le jeu pas à pas. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.
 
 ## Publication
