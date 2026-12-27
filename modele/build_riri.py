@@ -24,7 +24,7 @@ os.makedirs(OUT, exist_ok=True)
 CELL = 0.042
 smax = lambda a, b, k: -smin(-a, -b, k)
 SIDES = ((-1, "R"), (1, "L"))
-EYE = (0.47, 1.60)          # x, z
+EYE = (0.47, 1.63)          # x, z
 
 
 # ------------------------------------------------------------------ forme
@@ -41,8 +41,8 @@ def groups(p):
     g = {}
     body = smin(ell(p, (0, 0.12, 1.10), (1.28, 1.26, 1.08)), ell(p, (0, -0.52, 1.10), (1.00, 0.70, 0.88)), 0.2)
     g["body"] = smax(body, 0.03 - p[..., 2], 0.12)
-    muzzle = cap(p, (0, -1.00, 1.24), (0, -1.60, 1.37), 0.49, 0.27)
-    g["muzzle"] = smin(muzzle, ell(p, (0, -1.79, 1.47), (0.20, 0.11, 0.14)), 0.05)
+    muzzle = cap(p * np.array([1 / 1.24, 1, 1]), (0, -1.00, 1.23), (0, -1.60, 1.36), 0.47, 0.27)     # plus large que haut
+    g["muzzle"] = smin(muzzle, ell(p, (0, -1.79, 1.46), (0.25, 0.11, 0.15)), 0.05)
     for s, n in SIDES:
         q = ear_space(p, s)
         g["cup" + n] = ell(q, (0, -0.10, -0.02), (0.155, 0.115, 0.075))
@@ -67,11 +67,9 @@ def sdf(p):
 gradient = lambda p: O.gradient(sdf, p)
 
 # ------------------------------------------------------------------ zones, relevées sur les photos
-_half = [(0.0, 1.66), (0.10, 1.75), (0.24, 1.86), (0.46, 1.90), (0.68, 1.80), (0.84, 1.58), (0.90, 1.30), (0.87, 1.02), (0.76, 0.78), (0.66, 0.62), (0.64, -0.5)]
+_half = [(0.0, 1.79), (0.10, 1.82), (0.24, 1.90), (0.46, 1.93), (0.68, 1.80), (0.84, 1.58), (0.90, 1.30), (0.87, 1.02), (0.76, 0.78), (0.66, 0.62), (0.64, -0.5)]
 FACE = _half + [(-x, z) for x, z in reversed(_half[1:])]      # pointe de poils au milieu du front
-_nose = [(0.0, 1.68), (0.10, 1.665), (0.23, 1.49), (0.12, 1.345), (0.0, 1.30)]
-NOSE = _nose + [(-x, z) for x, z in reversed(_nose[1:-1])]
-SMILE = lambda x: 1.135 + 1.3 * x**2
+SMILE = lambda x: 1.135 + 1.05 * x**2
 
 
 def furry(p, part):
@@ -82,7 +80,7 @@ def furry(p, part):
 
 
 rgb = lambda *c: np.array(c) / 255
-CREAM, BELLY, VELOUR, DARK, UNDER = rgb(233, 212, 180), rgb(238, 232, 222), rgb(219, 191, 163), rgb(66, 40, 32), rgb(70, 47, 38)
+CREAM, BELLY, VELOUR, DARK, UNDER = rgb(243, 229, 204), rgb(244, 233, 213), rgb(219, 191, 163), rgb(66, 40, 32), rgb(70, 47, 38)
 
 
 def paint(p, n):
@@ -99,6 +97,7 @@ def paint(p, n):
     # Visage bouclé, ventre plus blanc sous la couture
     t = np.clip((0.74 - p[:, 2]) / 0.05 + 0.5, 0, 1)[:, None]
     col = (CREAM * (1 - t) + BELLY * t) * (0.80 + 0.20 * clump + 0.12 * strand)[:, None]
+    col *= (1 - 0.10 * np.exp(-((p[:, 2] - 0.74) / 0.03) ** 2))[:, None]          # pli sous la couture
     height = 0.012 * clump + 0.006 * strand
     # Velours ras : museau, mains, pieds
     soft = (part == 1) | (part >= 4)
@@ -107,18 +106,19 @@ def paint(p, n):
     # Oreilles brunes, intérieur beige
     for i, k in ((2, "cupR"), (3, "cupL")):
         m = part == i
-        inner = (g[k] < 0.022)[:, None]
+        inner = (g[k] < 0.008)[:, None]
         col[m] = np.where(inner, VELOUR * 1.04, DARK * 1.1)[m] * (0.80 + 0.35 * fine[m])[:, None]
         height[m] = 0.004 * fine[m]
     # Truffe en tissu brun
     x, y, z = p.T
-    nose = np.clip(0.5 - np.maximum(poly_sd(p[:, [0, 2]] + wob[:, [0, 2]] * 0.15, NOSE), y + 1.62) / 0.008, 0, 1) * (part == 1)
+    tip = np.abs((p + wob * 0.15 - (0, -1.85, 1.475)) / (0.29, 0.30, 0.17))
+    nose = np.clip(0.5 - ((tip ** (1.6, 2, 1.6)).sum(1) - 1) * 0.10 / 0.008, 0, 1) * (part == 1)
     col = col * (1 - nose[:, None]) + DARK * (0.70 + 0.55 * fine)[:, None] * nose[:, None]
     height += nose * 0.005 * (0.5 + fine)
     # Bouche : ligne sous la truffe et sourire ; couture du dessus du museau
     snout = (part == 1) & (y < -1.0)
     ax = np.abs(x)
-    smile = np.where(ax < 0.31, np.abs(z - SMILE(ax)) / np.sqrt(1 + (2.6 * ax) ** 2), 1.0)
+    smile = np.where(ax < 0.37, np.abs(z - SMILE(ax)) / np.sqrt(1 + (2.1 * ax) ** 2), 1.0)
     mid = np.where((z < 1.32) & (z > 1.135) & (y < -1.5), ax, 1.0)
     dots = 0.75 + 0.25 * np.cos(2 * np.pi * np.where(smile < mid, x, z) / 0.03)
     line = (np.exp(-(np.minimum(smile, mid) / 0.0095) ** 2) * dots * snout * (z < 1.35))[:, None]
@@ -126,6 +126,12 @@ def paint(p, n):
     seam = (np.exp(-(ax / 0.007) ** 2) * snout * (z > 1.6) + np.exp(-(np.abs(ax - 0.53) / 0.008) ** 2) * (part >= 6) * (y < -1.0) * 0.8) * (1 - nose)
     col *= (1 - 0.22 * seam)[:, None]
     height -= 0.004 * seam
+    # Points de couture sombres : fente des orteils, deux griffes sous la main droite
+    toe = np.exp(-(np.abs(ax - 0.53) / 0.009) ** 2) * (part >= 6) * (y < -1.12) * (z > 0.10)
+    along, under = -0.69 * (y + 0.74) - 0.73 * (z - 0.86), 0.73 * (y + 0.74) - 0.69 * (z - 0.86)
+    claw = np.exp(-(np.minimum(np.abs(x + 0.995), np.abs(x + 0.90)) / 0.009) ** 2) * (part == 4) * (under > 0) * (along > 0.36) * (along < 0.58)
+    stitch = np.clip(0.75 * toe + 0.9 * claw, 0, 1)[:, None]
+    col = col * (1 - stitch) + DARK * 0.8 * stitch
     # Sous les mèches : fourrure brun foncé
     col = col * (1 - fur[:, None]) + UNDER * (0.65 + 0.75 * strand)[:, None] * fur[:, None]
     height = height * (1 - fur) + fur * 0.012 * strand
@@ -140,8 +146,8 @@ def build_tufts(rng):
     tri = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])
     a, b, c = v[tri[:, 0]], v[tri[:, 1]], v[tri[:, 2]]
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
-    pick = rng.choice(len(tri), 90000, p=area / area.sum())
-    r1, r2 = np.sqrt(rng.random((90000, 1))), rng.random((90000, 1))
+    pick = rng.choice(len(tri), 140000, p=area / area.sum())
+    r1, r2 = np.sqrt(rng.random((140000, 1))), rng.random((140000, 1))
     p = a[pick] * (1 - r1) + b[pick] * r1 * (1 - r2) + c[pick] * r1 * r2
     for _ in range(2):
         p -= gradient(p) * sdf(p)[:, None]
@@ -149,7 +155,7 @@ def build_tufts(rng):
     part = np.argmin([g[k] for k in PARTS], axis=0)
     clear = (np.min([g[k] for k in PARTS[2:]], axis=0) > 0.03) & (np.minimum(g["handR"], g["handL"]) > 0.09)
     p = p[(furry(p, part) > 0.0) & clear & (p[:, 2] > 0.075)]
-    space, seen, keep = 0.050, {}, []           # espacement régulier
+    space, seen, keep = 0.040, {}, []           # espacement régulier
     for i, q in enumerate(p):
         k = tuple(np.floor(q / space).astype(int))
         if all(np.sum((p[j] - q) ** 2) > space**2 for d in np.ndindex(3, 3, 3) for j in seen.get((k[0] + d[0] - 1, k[1] + d[1] - 1, k[2] + d[2] - 1), ())):
@@ -165,17 +171,17 @@ def build_tufts(rng):
     side = np.cross(d, n + rng.normal(0, 0.05, (m, 3)))
     side /= np.linalg.norm(side, axis=1, keepdims=True)
     up = np.cross(side, d)
-    length = (rng.uniform(0.13, 0.24, m) * np.clip(0.55 + p[:, 2], 0.6, 1))[:, None]
-    wide = rng.uniform(0.022, 0.034, m)[:, None]
-    K = 4
+    length = (rng.uniform(0.14, 0.25, m) * np.clip(0.55 + p[:, 2], 0.6, 1))[:, None]
+    wide = rng.uniform(0.016, 0.025, m)[:, None]
+    K = 3
     verts, uvs = [], []
     root = p - n * 0.02
     bend = flow * 0.05 - np.array([0, 0, 0.012])
     off = rng.random(m)
-    for ring, (t, w) in enumerate(((0.0, 0.8), (0.80, 0.95))):
+    for ring, (t, w) in enumerate(((0.0, 0.9), (0.90, 0.85))):
         for k in range(K):
             ang = k / K * math.tau
-            verts.append(root + d * length * t + bend * t**2 + (side * math.cos(ang) + up * math.sin(ang) * 0.6) * wide * w)
+            verts.append(root + d * length * t + bend * t**2 + (side * math.cos(ang) + up * math.sin(ang) * 0.8) * wide * w)
     verts.append(root + d * length + bend)
     V = np.stack(verts, 1)
     V[..., 2] = np.maximum(V[..., 2], 0.015)
@@ -185,9 +191,9 @@ def build_tufts(rng):
         k2 = (k + 1) % K
         u0, u1 = off + k * 0.06, off + (k + 1) * 0.06
         quads.append(np.stack([base + k, base + k2, base + K + k2, base + K + k], 1))
-        quv.append(np.stack([np.stack([u0, 0 * u0 + 0.02], 1), np.stack([u1, 0 * u0 + 0.02], 1), np.stack([u1, 0 * u0 + 0.55], 1), np.stack([u0, 0 * u0 + 0.55], 1)], 1))
+        quv.append(np.stack([np.stack([u0, 0 * u0 + 0.02], 1), np.stack([u1, 0 * u0 + 0.02], 1), np.stack([u1, 0 * u0 + 0.68], 1), np.stack([u0, 0 * u0 + 0.68], 1)], 1))
         tris.append(np.stack([base + K + k, base + K + k2, base + 2 * K], 1))
-        tuv.append(np.stack([np.stack([u0, 0 * u0 + 0.55], 1), np.stack([u1, 0 * u0 + 0.55], 1), np.stack([(u0 + u1) / 2, 0 * u0 + 0.98], 1)], 1))
+        tuv.append(np.stack([np.stack([u0, 0 * u0 + 0.68], 1), np.stack([u1, 0 * u0 + 0.68], 1), np.stack([(u0 + u1) / 2, 0 * u0 + 0.98], 1)], 1))
     mesh = bpy.data.meshes.new("Meches")
     mesh.from_pydata(V.reshape(-1, 3).tolist(), [], np.concatenate(quads).tolist() + np.concatenate(tris).tolist())
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
@@ -199,8 +205,8 @@ def build_tufts(rng):
     u, t = np.meshgrid(np.arange(w) / w, np.arange(h) / h)
     col1 = np.interp(np.arange(w), np.arange(0, w + 1, 4), np.append(r := rng.random(w // 4), r[0]))   # brins, raccord en u
     k = np.clip(t + (col1[None] - 0.5) * 0.30, 0, 1)
-    stops = [0, 0.18, 0.42, 0.68, 1]
-    cols = np.array([rgb(50, 32, 26), rgb(72, 48, 38), rgb(150, 115, 92), rgb(220, 196, 175), rgb(250, 241, 232)])
+    stops = [0, 0.22, 0.46, 0.66, 1]
+    cols = np.array([rgb(50, 32, 26), rgb(72, 48, 38), rgb(146, 114, 92), rgb(222, 203, 184), rgb(250, 241, 232)])
     tex = np.stack([np.interp(k, stops, cols[:, i]) for i in range(3)], -1) * (0.84 + 0.30 * np.roll(col1, 9))[None, :, None]
     mat, bs = O.material("Meches", (1, 1, 1), 0.9)
     tc = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -242,7 +248,7 @@ def weights(p):
 
 
 def add_details():
-    """Yeux, paupières, bouche ouverte (cachée au repos), fils qui pendent, étiquettes."""
+    """Yeux, paupières, bouche ouverte (cachée au repos), étiquettes."""
     objs = []
 
     def finish(o, bone, mat):
@@ -281,12 +287,13 @@ def add_details():
     lid = O.material("Paupiere", (0.78, 0.60, 0.42), 0.95)[0]
     thread = O.material("Fil", (0.030, 0.014, 0.010), 0.8)[0]
     label = O.material("Etiquette", (0.72, 0.68, 0.62), 0.7)[0]
+    wisp = O.material("Brin", (0.72, 0.52, 0.30), 0.9)[0]
     gum, tongue = O.material("Bouche", (0.022, 0.004, 0.005), 1.0)[0], O.material("Langue", (0.62, 0.17, 0.17), 0.5)[0]
     for s, n in SIDES:
         hit, nrm = surface_at(s * EYE[0], EYE[1])
         nrm = nrm.lerp(Vector((0, -1, 0)), 0.45).normalized()
         ball(hit + nrm * 0.010, nrm, (0.128, 0.128, 0.070), "body", amber)
-        ball(hit + nrm * 0.040, nrm, (0.092, 0.092, 0.056), "body", black)
+        ball(hit + nrm * 0.040, nrm, (0.101, 0.101, 0.056), "body", black)
         ball(hit + nrm * 0.012, nrm, (0.140, 0.140, 0.094), "lid" + n, lid)
         side = nrm.cross(Vector((0, 0, 1))).normalized()
         up = side.cross(nrm)
@@ -301,14 +308,8 @@ def add_details():
     ball(hit - nrm * 0.085, nrm, (0.200, 0.170, 0.115), "mouth", gum)
     ball(hit - nrm * 0.070 + Vector((0, 0.020, -0.035)), nrm, (0.125, 0.095, 0.118), "mouth", tongue)
     BONES["mouth"] = ("snout", tuple(hit), tuple(hit + nrm * 0.2))
-    # Fils usés : bouche et main droite
-    m = hit + Vector((0.0, 0.0, -0.03))
-    for dx, l in ((0.0, 0.17), (0.022, 0.14)):
-        ribbon([m + Vector((dx * t, -0.03 * math.sin(t * 2.5), -l * t)) for t in np.linspace(0, 1, 5)], [0.008] * 4 + [0.005], "snout", thread)
-    for dx in (0.0, 0.025):
-        ribbon([(-0.95 - 0.10 * t + 0.10 * t * t + dx * t, -1.18 - 0.16 * math.sin(t * 1.5), 0.41 - 0.36 * t) for t in np.linspace(0, 1, 7)], [0.008] * 6 + [0.005], "handR", thread)
     # Petit bout clair dans l'oreille gauche, étiquette de tissu à l'arrière
-    ribbon([(0.92, -0.72, 1.80), (1.00, -0.79, 1.80), (1.09, -0.84, 1.81)], [0.035, 0.030, 0.010], "earL", label, 0.4)
+    ribbon([(0.93, -0.72, 1.81), (1.00, -0.785, 1.82), (1.08, -0.82, 1.85)], [0.018, 0.024, 0.006], "earL", wisp, 0.5)
     ribbon([(0.52, 1.08, 0.62), (0.56, 1.30, 0.56), (0.60, 1.46, 0.44), (0.66, 1.54, 0.28)], [0.10, 0.105, 0.105, 0.10], "body", label, 0.08, 8)
     return objs
 
