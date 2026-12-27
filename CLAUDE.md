@@ -24,7 +24,7 @@ Mettre cette section à jour à chaque étape terminée.
 
 ## Publication
 
-- Dépôt : `thib-g/super-pom`, jeu sur https://thib-g.github.io/super-pom/. Chaque push sur `main` publie via `.github/workflows/pages.yml` (dans les réglages du dépôt, Pages doit avoir « GitHub Actions » comme source).
+- Dépôt : `Thib-G/super-pom` (public), jeu sur https://thib.goelff.be/super-pom/. Chaque push sur `main` publie via `.github/workflows/pages.yml` (dans les réglages du dépôt, Pages doit avoir « GitHub Actions » comme source).
 - Le site est servi sous `/super-pom/` : aucun chemin absolu, passer par `import.meta.env.BASE_URL`.
 - `photos/` et les rendus sont exclus par `.gitignore` : ne jamais les envoyer sur GitHub sans accord explicite.
 
