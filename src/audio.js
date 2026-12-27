@@ -53,6 +53,32 @@ export const sounds = {
   bump: () => tone('sine', 190, 110, 0.12, 0.25),
   heart: () => [659, 988].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.22, 0.22), i * 110)),
   super: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.2, 0.2), i * 70)),
-  over: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone('triangle', f, f * 0.97, 0.35, 0.22), i * 200)),
+  beep: () => tone('square', 440, 440, 0.16, 0.08),
+  go: () => tone('square', 880, 880, 0.5, 0.09),
+  boost: () => { hiss(600, 5000, 0.45, 0.22); tone('sawtooth', 160, 520, 0.35, 0.06); },
+  box: () => [784, 988, 1175].forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.14, 0.16), i * 60)),
+  finish: (place) => (place <= 3 ? [523, 659, 784, 1047, 784, 1047] : [440, 392, 349, 330]).forEach((f, i) => setTimeout(() => tone('triangle', f, f, 0.3, 0.22), i * 130)),
   hurt: () => tone('sawtooth', 420, 130, 0.25, 0.09),
 };
+
+// Moteur : un ronflement qui monte avec la vitesse. on = faux le coupe.
+let motor;
+export function engine(on, speed = 0, boost = false, drift = false) {
+  if (!ctx) return;
+  if (!motor) {
+    const gain = ctx.createGain(), filter = ctx.createBiquadFilter(), oscillators = ['sawtooth', 'square'].map((type) => { const o = ctx.createOscillator(); o.type = type; o.connect(filter); o.start(); return o; });
+    const skid = ctx.createBufferSource(), skidGain = ctx.createGain(), band = ctx.createBiquadFilter();
+    gain.gain.value = skidGain.gain.value = 0;
+    filter.type = 'lowpass';
+    filter.connect(gain).connect(ctx.destination);
+    skid.buffer = noise; skid.loop = true; band.type = 'bandpass'; band.frequency.value = 1500; band.Q.value = 2;
+    skid.connect(band).connect(skidGain).connect(ctx.destination); skid.start();
+    motor = { gain, filter, oscillators, skidGain };
+  }
+  const t = ctx.currentTime, v = Math.abs(speed), f = 46 + v * 3.6 + (boost ? 30 : 0);
+  motor.oscillators[0].frequency.setTargetAtTime(f, t, 0.06);
+  motor.oscillators[1].frequency.setTargetAtTime(f * 0.502, t, 0.06);
+  motor.filter.frequency.setTargetAtTime(220 + v * 26 + (boost ? 500 : 0), t, 0.08);
+  motor.gain.gain.setTargetAtTime(on ? 0.035 + v * 0.0006 : 0, t, 0.05);
+  motor.skidGain.gain.setTargetAtTime(on && drift ? 0.07 : 0, t, 0.05);
+}

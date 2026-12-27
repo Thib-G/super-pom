@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 
+import { LOW } from './textures.js';
+
 const MAX = 500;
 
 export function createEffects(scene) {
-  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), MAX);
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, LOW ? 1 : 2), new THREE.MeshBasicMaterial(), MAX);
   mesh.frustumCulled = false;
   const zero = new THREE.Matrix4().makeScale(0, 0, 0), color = new THREE.Color();
   const parts = [];
@@ -27,6 +29,7 @@ export function createEffects(scene) {
     for (let i = 0; i < count; i++) {
       const id = next++ % MAX, q = parts[id];
       q.p.copy(pos);
+      q.floor = pos.y - 1;
       q.v.randomDirection().multiplyScalar(speed * (0.4 + Math.random() * 0.6));
       q.v.y = Math.abs(q.v.y) * up;
       q.life = q.max = 0.4 + Math.random() * 0.5;
@@ -68,7 +71,7 @@ export function createEffects(scene) {
         q.life -= dt;
         q.v.y -= 20 * dt;
         q.p.addScaledVector(q.v, dt);
-        if (q.p.y < 0.05) { q.p.y = 0.05; q.v.multiplyScalar(0.6); q.v.y = Math.abs(q.v.y) * 0.4; }
+        if (q.p.y < q.floor) { q.p.y = q.floor; q.v.multiplyScalar(0.6); q.v.y = Math.abs(q.v.y) * 0.4; }
         const s = q.size * Math.max(0, q.life / q.max);
         mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(q.p));
       });

@@ -55,6 +55,7 @@ export async function createHero(id) {
     throwBanana() { actions.Throw.reset().play(); },
     jump() { play('Jump', 0.05, true); },
     land() { landing = 0.2; },
+    reset() { mixer.stopAllAction(); landing = 0; footSize = 1; current = 'Idle'; actions.Idle.reset().play(); },
     update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto }) {
       landing -= dt;
       if (posto) play('Posto', 0.12);

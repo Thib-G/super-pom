@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARENA_RADIUS, collide, groundAt } from './arena.js';
+import { fur } from './textures.js';
 
 const GRAVITY = 28;
 // Piquants : sortis 2 s, rentrés 2 s ; ils frémissent juste avant de ressortir
@@ -7,22 +7,23 @@ const SPIKES_OUT = 2, SPIKES_IN = 2, SPIKES_WARN = 0.45;
 
 // radius et height servent aux collisions ; points : gain de base quand Pom l'écrase
 export const TYPES = {
-  // Marche droit sur Pom
+  // Traverse la piste d'un bord à l'autre
   rond: { radius: 0.7, height: 1.2, speed: [2.2, 3.8], points: 100, colors: [0x9b5de5, 0xe5567a] },
-  // Petit et rapide, avance par grands sauts : peut monter sur les souches
+  // Petit et rapide, traverse par grands sauts
   sauteur: { radius: 0.55, height: 0.95, speed: [4.6, 5.6], points: 150, colors: [0x2fb7a8], hop: 11.5 },
   // Lent. Piquants sortis, il blesse les pieds de Pom (sauf Super Gros Pied) ; rentrés, il s'écrase comme les autres
   epineux: { radius: 0.8, height: 1.4, speed: [1.7, 2.3], points: 200, colors: [0xf08a24], spikes: true },
-  // Inoffensive, fuit Riri : la manger rend un cœur
+  // Inoffensive : Riri gagne un cœur en la mangeant
   limace: { radius: 0.5, height: 0.6, speed: [1.3, 1.8], points: 50, colors: [0xc98a5b], harmless: true },
 };
 
-const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+const pelt = fur();
+const mat = (color, tex) => new THREE.MeshStandardMaterial({ color, roughness: tex ? 0.95 : 0.35, ...tex });
 const skins = {}, white = mat(0xffffff), dark = mat(0x1c1220), red = mat(0xff4d5e), horn = mat(0xffe9c0);
 const sphere = new THREE.SphereGeometry(1, 20, 14), cone = new THREE.ConeGeometry(0.12, 0.35, 8), brow = new THREE.BoxGeometry(1, 1, 1);
 
-function buildMesh(type, color) {
-  const skin = skins[color] ??= mat(color);
+export function buildMesh(type, color) {
+  const skin = skins[color] ??= mat(color, type === 'limace' ? null : pelt);
   const g = new THREE.Group();
   const add = (geo, m, x, y, z, sx, sy = sx, sz = sx) => {
     const o = new THREE.Mesh(geo, m);
@@ -86,29 +87,47 @@ function buildMesh(type, color) {
   return g;
 }
 
-export function createMonsters(scene) {
-  const list = [];
+// m.spiky : les piquants sont sortis, donc dangereux
+export function updateSpikes(m, dt) {
+  m.spikeTime = (m.spikeTime + dt) % (SPIKES_OUT + SPIKES_IN);
+  m.spiky = m.spikeTime < SPIKES_OUT;
+  const warn = m.spikeTime > SPIKES_OUT + SPIKES_IN - SPIKES_WARN;
+  const goal = m.spiky ? 1 : warn ? 0.72 + 0.06 * Math.sin(m.age * 60) : 0.5;
+  m.spikeOut += (goal - m.spikeOut) * (1 - Math.exp(-22 * dt));
+  m.object.userData.spikes.scale.setScalar(m.spikeOut);
+}
 
-  function spawn(x, z, type = 'rond', pace = 1) {
+export function createMonsters(scene, track) {
+  const list = [];
+  const groundAt = (m) => track.ground(m.proj, m.pos.x, m.pos.z);
+
+  // s : mètres depuis l'arrivée ; lat : mètres à droite du milieu
+  function spawn(s, lat, type = 'rond', pace = 1) {
     const def = TYPES[type], color = def.colors[Math.floor(Math.random() * def.colors.length)];
     const m = {
       type, color, radius: def.radius, height: def.height, spiky: !!def.spikes, points: def.points, hop: def.hop, harmless: !!def.harmless,
       object: buildMesh(type, color),
-      pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(),
+      pos: track.point(s, lat), vel: new THREE.Vector3(), home: s, goal: lat > 0 ? -1 : 1,
       state: 'walk', // walk | flung | stunned | dying (projeté, mort) | flat | eaten
       spikeTime: Math.random() * SPIKES_OUT, spikeOut: 1,
       timer: 0, hopTimer: Math.random() * 0.6, age: Math.random() * 10,
       speed: (def.speed[0] + Math.random() * (def.speed[1] - def.speed[0])) * pace,
     };
+    m.proj = track.project(m.pos.x, m.pos.z);
     m.object.position.copy(m.pos);
     scene.add(m.object);
     list.push(m);
     return m;
   }
 
-  function walk(m, dt, player, grounded) {
-    const dx = player.x - m.pos.x, dz = player.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
-    const angle = Math.atan2(dx, dz) + (m.harmless ? Math.PI + Math.sin(m.age * 0.7) * 1.2 : d > 5 ? Math.sin(m.age * 1.3) * 0.5 : 0);
+  function walk(m, dt, grounded) {
+    // Va vers un bord, puis fait demi-tour ; revient vers son coin de piste s'il a été projeté
+    const edge = track.half - 1;
+    if (m.proj.lat * m.goal > edge) m.goal = -m.goal;
+    let back = m.home - m.proj.s;
+    if (Math.abs(back) > track.length / 2) back -= Math.sign(back) * track.length;
+    const i = m.proj.i, along = THREE.MathUtils.clamp(back * 0.12, -0.7, 0.7) + Math.sin(m.age * 0.9) * 0.25;
+    const angle = Math.atan2(-track.TZ[i] * m.goal + track.TX[i] * along, track.TX[i] * m.goal + track.TZ[i] * along);
     if (m.hop) {
       if (grounded) {
         m.vel.x = m.vel.z = 0;
@@ -128,16 +147,6 @@ export function createMonsters(scene) {
     m.pos.z += m.vel.z * dt;
   }
 
-  // m.spiky : les piquants sont sortis, donc dangereux
-  function updateSpikes(m, dt) {
-    m.spikeTime = (m.spikeTime + dt) % (SPIKES_OUT + SPIKES_IN);
-    m.spiky = m.spikeTime < SPIKES_OUT;
-    const warn = m.spikeTime > SPIKES_OUT + SPIKES_IN - SPIKES_WARN;
-    const goal = m.spiky ? 1 : warn ? 0.72 + 0.06 * Math.sin(m.age * 60) : 0.5;
-    m.spikeOut += (goal - m.spikeOut) * (1 - Math.exp(-22 * dt));
-    m.object.userData.spikes.scale.setScalar(m.spikeOut);
-  }
-
   const monsters = {
     list,
     spawn,
@@ -145,20 +154,11 @@ export function createMonsters(scene) {
       for (const m of list) scene.remove(m.object);
       list.length = 0;
     },
-    spawnAwayFrom(p, type, pace) {
-      let x, z;
-      do {
-        const a = Math.random() * Math.PI * 2, r = ARENA_RADIUS - 2;
-        x = Math.cos(a) * r;
-        z = Math.sin(a) * r;
-      } while (Math.hypot(x - p.x, z - p.z) < 12);
-      return spawn(x, z, type, pace);
-    },
     isAlive: (m) => m.state === 'walk' || m.state === 'flung' || m.state === 'stunned',
     flatten(m) {
       m.state = 'flat';
       m.timer = 1.1;
-      m.pos.y = groundAt(m.pos.x, m.pos.z, m.pos.y);
+      m.pos.y = groundAt(m);
     },
     // Avalé : il file vers la bouche en rapetissant
     eat(m, mouth) {
@@ -173,10 +173,11 @@ export function createMonsters(scene) {
       m.state = lethal ? 'dying' : 'flung';
       m.timer = 2.5;
     },
-    update(dt, player, onPop) {
+    update(dt, onPop) {
       for (let i = list.length - 1; i >= 0; i--) {
         const m = list[i], o = m.object;
         m.age += dt;
+        m.proj = track.project(m.pos.x, m.pos.z, m.proj.i);
         m.timer -= dt;
         let gone = false;
         if (TYPES[m.type].spikes && monsters.isAlive(m)) updateSpikes(m, dt);
@@ -194,23 +195,24 @@ export function createMonsters(scene) {
           m.vel.y -= GRAVITY * dt;
           m.pos.addScaledVector(m.vel, dt);
           o.rotation.x += 11 * dt;
-          const g = groundAt(m.pos.x, m.pos.z, m.pos.y);
+          const g = groundAt(m);
           if (m.pos.y <= g && m.vel.y < 0) {
             m.pos.y = g;
             if (m.state === 'dying') { gone = true; onPop(m); }
             else { m.state = 'stunned'; m.timer = 1.6; }
           }
         } else {
-          let g = groundAt(m.pos.x, m.pos.z, m.pos.y);
+          let g = groundAt(m);
           const grounded = m.pos.y <= g + 0.001 && m.vel.y <= 0;
           if (m.state === 'stunned') {
             o.rotation.set(0, o.rotation.y, Math.sin(m.age * 18) * 0.25);
             if (m.timer <= 0) m.state = 'walk';
-          } else walk(m, dt, player, grounded);
-          g = groundAt(m.pos.x, m.pos.z, m.pos.y);
+          } else walk(m, dt, grounded);
+          m.proj = track.project(m.pos.x, m.pos.z, m.proj.i);
+          g = groundAt(m);
           m.vel.y -= GRAVITY * dt;
           m.pos.y += m.vel.y * dt;
-          if (m.pos.y <= g) { m.pos.y = g; m.vel.y = 0; }
+          if (m.pos.y <= g || (grounded && m.vel.y < 0 && m.pos.y - g < 0.3)) { m.pos.y = g; m.vel.y = 0; }
           // Dandinement ; les sauteurs s'étirent en l'air et se tassent au sol
           const hop = m.hop ? (grounded ? 0.85 : 1 + Math.abs(m.vel.y) * 0.015) : 1 + Math.sin(m.age * 9) * 0.07;
           o.scale.set(1 / hop, hop, 1 / hop);
@@ -221,7 +223,6 @@ export function createMonsters(scene) {
             if (d < min) { m.pos.x += (dx / d) * (min - d) * 0.5; m.pos.z += (dz / d) * (min - d) * 0.5; }
           }
         }
-        collide(m.pos, m.radius);
         o.position.copy(m.pos);
         if (gone) {
           scene.remove(o);
