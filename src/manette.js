@@ -10,7 +10,7 @@ const NAMES = {
 };
 const brand = (id) => (/054c|playstation|dualshock|dualsense/i.test(id) ? 'playstation' : /057e|nintendo|joy-con/i.test(id) ? 'nintendo' : 'xbox');
 
-// on : use(names) la manette sert, press(a) / release(a) en course, menu(a) dans les menus, start(), lost()
+// on : use(names) la manette sert, any() on y touche, press(a) / release(a) en course, menu(a) dans les menus, start(), lost()
 export function createPad(on) {
   const pad = { active: false, steer: 0, gas: false, brake: false };
   let index = -1, before = [], dir = null, repeat = 0;
@@ -37,6 +37,7 @@ export function createPad(on) {
     const hit = held.map((b, i) => b && !before[i]);
     const wake = !pad.active;
     if (wake && (hit.includes(true) || Math.hypot(x, y) > 0.6)) { pad.active = true; on.use(NAMES[brand(g.id)]); }
+    if (hit.includes(true) || Math.hypot(x, y) > 0.6) on.any();
     const up = before.map((b, i) => b && !held[i]);
     before = held;
     if (!pad.active || (wake && !racing)) return; // au menu, le premier appui ne fait que réveiller la manette

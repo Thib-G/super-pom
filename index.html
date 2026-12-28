@@ -90,6 +90,13 @@
   #result { font-size: 22px; margin: 0 0 16px; }
   #result:empty, #etat:empty { display: none; }
   #etat { font-size: 19px; margin: 0 auto 16px; max-width: 620px; }
+  /* Visite du circuit : le menu s'efface quand on ne touche à rien */
+  #menu, #full { transition: opacity .25s; }
+  .visite { cursor: none; }
+  .visite :is(#menu, #full) { opacity: 0; visibility: hidden; transition: opacity 1s, visibility 0s 1s; }
+  #visite { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 17px; text-shadow: 0 1px 3px #2b1a0e, 0 0 10px #2b1a0e; opacity: 0; visibility: hidden; pointer-events: none; }
+  .visite #visite { opacity: .9; visibility: visible; transition: opacity 1s .6s; }
+  #lieu { display: block; font-size: 28px; color: #ffe14d; }
   /* Partie en ligne */
   #duo input { font: inherit; font-size: 22px; font-weight: 700; padding: 9px 12px; border: 3px solid #ffffff66; border-radius: 12px; background: #3b2413d9; color: #fff; -webkit-user-select: text; user-select: text; box-sizing: border-box; }
   #duo input:focus { outline: 0; border-color: #ffe14d; }
@@ -200,6 +207,7 @@
   <p id="astuce">🎮 Tu peux aussi jouer à la manette : branche-la et appuie sur un bouton.</p>
   <p id="credit"></p>
 </div></div>
+<p id="visite"><b id="lieu"></b><span class="souris">Bouge la souris ou appuie sur une touche pour revenir au menu</span><span class="doigts">Touche l’écran pour revenir au menu</span><span class="a-manette">Appuie sur un bouton pour revenir au menu</span></p>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

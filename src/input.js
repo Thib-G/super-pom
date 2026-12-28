@@ -23,7 +23,7 @@ export function createInput() {
   addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 
   // --- Manette : elle prend la main dès qu'on s'en sert, et la rend dès qu'on touche autre chose
-  // input.onPad : { menu(a), start(), lost() }, fourni par le menu
+  // input.onPad : { any(), menu(a), start(), lost() }, fourni par le menu
   const names = document.querySelectorAll('[data-touche]');
   const pad = createPad({
     use(labels) {
@@ -33,7 +33,7 @@ export function createInput() {
       for (const el of names) el.textContent = labels[el.dataset.touche];
     },
     press: down, release: (a) => held.delete(a),
-    menu: (a) => input.onPad?.menu(a), start: () => input.onPad?.start(),
+    any: () => input.onPad?.any(), menu: (a) => input.onPad?.menu(a), start: () => input.onPad?.start(),
     lost() { dropPad(); input.onPad?.lost(); },
   });
   function dropPad() {

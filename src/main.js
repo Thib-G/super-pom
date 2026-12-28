@@ -26,9 +26,9 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0 };
+const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0 };
 let world = null, race = null, heroes = {}, busy = true;
 let salon = null; // partie en ligne en cours (salon.js)
 let tape = null; // la dernière course : { seed, players, me, inputs }, les commandes de chaque joueur à chaque pas de temps
@@ -501,7 +501,7 @@ async function toggleFull() {
   }
 }
 function fullChanged() {
-  if (!isFull() && !leaving) pause(); // sorti avec Échap, que le navigateur garde pour lui
+  if (!isFull() && !leaving) { awake(); pause(); } // sorti avec Échap, que le navigateur garde pour lui
   leaving = false;
   labelFull();
 }
@@ -511,6 +511,44 @@ document.body.classList.toggle('peut-plein', canFull);
 full.addEventListener('click', (e) => { toggleFull(); if (e.detail) full.blur(); });
 for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, fullChanged);
 addEventListener('keydown', (e) => { if (e.code === 'KeyF' && e.target.tagName !== 'INPUT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull(); });
+
+// --- Visite : sans rien toucher pendant 10 s, le menu s'efface et on regarde défiler le circuit choisi
+const IDLE = 10;
+let visiting = false, focused = null, swallow = false; // swallow : le clic qui a réveillé le menu ne doit rien choisir
+const mouse = { x: 0, y: 0 };
+function visit(on) {
+  if (visiting === on) return;
+  visiting = on;
+  game.idle = 0;
+  if (on) {
+    ui.lieu.textContent = TRACES[game.circuit].name;
+    focused = ui.menu.contains(document.activeElement) ? document.activeElement : null;
+  }
+  document.body.classList.toggle('visite', on);
+  if (!on) { opened = performance.now(); focused?.focus({ preventScroll: true }); }
+}
+function watchIdle(dt) {
+  const still = game.state === 'menu' && !busy && !race && world;
+  game.idle = still ? game.idle + dt : 0;
+  if (!still) visit(false); else if (game.idle > IDLE) visit(true);
+}
+function awake() { game.idle = 0; visit(false); }
+addEventListener('keydown', (e) => {
+  swallow = false;
+  if (!visiting) { game.idle = 0; return; }
+  if (e.code === 'KeyF' && canFull && !e.ctrlKey && !e.metaKey && !e.altKey) return; // le plein écran n'interrompt pas la visite
+  awake();
+  e.stopImmediatePropagation();
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d/.test(e.key)) e.preventDefault();
+}, true);
+addEventListener('pointerdown', () => { swallow = visiting; awake(); }, true);
+addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('pointermove', (e) => { // position sur l'écran : la page peut se décaler sous une souris immobile
+  if (Math.hypot(e.screenX - mouse.x, e.screenY - mouse.y) < 3) return;
+  mouse.x = e.screenX; mouse.y = e.screenY;
+  awake();
+}, true);
+addEventListener('wheel', awake, { capture: true, passive: true });
 
 // --- Menus à la manette : on déplace le bouton visé
 let opened = 0;
@@ -534,6 +572,7 @@ function moveAim(from, dir) {
   best?.focus();
 }
 input.onPad = {
+  any: awake, // n'importe quel bouton ; menu et start sont ignorés juste après le réveil
   menu(a) {
     if (performance.now() - opened < 700) return; // on appuyait peut-être encore pour la course
     if (replay) return act(...{ ok: ['rplay'], back: ['rclose'], left: ['jump', -1], right: ['jump', 1], up: ['rview', 1], down: ['rview', -1] }[a]);
@@ -580,7 +619,8 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   input.poll(now);
-  if (input.pad && !ui.menu.hidden) { const b = aimed(); for (const o of ui.menu.querySelectorAll('button')) o.classList.toggle('cible', o === b); }
+  watchIdle(dt);
+  if (input.pad && !ui.menu.hidden && !visiting) { const b = aimed(); for (const o of ui.menu.querySelectorAll('button')) o.classList.toggle('cible', o === b); }
   if (replay) { if (!playReplay(dt)) return; } else if (salon) runDuo(dt); else if (race && game.state !== 'pause') {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
