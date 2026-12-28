@@ -35,6 +35,8 @@ const angleTo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const clamp = THREE.MathUtils.clamp;
 
 // Karts, pilotes monstres et caisses servent à toutes les courses : on ne les fabrique qu'une fois
+const number = new Float64Array(1), words = new Uint32Array(number.buffer);
+const REST = { steer: 0 };
 const garage = {};
 let crate;
 function makeCrate() {
@@ -46,32 +48,45 @@ function makeCrate() {
 }
 const makeBubble = () => new THREE.Mesh(new THREE.SphereGeometry(2.25, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.28, depthWrite: false }));
 
-export function createRace({ scene, world, heroes, heroId, effects, say, shake }) {
+// Le prénom, au-dessus du kart de l'autre joueur
+function label(name) {
+  const map = panel(512, 128, (g) => { g.clearRect(0, 0, 512, 128); g.font = `700 76px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#3b2413'; g.strokeText(name, 256, 66, 490); g.fillStyle = '#ffe14d'; g.fillText(name, 256, 66, 490); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false, fog: false, toneMapped: false }));
+  s.scale.set(0.24, 0.06, 1); s.renderOrder = 10;
+  return s;
+}
+
+// players : [{ hero, name }], un ou deux ; me : lequel joue sur cet appareil ; heroes : { pom: [exemplaires], riri: [...] }
+// Tout ce qui dépend de me ne concerne que l'affichage et le son : en ligne, les deux appareils calculent la même course.
+export function createRace({ scene, world, heroes, players, me = 0, effects, say, shake }) {
   const { track } = world, L = track.length, group = new THREE.Group();
   scene.add(group);
   const monsters = createMonsters(scene, track), bananas = createBananas(scene, track);
-  const race = { track, monsters, bananas, karts: [], player: null, time: 0, countdown: T.countdown, started: false, over: false, laps: T.laps };
+  const race = { track, monsters, bananas, karts: [], player: null, tags: [], time: 0, countdown: T.countdown, started: false, over: false, laps: T.laps };
   let clock = 0;
   const lift = (v, y) => v.clone().setY(v.y + y);
   const ahead = (from, to) => { const d = track.wrapS(to - from); return d > L / 2 ? d - L : d; }; // distance le long de la piste
 
   // --- Grille de départ
-  const others = ['epineux', 'rond', heroId === 'pom' ? 'riri' : 'pom', heroId, 'sauteur', 'limace'];
+  const duo = players.length > 1, swap = duo && hasard() < 0.5 ? 1 : 0; // à deux, l'ordre est tiré au sort
+  const seats = duo ? [swap, 1 - swap] : [-1, 0], solo = players[0].hero === 'pom' ? 'riri' : 'pom';
+  const others = ['epineux', 'rond', ...seats.map((j) => players[j]?.hero ?? solo), 'sauteur', 'limace'];
   others.forEach((id, i) => {
-    const def = RACERS[id], s = -7 - i * 4.2, own = garage[id] ??= { kart: buildKart(def.style ?? 'wagonnet', def.color), rider: heroes[id] ? null : buildMesh(id, SKIN[id]), bubble: id === 'riri' ? makeBubble() : null }, { kart } = own, object = new THREE.Group(), tilt = new THREE.Group();
+    const seat = i === 2 || i === 3 ? seats[i - 2] : -1, human = seat >= 0, copy = duo && seat === 1 && players[0].hero === id ? 1 : 0;
+    const def = RACERS[id], s = -7 - i * 4.2, own = garage[id + copy] ??= { kart: buildKart(def.style ?? 'wagonnet', def.color, copy === 1), rider: heroes[id] ? null : buildMesh(id, SKIN[id]), bubble: id === 'riri' ? makeBubble() : null }, { kart } = own, object = new THREE.Group(), tilt = new THREE.Group();
     object.add(tilt); tilt.add(kart.object);
-    const hero = heroes[id] ?? null, rider = hero ? hero.object : own.rider;
+    const hero = heroes[id]?.[copy] ?? null, rider = hero ? hero.object : own.rider;
     rider.position.set(0, kart.seat, hero ? -0.1 : -0.12); rider.rotation.set(0, 0, 0); rider.visible = true;
     rider.scale.setScalar(def.scale ?? 1.12);
     tilt.add(rider); group.add(object);
     const pos = track.point(s, i % 2 ? 2.8 : -2.8);
     const k = {
-      id, name: def.name, hero, rider, kart, object, tilt, pos, vel: new THREE.Vector3(), heading: track.heading(s), proj: track.project(pos.x, pos.z),
+      id, seat, human, name: (human && players[seat].name) || def.name, hero, rider, kart, object, tilt, pos, vel: new THREE.Vector3(), heading: track.heading(s), proj: track.project(pos.x, pos.z),
       radius: def.radius, height: def.height, skill: def.skill, pace: 1, grounded: true, ground: pos.y, air: 0, steer: 0, speed: 0, boost: 0, drift: 0, driftTime: 0,
       spin: 0, spinTime: 1, squashed: false, safe: 0, press: 1, pitch: 0, roll: 0, yaw: 0,
-      hearts: id === heroId ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
+      hearts: human ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
       stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: id === 'riri' ? T.postos : 0,
-      dist: s, lap: 1, place: i + 1, finished: 0, auto: id !== heroId,
+      dist: s, lap: 1, place: i + 1, finished: 0, auto: !human,
       ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, nut: 8 + hasard() * 6, stuck: 0 },
       spikes: id === 'epineux' ? { spikeTime: 1, spikeOut: 1, age: 0, object: rider } : null,
     };
@@ -80,9 +95,10 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       k.bubble.position.y = 1.3; k.bubble.visible = false; object.add(k.bubble);
     }
     race.karts.push(k);
-    if (id === heroId) race.player = k;
+    if (human && seat === me) race.player = k;
+    else if (human) { const tag = label(k.name); tag.position.y = def.height + 0.7; object.add(tag); race.tags.push(tag); }
   });
-  const { player, karts } = race;
+  const { player, karts } = race, humans = karts.filter((k) => k.human);
   const isPlayer = (k) => k === player && !player.finished;
   const loud = (k, name, ...a) => { const d = k.pos.distanceTo(player.pos); if (d < 45) sounds[name](...a); };
   const superReady = (k) => k.charge >= T.superHits;
@@ -97,7 +113,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       while (!clear(s) && s < L - 25) s += 4;
       if (clear(s)) monsters.spawn(s, (hasard() - 0.5) * track.half, cast[i % cast.length]);
     }
-    if (heroId === 'riri') for (const f of [0.17, 0.47, 0.86]) { let s = f * L; while (track.gaps.length && !clear(s)) s += 4; monsters.spawn(s, 0, 'limace'); }
+    if (players.some((p) => p.hero === 'riri')) for (const f of [0.17, 0.47, 0.86]) { let s = f * L; while (track.gaps.length && !clear(s)) s += 4; monsters.spawn(s, 0, 'limace'); }
   };
   populate();
   const waiting = [];
@@ -284,7 +300,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
   function toss(k, back) {
     if (k.cooldown > 0) return;
     if (k.ammo > 0) { k.ammo--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = back; k.hero.toss(); }
-    else if (isPlayer(k)) { k.cooldown = 0.6; sounds.miss(); say(`Plus de ${k.id === 'riri' ? 'noisettes' : 'bananes'} : vise une caisse !`); }
+    else if (k.human) { k.cooldown = 0.6; if (!isPlayer(k)) return; sounds.miss(); say(`Plus de ${k.id === 'riri' ? 'noisettes' : 'bananes'} : vise une caisse !`); }
   }
   // c.fire : lancer (Pom) ou manger (Riri) ; c.power : gros pieds ou posto ; c.drop : banane derrière, ou noisette ; c.back : lance vers l'arrière
   function attack(k, c, dt) {
@@ -381,6 +397,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
   }
 
   // --- Pilotage automatique
+  let lead = 0; // le joueur le mieux placé
   function pilot(k, dt) {
     const { ai } = k, s = k.proj.s, half = track.half;
     if ((ai.timer -= dt) <= 0) { ai.timer = 1.4 + hasard() * 2.6; ai.lane = (hasard() - 0.5) * half * 1.3; }
@@ -398,7 +415,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     for (let d = 4; d < 26; d += 4) sharp = Math.max(sharp, Math.abs(track.curvature(s + d)));
     const vmax = sharp > 0 ? (D.turn * 0.98) / sharp : 99;
     // L'écart avec le joueur se resserre un peu, dans les deux sens
-    k.pace = k === player ? 0.96 : k.skill + clamp((player.dist - k.dist) / 500, -0.07, 0.06);
+    k.pace = k.human ? 0.96 : k.skill + clamp((lead - k.dist) / 500, -0.07, 0.06);
     ai.stuck = race.started && k.speed < 2 && k.spin <= 0 ? ai.stuck + dt : 0;
     if (ai.stuck > 1.6) { ai.stuck = 0; k.pos.copy(track.point(s, 0)); k.heading = track.heading(s); k.vel.set(0, 0, 0); k.proj = track.project(k.pos.x, k.pos.z); }
 
@@ -428,7 +445,8 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (k.grounded && Math.abs(k.proj.lat) > track.half && Math.abs(k.speed) > 6 && Math.random() < 26 * dt) effects.burst(back((Math.random() - 0.5) * 1.8, 0.1, -1.2), track.def.dust ?? [0x8a7350, 0x6f8a45], 1, 4, 0.2);
   }
 
-  race.step = (dt, control) => {
+  // controls : une commande par joueur ; { auto: true } laisse l'ordinateur conduire à la place d'un joueur parti
+  race.step = (dt, controls) => {
     clock += dt;
     if (!race.started) {
       const before = Math.ceil(race.countdown);
@@ -436,9 +454,11 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       if (race.countdown <= 0) { race.started = true; sounds.go(); say('Partez !'); } else if (Math.ceil(race.countdown) < before && race.countdown < 3) { sounds.beep(); say(String(Math.ceil(race.countdown))); }
     } else race.time += dt;
 
+    lead = Math.max(...humans.map((k) => k.dist));
     for (const k of karts) {
       k.spin = Math.max(0, k.spin - dt); k.safe = Math.max(0, k.safe - dt);
-      let c = k.auto || k.finished ? pilot(k, dt) : control;
+      const control = controls[k.seat] ?? REST;
+      let c = k.auto || k.finished || control.auto ? pilot(k, dt) : control;
       if (!race.started) c = { steer: c.steer, gas: false };
       attack(k, race.started ? c : {}, dt);
       const s0 = k.proj.s, ev = drive(k, race.started ? c : { steer: 0, brake: Math.abs(k.speed) > 0.1 }, dt, track);
@@ -467,7 +487,9 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
         if (lap > T.laps) {
           k.finished = race.time;
           k.posto = 0;
-          if (k === player) { k.auto = true; race.over = true; sounds.finish(k.place); }
+          if (k.human) { k.auto = true; race.over = humans.every((o) => o.finished); }
+          if (k === player) sounds.finish(k.place);
+          else if (k.human) say(`${k.name} est à l’arrivée !`);
         } else if (k === player) { say(lap === T.laps ? 'Dernier tour !' : `Tour ${lap}`); sounds.wave(); }
       }
       trail(k, dt);
@@ -496,10 +518,20 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
 
   // Classement final ; ceux qui roulent encore reçoivent un temps estimé
   race.results = () => { let least = 0; return karts.map((k) => ({ k, time: k.finished || race.time + (T.laps * L - k.dist) / (D.speed * 0.93) })).sort((a, b) => a.k.place - b.k.place).map((o) => { o.time = least = Math.max(least, o.time); return o; }); };
+  // Résumé de l'état de la course en un nombre : deux appareils qui calculent la même course obtiennent le même
+  race.digest = () => {
+    let h = 2166136261;
+    const add = (v) => { number[0] = v; h = Math.imul(h ^ words[0], 16777619); h = Math.imul(h ^ words[1], 16777619); };
+    for (const k of karts) { add(k.pos.x); add(k.pos.y); add(k.pos.z); add(k.heading); add(k.speed); add(k.hearts * 64 + k.ammo * 8 + k.place); add(k.spin); }
+    for (const m of monsters.list) { add(m.pos.x); add(m.pos.z); }
+    for (const b of bananas.list) add(b.object.position.x);
+    return h >>> 0;
+  };
   race.dispose = () => {
     monsters.clear(); bananas.clear();
+    for (const t of race.tags) { t.material.map.dispose(); t.material.dispose(); }
     scene.remove(group);
   };
-  race.step(0, { steer: 0 });
+  race.step(0, []);
   return race;
 }

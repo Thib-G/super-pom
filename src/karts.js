@@ -20,7 +20,8 @@ function parts() {
 }
 
 // style : banane (Pom), rondin (Riri), wagonnet (monstres)
-export function buildKart(style, color = 0xffffff) {
+// second : kart du deuxième joueur qui a pris le même personnage, d'une autre couleur
+export function buildKart(style, color = 0xffffff, second = false) {
   const { tread, hub, rubber, steel } = parts(), body = new THREE.Group(), wheels = [], fronts = [];
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; body.add(m); return m; };
   let width = 0.85, axle = 0.95, seat = 0.8;
@@ -28,8 +29,8 @@ export function buildKart(style, color = 0xffffff) {
     const pts = [], radii = [];
     for (let i = 0; i <= 16; i++) { const t = i / 8 - 1; pts.push(V(0, 0.4 + 0.95 * Math.abs(t) ** 2.4, t * 2 - 0.12)); radii.push(0.075 + 0.4 * (1 - Math.abs(t) ** 2.3)); }
     const skin = panel(256, 256, (g, w, h) => {
-      g.fillStyle = '#ffd426'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(196,140,10,.35)'; g.fillRect(i * w / 5 - 3, 0, 6, h); }
+      g.fillStyle = second ? '#8fd13f' : '#ffd426'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) { g.fillStyle = second ? 'rgba(60,120,20,.4)' : 'rgba(196,140,10,.35)'; g.fillRect(i * w / 5 - 3, 0, 6, h); }
       for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(110,66,14,${0.15 + (i % 5) * 0.09})`; g.beginPath(); g.ellipse((i * 97.3) % w, (i * 57.7) % h, 1 + (i % 4), 2 + (i % 7), 0, 0, 7); g.fill(); }
     });
     const hull = new Shape().tube(pts, radii, 20, { scale: 3.4, swell: (k, a) => 1 + 0.06 * Math.cos(a * 5), shade: (k) => { const e = Math.min(k, 1 - k); return e < 0.05 ? [0.32, 0.2, 0.1] : [1, 1, 1]; }, caps: true }).build().scale(1.35, 1, 1);
@@ -39,10 +40,10 @@ export function buildKart(style, color = 0xffffff) {
     width = 1.22; axle = 1.15; seat = 0.98;
     const pts = [], radii = [];
     for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; pts.push(V(0.05 * Math.sin(t * 3), 0.55, t * 1.9)); radii.push(0.56 + 0.035 * Math.sin(t * 7)); }
-    add(new Shape().tube(pts, radii, 20, { turns: 3, scale: 2.2, swell: (k, a) => 1 + 0.035 * Math.sin(a * 7 + k * 6) }).build().scale(1.6, 1, 1), solid(bark([76, 58, 44], [146, 118, 90], 92)));
+    add(new Shape().tube(pts, radii, 20, { turns: 3, scale: 2.2, swell: (k, a) => 1 + 0.035 * Math.sin(a * 7 + k * 6) }).build().scale(1.6, 1, 1), solid(second ? bark([96, 100, 104], [214, 212, 204], 92) : bark([76, 58, 44], [146, 118, 90], 92)));
     const cut = new THREE.MeshStandardMaterial({ roughness: 0.9, map: panel(128, 128, (g) => { g.fillStyle = '#cfa26b'; g.fillRect(0, 0, 128, 128); for (let i = 9; i > 0; i--) { g.strokeStyle = i % 2 ? '#a5743f' : '#dfba88'; g.lineWidth = 4; g.beginPath(); g.ellipse(61, 67, i * 7, i * 6.6, 0, 0, 7); g.stroke(); } }) });
     for (const s of [-1, 1]) { const m = add(new THREE.CircleGeometry(0.55, 24).scale(1.6, 1, 1), cut, s * 0.02, 0.55, s * 1.905); if (s < 0) m.rotation.y = Math.PI; }
-    const cushion = add(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshStandardMaterial({ color: 0x3e7d4c, roughness: 1 }), 0, 1.02, -0.1); // sa place : un coussin de mousse
+    const cushion = add(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshStandardMaterial({ color: second ? 0x2f7fd0 : 0x3e7d4c, roughness: 1 }), 0, 1.02, -0.1); // sa place : un coussin de mousse
     cushion.scale.set(0.98, 0.16, 1.05);
   } else {
     width = 0.92; axle = 0.85; seat = 0.62;
@@ -150,7 +151,7 @@ export function pose(k, dt, track, time) {
   k.pitch += (pitch - k.pitch) * a;
   k.roll += (roll + k.steer * 0.06 * Math.min(1, Math.abs(k.speed) / 20) - k.roll) * a;
   k.yaw += ((k.drift ? -k.drift * 0.42 : 0) - k.yaw) * (1 - Math.exp(-9 * dt));
-  const spin = k.spin > 0 ? (1 - (k.spin / k.spinTime) ** 2) * Math.PI * 4 : 0;
+  const spin = k.spin > 0 ? (1 - (k.spin * k.spin) / (k.spinTime * k.spinTime)) * Math.PI * 4 : 0;
   tilt.rotation.set(k.pitch, k.yaw + spin, k.roll);
   k.press += ((k.spin > 0 && k.squashed ? 0.45 : 1) - k.press) * a;
   tilt.scale.set(1 + (1 - k.press) * 0.4, k.press, 1 + (1 - k.press) * 0.4);

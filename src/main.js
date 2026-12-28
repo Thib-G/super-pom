@@ -1,3 +1,4 @@
+import './maths.js'; // en premier : tous les calculs en dépendent
 import * as THREE from 'three';
 import { engine, initAudio, mute, sounds } from './audio.js';
 import { createEffects } from './effects.js';
@@ -9,6 +10,8 @@ import { createHero } from './monkey.js';
 import { policesPretes } from './polices.js';
 import { T, createRace } from './race.js';
 import { VUES, createDirector } from './replay.js';
+import { CODE, cleanCode, cleanName } from './reseau.js';
+import { createSalon } from './salon.js';
 import { LOW } from './textures.js';
 import { TRACES } from './traces.js';
 
@@ -23,11 +26,12 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0 };
+const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0 };
 let world = null, race = null, heroes = {}, busy = true;
-let tape = null; // la dernière course : { seed, inputs }, une commande par pas de temps
+let salon = null; // partie en ligne en cours (salon.js)
+let tape = null; // la dernière course : { seed, players, me, inputs }, les commandes de chaque joueur à chaque pas de temps
 let replay = null; // replay en cours : { i, goal, paused, speed, view, kart, director }
 const viewed = () => (replay ? race.karts[replay.kart] : race.player);
 
@@ -35,6 +39,7 @@ const viewed = () => (replay ? race.karts[replay.kart] : race.player);
 function say(text) {
   const big = /^(\d|Partez|Tour|Dernier)/.test(text), el = big ? ui.banner : ui.toast;
   if (replay && (!big || replay.goal)) return;
+  if (!big && game.toastTimer > 1.7) return; // un message plus important est affiché
   el.textContent = text;
   if (big) game.bannerTimer = 1.1; else game.toastTimer = 1.6;
 }
@@ -69,7 +74,7 @@ function showHud() {
   put('time', ui.time, clockText(k.finished || race.time));
   put('hearts', ui.hearts, '♥'.repeat(k.hearts));
   if (!replay) showItems(k);
-  drawTrack(ui.map, outlines[game.circuit], { dots: [...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: DOT[o.id], r: o === k ? 8 : 5 })) });
+  drawTrack(ui.map, outlines[game.circuit], { dots: [...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: o.human && o !== race.player ? '#ff5fd2' : DOT[o.id], r: o === k ? 8 : o.human ? 7 : 5 })) });
 }
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
@@ -94,12 +99,12 @@ async function loadWorld(id) {
   camera.far = world.far;
   game.circuit = id;
 }
-function startRace(seed) {
+function startRace({ seed, players, me }) {
   race?.dispose();
   semer(seed);
-  for (const h of Object.values(heroes)) h.reset();
-  race = createRace({ scene, world, heroes, heroId: game.hero, effects, say, shake });
-  Object.assign(game, { shake: 0, endTimer: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
+  for (const h of Object.values(heroes).flat()) h.reset();
+  race = createRace({ scene, world, heroes, players, me, effects, say, shake });
+  Object.assign(game, { shake: 0, hold: 0, stalled: 0, endTimer: 0, endTimer2: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
   focus.copy(race.player.pos);
 }
 
@@ -142,10 +147,24 @@ function flyover(dt) {
   game.fov = camera.aspect < 0.8 ? 80 : 64;
 }
 
+// Les commandes des deux joueurs en ligne, ou null tant que celles de l'autre ne sont pas arrivées
+const AUTO = { auto: true }, REST = { steer: 0 };
+function onlineControls() {
+  const other = race.karts.find((k) => k.human && k !== race.player);
+  const pair = salon.sync.take(input.control, salon.lost ? AUTO : other.finished ? REST : null);
+  return pair && (tape.me ? [pair[1], pair[0]] : pair);
+}
+// Renvoie faux s'il faut attendre l'autre joueur
 function step(dt) {
-  const control = replay ? tape.inputs[replay.i++] : input.control();
-  if (game.state === 'race') tape.inputs.push(control);
-  race.step(dt, control);
+  const online = !replay && salon?.live;
+  const controls = replay ? tape.inputs[replay.i++] : online ? onlineControls() : salon ? [AUTO, AUTO] : [input.control()];
+  if (!controls) return false;
+  if (online || game.state === 'race') tape.inputs.push(controls);
+  race.step(dt, controls);
+  if (online) {
+    salon.sync.stepped(race.digest);
+    if ((salon.lost ? race.player.finished : race.over) && (game.endTimer2 += dt) > 2.6) { salon.live = false; showDuo(); }
+  }
   effects.update(dt);
   game.shake = Math.max(0, game.shake - 1.8 * dt);
   const k = race.player, along = Math.cos(k.heading - world.track.heading(k.proj.s));
@@ -153,6 +172,7 @@ function step(dt) {
   if (game.wrong > 1) { ui.toast.textContent = 'Demi-tour !'; game.toastTimer = 0.3; }
   if (replay) { if (replay.i >= tape.inputs.length) closeReplay(); }
   else if (k.finished && game.state === 'race' && (game.endTimer += dt) > 2.6) finish();
+  return true;
 }
 
 // --- Menus
@@ -165,26 +185,38 @@ function showMenu(state) {
   ui.menu.hidden = false;
   ui.hud.hidden = state !== 'pause';
   document.body.classList.remove('course');
-  const paused = state === 'pause', over = state === 'over';
+  const paused = state === 'pause', over = state === 'over', duo = state === 'duo';
   ui.menu.classList.toggle('over', over);
-  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over;
+  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over || duo;
+  ui.adeux.hidden = state !== 'menu';
+  ui.play.hidden = false;
+  ui.play.disabled = busy; ui.again.disabled = ui.review.disabled = false;
+  ui.quit.textContent = 'Menu'; ui.again.textContent = 'Recommencer';
   ui.board.hidden = !over;
   ui.quit.hidden = state === 'menu';
   ui.again.hidden = state === 'menu';
   ui.review.hidden = !over;
-  ui.title.textContent = paused ? 'Pause' : over ? 'Arrivée !' : 'Super Pom Kart';
+  ui.title.textContent = paused ? 'Pause' : over ? 'Arrivée !' : duo ? 'Jouer à deux' : 'Super Pom Kart';
   if (!over) ui.result.textContent = '';
   ui.play.textContent = paused ? 'Reprendre' : over ? 'Circuit suivant' : 'Course !';
+  ui.again.hidden ||= duo;
+  showDuo();
 }
+const ordinal = (n) => `${n}${n === 1 ? 'er' : 'e'}`;
 function finish() {
+  if (salon) { showMenu('over'); return; }
   const k = race.player, best = readBest(), record = !best || k.finished < best;
   if (record) try { localStorage.setItem(recordKey(), k.finished); } catch { /* stockage indisponible */ }
   showMenu('over');
-  ui.result.textContent = `${k.name} termine ${k.place}${k.place === 1 ? 'er' : 'e'} en ${clockText(k.finished)}. ${record ? 'Nouveau record !' : `Record : ${clockText(best)}`}`;
+  ui.result.textContent = `${k.name} termine ${ordinal(k.place)} en ${clockText(k.finished)}. ${record ? 'Nouveau record !' : `Record : ${clockText(best)}`}`;
+  fillBoard();
+}
+function fillBoard() {
+  const { player } = race;
   ui.board.replaceChildren(...race.results().map(({ k: o, time }) => {
-    const li = document.createElement('li');
-    if (o === k) li.className = 'moi';
-    li.append(Object.assign(document.createElement('span'), { textContent: o.name }), Object.assign(document.createElement('time'), { textContent: clockText(time) }));
+    const li = document.createElement('li'), racing = o.human && !o.finished; // en ligne, l'autre roule peut-être encore
+    if (o === player) li.className = 'moi';
+    li.append(Object.assign(document.createElement('span'), { textContent: salon && o === player ? `${o.name} (toi)` : o.name }), Object.assign(document.createElement('time'), { textContent: racing ? 'en course…' : clockText(time) }));
     return li;
   }));
 }
@@ -195,6 +227,7 @@ async function run(task, label = 'Chargement…') {
   ui.play.textContent = label;
   try { await task(); ui.play.textContent = text; } catch (e) { console.error(e); ui.play.textContent = 'Le chargement a échoué, réessaie'; }
   busy = ui.play.disabled = false;
+  showDuo();
 }
 function mark() {
   for (const b of ui.heroes.children) b.setAttribute('aria-pressed', b.dataset.hero === game.hero);
@@ -203,13 +236,13 @@ function mark() {
   ui.credit.textContent = TRACES[game.circuit].credit ?? '';
   document.querySelector('.pad[data-action=throw]').setAttribute('aria-label', game.hero === 'riri' ? 'Manger' : 'Lancer une banane');
 }
-function chooseHero(id) { game.hero = id; mark(); }
+function chooseHero(id) { if (salon && salon.starting) return; game.hero = id; mark(); salon?.changed(); }
 const chooseCircuit = (id) => run(async () => { await loadWorld(id); mark(); });
-function go() {
+function go(seed = Math.floor(Math.random() * 2 ** 32), players = [{ hero: game.hero }], me = 0) {
   const sound = initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
-  tape = { seed: Math.floor(Math.random() * 2 ** 32), inputs: [] };
-  startRace(tape.seed);
+  tape = { seed, players, me, inputs: [] };
+  startRace(tape);
   resume();
   if (!sound) { ui.toast.textContent = document.body.classList.contains('touch') ? 'Touche l’écran pour avoir le son' : 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
 }
@@ -222,13 +255,123 @@ function resume() {
   game.state = 'race';
   acc = 0;
 }
+
+// --- Partie en ligne : les écrans ; le reste est dans salon.js
+const NAME_KEY = 'super-pom-prenom', pauseMs = (ms) => new Promise((r) => setTimeout(r, ms));
+try { ui.prenom.value = cleanName(localStorage.getItem(NAME_KEY)); } catch { /* stockage indisponible */ }
+let wanted = null; // circuit choisi par celui qui a créé la partie
+async function follow(id) {
+  wanted = id;
+  while (salon && wanted && (busy || world?.id !== wanted)) { if (busy) await pauseMs(50); else await chooseCircuit(wanted); }
+}
+function openDuo(code = '') {
+  salon = createSalon(() => ({ name: ui.prenom.value, hero: game.hero, circuit: game.circuit }), CIRCUITS, {
+    change: showDuo,
+    circuit: follow,
+    async load(circuit, players) {
+      await follow(circuit);
+      if (world?.id !== circuit) throw new Error('circuit non chargé');
+      const id = players[0].hero;
+      if (players[1].hero === id) heroes[id][1] ??= await createHero(id);
+    },
+    launch({ seed, players, me }) { if (replay) closeReplay(); go(seed, players, me); },
+    pause() { if (game.state === 'race' && !race.player.finished) showMenu('pause'); },
+    resume() { if (game.state === 'pause') resumeDuo(); },
+    left(wasPaused) { if (wasPaused && game.state === 'pause') resumeDuo(); ui.toast.textContent = `${salon.otherName()} est parti, l’ordinateur prend le volant`; game.toastTimer = 4; showDuo(); },
+    broken() { race?.dispose(); race = null; showMenu('duo'); },
+  });
+  ui.code.value = cleanCode(code);
+  showMenu('duo');
+}
+function resumeDuo() { resume(); game.hold = 3; }
+function leaveDuo() { salon?.leave(); salon = null; }
+// Met à jour tout ce qui dépend de la partie en ligne
+function showDuo() {
+  const { state } = game, inDuo = !!salon && state === 'duo';
+  ui.duo.hidden = !inDuo;
+  ui.etat.textContent = '';
+  for (const b of ui.circuits.children) b.classList.toggle('fixe', inDuo && !salon.host);
+  if (!salon) return;
+  const { stage, other } = salon, name = salon.otherName(), together = stage === 'salon';
+  let status = salon.note;
+  if (inDuo) {
+    ui.entree.hidden = stage !== 'entree';
+    ui.appel.hidden = stage !== 'attente';
+    ui.lecode.textContent = salon.code;
+    ui.choices.hidden = ui.play.hidden = !together;
+    ui.quit.textContent = stage === 'entree' ? 'Menu' : 'Quitter la partie';
+    if (stage === 'appel') status = 'Connexion…';
+    if (stage === 'attente') status = 'Envoie ce code à l’autre joueur. On attend son arrivée…';
+    if (together) status = `${salon.note ? `${salon.note} ` : ''}${other.name ? `${name} joue ${other.hero === 'riri' ? 'Riri' : 'Pom'}` : `L’autre joueur a pris ${name}`}${other.ready ? ', c’est prêt !' : ' et choisit encore.'}${salon.host ? ' C’est toi qui choisis le circuit.' : ` Circuit choisi par ${other.name || 'l’autre joueur'}.`}`;
+    if (!busy) ui.play.textContent = salon.starting ? 'Départ…' : salon.ready ? `On attend ${name}…` : 'Prêt !';
+  } else if (state === 'pause') {
+    ui.again.hidden = true;
+    ui.quit.textContent = 'Quitter la partie';
+    status = salon.paused === 'autre' ? `${name} a mis la course en pause.` : 'La course est en pause pour vous deux.';
+  } else if (state === 'over') {
+    const k = race?.player;
+    if (k) { ui.result.textContent = `Tu termines ${ordinal(k.place)} en ${clockText(k.finished)}.`; fillBoard(); }
+    ui.play.hidden = ui.again.hidden = salon.lost;
+    ui.again.textContent = 'Changer';
+    ui.quit.textContent = salon.lost ? 'Menu' : 'Quitter la partie';
+    ui.play.disabled = ui.again.disabled = salon.live || busy;
+    ui.review.disabled = salon.live;
+    ui.play.textContent = salon.starting ? 'Départ…' : salon.ready ? `On attend ${name}…` : 'Revanche !';
+    if (!status) status = salon.live && !salon.lost ? `${name} roule encore…` : other?.ready ? `${name} veut une revanche !` : salon.lost ? `${name} est parti.` : '';
+  }
+  ui.etat.textContent = status;
+}
+function backToSalon() { race?.dispose(); race = null; salon.sync = null; salon.toggle(false); showMenu('duo'); mark(); }
+const invite = () => `${location.origin}${location.pathname}?partie=${salon.code}`;
+ui.adeux.addEventListener('click', () => { if (!busy) openDuo(); });
+ui.prenom.addEventListener('change', () => { ui.prenom.value = cleanName(ui.prenom.value); try { localStorage.setItem(NAME_KEY, ui.prenom.value); } catch { /* stockage indisponible */ } });
+ui.creer.addEventListener('click', () => salon.create());
+function joinDuo() {
+  const code = ui.code.value = cleanCode(ui.code.value);
+  if (code.length === CODE) salon.join(code); else { ui.etat.textContent = `Le code compte ${CODE} lettres.`; ui.code.focus(); }
+}
+ui.rejoindre.addEventListener('click', joinDuo);
+ui.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinDuo(); });
+ui.partager.addEventListener('click', async () => {
+  const url = invite();
+  try {
+    if (navigator.share && input.touch) return await navigator.share({ title: 'Super Pom Kart', text: 'Viens faire une course avec moi !', url });
+    await navigator.clipboard.writeText(url);
+    ui.partager.textContent = 'Lien copié !';
+  } catch (e) { if (e.name !== 'AbortError') ui.partager.textContent = url; }
+  setTimeout(() => { ui.partager.textContent = 'Partager le lien'; }, 4000);
+});
+addEventListener('pagehide', () => salon?.leave());
+// La boucle de la course en ligne : on n'avance que si les commandes des deux joueurs sont là
+function runDuo(dt) {
+  if (salon.live) salon.pump();
+  if (!race || !salon) return;
+  if (salon.paused || game.state === 'pause') { acc = 0; return; }
+  if (game.hold > 0) {
+    const before = Math.ceil(game.hold);
+    game.hold -= dt; acc = 0;
+    if (before === 3 || Math.ceil(game.hold) < before) say(game.hold > 0 ? String(Math.ceil(game.hold)) : 'Partez !');
+    return;
+  }
+  acc = Math.min(acc + dt * (salon.live ? salon.sync.pace() : 1), 0.25);
+  let moved = false;
+  while (acc >= STEP && race && salon) {
+    if (!step(STEP)) { acc = Math.min(acc, STEP); break; }
+    acc -= STEP; moved = true;
+  }
+  game.stalled = moved || !salon?.live ? 0 : game.stalled + dt;
+  if (game.stalled > 1 && game.state === 'race') { ui.toast.textContent = `On attend ${salon.otherName()}…`; game.toastTimer = 0.4; }
+  if (game.state === 'over' && salon?.live && (game.refresh = (game.refresh ?? 0) - dt) < 0) { game.refresh = 0.5; fillBoard(); }
+}
+
 // --- Replay : on refait la course avec les mêmes commandes et la même graine
 const JUMP = 5 / STEP, SPEEDS = [1, 0.5, 0.25, 2];
 function openReplay() {
-  if (busy || !tape?.inputs.length) return;
+  if (busy || !tape?.inputs.length || salon?.live || salon?.starting) return;
+  if (salon?.ready) salon.toggle(false);
   initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
-  startRace(tape.seed);
+  startRace(tape);
   replay = { i: 0, goal: 0, paused: false, speed: 1, view: 'tele', kart: race.karts.indexOf(race.player), director: createDirector(world.track, camera) };
   game.state = 'replay';
   opened = performance.now();
@@ -262,7 +405,7 @@ function recut() { // nouveau plan, sans glisser depuis l'ancien
 }
 function seek(to) {
   to = Math.max(1, Math.min(tape.inputs.length - 1, Math.round(to)));
-  if (to <= replay.i) { startRace(tape.seed); replay.i = 0; }
+  if (to <= replay.i) { startRace(tape); replay.i = 0; }
   replay.goal = to;
   engine(false);
 }
@@ -309,24 +452,35 @@ function playReplay(dt) {
   return true;
 }
 
-function pause() { if (game.state === 'race' && !race.player.finished) showMenu('pause'); }
-function toMenu() { race?.dispose(); race = null; showMenu('menu'); mark(); }
+function pause() {
+  if (game.state !== 'race' || race.player.finished) return;
+  salon?.pause();
+  showMenu('pause');
+}
+function unpause() { if (salon) { salon.resume(); resumeDuo(); } else resume(); }
+function toMenu() { leaveDuo(); race?.dispose(); race = null; showMenu('menu'); mark(); }
 
-ui.heroes.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) chooseHero(b.dataset.hero); });
-ui.circuits.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) chooseCircuit(b.dataset.circuit); });
+ui.heroes.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.hero !== game.hero) chooseHero(b.dataset.hero); });
+ui.circuits.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b || busy || (salon && (!salon.host || salon.starting))) return;
+  await chooseCircuit(b.dataset.circuit);
+  salon?.changed();
+});
 ui.play.addEventListener('click', async () => {
   if (busy) return;
   initAudio();
-  if (game.state === 'pause') return resume();
+  if (game.state === 'pause') return unpause();
+  if (salon) return salon.toggle();
   if (game.state === 'over') await chooseCircuit(CIRCUITS[(CIRCUITS.indexOf(game.circuit) + 1) % CIRCUITS.length]);
   if (world) go();
 });
-ui.again.addEventListener('click', () => { if (!busy) go(); });
+ui.again.addEventListener('click', () => { if (busy) return; if (salon) backToSalon(); else go(); });
 ui.quit.addEventListener('click', () => { if (!busy) toMenu(); });
 ui.pause.addEventListener('click', pause);
-addEventListener('blur', pause);
+addEventListener('blur', () => { if (!salon) pause(); }); // en ligne, on ne gêne pas l'autre pour si peu
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (replay && !replay.paused) act('rplay'); engine(false); } });
-addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (game.state === 'pause') resume(); else pause(); } });
+addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (game.state === 'pause') unpause(); else pause(); } });
 
 // --- Plein écran : bouton des menus ou touche F. Absent sur iPhone, où le navigateur ne le permet pas
 const page = document.documentElement, full = document.getElementById('full'), isFull = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement);
@@ -356,7 +510,7 @@ labelFull();
 document.body.classList.toggle('peut-plein', canFull);
 full.addEventListener('click', (e) => { toggleFull(); if (e.detail) full.blur(); });
 for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, fullChanged);
-addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull(); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyF' && e.target.tagName !== 'INPUT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull(); });
 
 // --- Menus à la manette : on déplace le bouton visé
 let opened = 0;
@@ -364,7 +518,8 @@ const targets = () => [...ui.menu.querySelectorAll('button')].filter((b) => !b.d
 function aimed() {
   const all = targets(), b = document.activeElement;
   if (all.includes(b)) return b;
-  if (!busy && all.includes(ui.play)) { ui.play.focus(); return ui.play; }
+  const first = all.includes(ui.play) ? ui.play : all.find((o) => ui.duo.contains(o));
+  if (!busy && first) { first.focus(); return first; }
 }
 function moveAim(from, dir) {
   const box = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
@@ -383,15 +538,15 @@ input.onPad = {
     if (performance.now() - opened < 700) return; // on appuyait peut-être encore pour la course
     if (replay) return act(...{ ok: ['rplay'], back: ['rclose'], left: ['jump', -1], right: ['jump', 1], up: ['rview', 1], down: ['rview', -1] }[a]);
     const b = aimed();
-    if (a === 'back') { if (game.state === 'pause') resume(); else if (game.state === 'over' && !busy) toMenu(); }
+    if (a === 'back') { if (game.state === 'pause') unpause(); else if (game.state === 'over' || game.state === 'duo') ui.quit.click(); }
     else if (b && a === 'ok') b.click();
     else if (b) moveAim(b, a);
   },
   start() {
     if (game.state === 'race') pause();
-    else if (game.state === 'pause') resume();
+    else if (game.state === 'pause') unpause();
     else if (replay) act('rplay');
-    else if (!busy && performance.now() - opened > 700) ui.play.click();
+    else if (!busy && performance.now() - opened > 700 && !ui.play.hidden) ui.play.click();
   },
   lost: pause,
 };
@@ -426,17 +581,18 @@ renderer.setAnimationLoop((now) => {
   last = now;
   input.poll(now);
   if (input.pad && !ui.menu.hidden) { const b = aimed(); for (const o of ui.menu.querySelectorAll('button')) o.classList.toggle('cible', o === b); }
-  if (replay) { if (!playReplay(dt)) return; } else if (race && game.state !== 'pause') {
+  if (replay) { if (!playReplay(dt)) return; } else if (salon) runDuo(dt); else if (race && game.state !== 'pause') {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
-    if (game.state === 'race') { const k = race.player; engine(true, k.speed, k.boost > 0, !!k.drift && k.grounded); }
   }
+  if (race && game.state === 'race') { const k = race.player; engine(true, k.speed, k.boost > 0, !!k.drift && k.grounded); }
   render(dt);
 });
 
 for (const id of CIRCUITS) drawTrack(ui.circuits.querySelector(`[data-circuit=${id}] canvas`), outlines[id], { width: 7 });
 try {
-  [heroes.pom, heroes.riri] = await Promise.all([createHero('pom'), createHero('riri')]);
+  const [pom, riri] = await Promise.all([createHero('pom'), createHero('riri')]);
+  heroes = { pom: [pom], riri: [riri] }; // un deuxième exemplaire s'ajoute si deux joueurs prennent le même
 } catch (e) {
   ui.play.textContent = 'Le chargement a échoué, recharge la page';
   throw e;
@@ -444,7 +600,11 @@ try {
 busy = false;
 await chooseCircuit('jungle');
 ui.play.textContent = 'Course !';
-for (const b of document.querySelectorAll('#heroes button, #circuits button')) b.disabled = false;
+for (const b of document.querySelectorAll('#heroes button, #circuits button, #adeux')) b.disabled = false;
+{ // Invitation reçue : on ouvre le salon avec le code déjà rempli
+  const code = cleanCode(new URLSearchParams(location.search).get('partie') ?? '');
+  if (code) { history.replaceState(null, '', location.pathname); openDuo(code); ui.etat.textContent = 'Tu es invité à une course : entre ton prénom si tu veux, puis rejoins la partie.'; }
+}
 
 // Accès pour les tests en développement
-if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get race() { return race; }, get world() { return world; } };
+if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get race() { return race; }, get salon() { return salon; }, openDuo, get world() { return world; } };

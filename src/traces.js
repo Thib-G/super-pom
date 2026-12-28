@@ -4,7 +4,7 @@
 // roof : épaisseur de glace au-dessus des tunnels ; ils traversent alors une butte au lieu de passer sous la ville.
 import { hills } from './textures.js';
 
-const bump = (x, z, cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) / r; return d < 1 ? h * (1 - d * d) ** 2 : 0; };
+const bump = (x, z, cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) / r, e = 1 - d * d; return d < 1 ? h * e * e : 0; };
 
 // Distance d'un point à une ligne brisée
 export const toLine = (x, z, line) => {

@@ -20,7 +20,7 @@ export function createInput() {
     if (!e.repeat) down(a);
   });
   addEventListener('keyup', (e) => held.delete(map[e.code]));
-  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 
   // --- Manette : elle prend la main dès qu'on s'en sert, et la rend dès qu'on touche autre chose
   // input.onPad : { menu(a), start(), lost() }, fourni par le menu

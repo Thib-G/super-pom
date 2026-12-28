@@ -63,10 +63,10 @@ export function createTrack(def) {
     const x = box.x0 + i * CELL, z = box.z0 + j * CELL;
     let sum = 0, weight = 0, d2 = Infinity, all = Infinity, under = Infinity, wall = 0;
     for (const [px, py, pz, bridge, deep, trench] of near) {
-      const q = (x - px) ** 2 + (z - pz) ** 2;
+      const q = (x - px) * (x - px) + (z - pz) * (z - pz);
       if (q < all) all = q;
-      if (bridge) { if (deep && q < (half + 3) ** 2) under = Math.min(under, py - 1.4); continue; }
-      const w = 1 / (q + 1) ** 2;
+      if (bridge) { if (deep && q < (half + 3) * (half + 3)) under = Math.min(under, py - 1.4); continue; }
+      const w = 1 / ((q + 1) * (q + 1));
       sum += w * py; weight += w;
       if (q < d2) { d2 = q; wall = trench; }
     }

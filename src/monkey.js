@@ -2,6 +2,7 @@
 // Origine au sol, regarde vers +Z. Pom : 1,85 de haut ; Riri : 2,4.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat'];
 const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3 };
@@ -19,9 +20,21 @@ function pawThrow() {
   ], THREE.AdditiveAnimationBlendMode);
 }
 
-export async function createHero(id) {
+const models = {};
+async function load(id) {
   const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`);
-  const object = gltf.scene;
+  for (const clip of gltf.animations) if (clip.name === 'Throw') {
+    // Le lancer s'ajoute par-dessus les autres animations : Pom peut lancer en plein bond
+    clip.tracks = clip.tracks.filter((t) => THROW_BONES.test(t.name) && t.name.endsWith('.quaternion'));
+    THREE.AnimationUtils.makeClipAdditive(clip);
+  }
+  return gltf;
+}
+
+// Chaque appel donne un nouvel exemplaire, avec ses propres os : deux joueurs peuvent prendre le même personnage
+export async function createHero(id) {
+  const gltf = await (models[id] ??= load(id).catch((e) => { delete models[id]; throw e; }));
+  const object = clone(gltf.scene);
   object.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
@@ -30,11 +43,6 @@ export async function createHero(id) {
   });
   const mixer = new THREE.AnimationMixer(object), actions = {};
   for (const clip of gltf.animations) {
-    if (clip.name === 'Throw') {
-      // Le lancer s'ajoute par-dessus les autres animations : Pom peut lancer en plein bond
-      clip.tracks = clip.tracks.filter((t) => THROW_BONES.test(t.name) && t.name.endsWith('.quaternion'));
-      THREE.AnimationUtils.makeClipAdditive(clip);
-    }
     const a = actions[clip.name] = mixer.clipAction(clip);
     if (ONCE.includes(clip.name) || clip.name === 'Throw') a.setLoop(THREE.LoopOnce);
     a.clampWhenFinished = ONCE.includes(clip.name);
