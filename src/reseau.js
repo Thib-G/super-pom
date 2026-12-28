@@ -1,14 +1,19 @@
 // Jouer à deux en ligne. Les deux appareils calculent la même course et ne s'échangent que les commandes (voir maths.js).
 //   createSync : échange des commandes, pas à pas ; ne sait rien de la connexion.
-//   connect : mise en relation par PeerJS (service public gratuit), puis deux canaux directs entre les appareils.
+//   connect : mise en relation par PeerJS (service public gratuit), puis deux canaux entre les appareils, directs si possible.
 // Rien ici ne s'exécute en solo, et PeerJS n'est chargé qu'à la création d'une partie.
 
 export const VERSION = typeof __VERSION__ === 'undefined' ? 'dev' : __VERSION__;
 export const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', CODE = 5; // sans I, L ni O, qu'on confond
 const PREFIX = 'super-pom-kart-';
-// Le serveur STUN indique à chaque appareil son adresse vue d'internet. Pas de relais : celui de PeerJS n'existe plus
-// (décembre 2026), donc deux réseaux qui interdisent les connexions directes ne peuvent pas jouer ensemble.
-const NETWORK = { config: { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] } };
+// Notre serveur (coturn, réglages dans serveur/) indique à chaque appareil son adresse vue d'internet, et relaie les
+// échanges quand la connexion directe est bloquée : en UDP, sinon en TLS sur 8443, qui passe presque partout.
+// Cet accès est forcément public ; il ne permet que de relayer, avec des limites fixées sur le serveur.
+const RELAY = { username: 'superpom', credential: '64f1f7ee62db6f8df911d79114812279' };
+const NETWORK = { config: { iceServers: [
+  { urls: 'stun:super-pom.goelff.be:3478' },
+  { urls: ['turn:super-pom.goelff.be:3478?transport=udp', 'turns:super-pom.goelff.be:8443?transport=tcp'], ...RELAY },
+] } };
 
 // --- Une commande tient sur 16 bits : volant de -127 à 127, puis les boutons
 const FLAGS = ['gas', 'brake', 'jump', 'hold', 'fire', 'power', 'drop'];
@@ -109,7 +114,7 @@ export async function connect(code, on, options = NETWORK) {
     close() { over = true; clearTimeout(timer); setTimeout(() => peer?.destroy(), 200); }, // laisse partir le dernier message
   };
   const fail = (text) => { if (over) return; link.close(); on.error(text); };
-  const blocked = () => fail('La connexion directe entre vos deux appareils est bloquée. Essayez un autre réseau, par exemple le même wifi.');
+  const blocked = () => fail('Vos deux appareils n’arrivent pas à se joindre, même en passant par notre serveur. Essayez un autre réseau, par exemple le même wifi.');
   const gone = () => { if (over) return; if (!link.direct && !opened) return blocked(); link.close(); on.closed(); };
   function adopt(c) {
     conn = c;

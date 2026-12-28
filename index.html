@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Super Pom Kart</title>
+<link rel="icon" type="image/png" href="icone.png">
 <meta name="description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt, Charleroi et face au mont Blanc ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
 <!-- Aperçu quand on partage le lien : adresses complètes obligatoires -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Super Pom Kart">
 <meta property="og:title" content="Super Pom Kart">
 <meta property="og:description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt, Charleroi et face au mont Blanc ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
-<meta property="og:url" content="https://thib.goelff.be/super-pom/">
+<meta property="og:url" content="https://super-pom.goelff.be/">
 <meta property="og:locale" content="fr_BE">
-<meta property="og:image" content="https://thib.goelff.be/super-pom/partage.jpg">
+<meta property="og:image" content="https://super-pom.goelff.be/partage.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -147,7 +148,7 @@
         <div><button id="creer">Créer une partie</button><small>Tu reçois un code à envoyer.</small></div>
         <div><form onsubmit="return false"><input id="code" aria-label="Code de la partie" placeholder="CODE" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="rejoindre" type="button">Rejoindre</button></form><small>Tu as reçu un code de 5 lettres.</small></div>
       </div>
-      <p class="note">Le service public PeerJS met vos deux appareils en contact : il voit le code et vos adresses IP. Cloudflare voit aussi l’adresse IP, qui est transmise à l’autre joueur. Le prénom ne va qu’à l’autre joueur.</p>
+      <p class="note">Le service public PeerJS met vos deux appareils en contact : il voit le code et vos adresses IP. Notre serveur les voit aussi, et relaie la partie si la connexion directe est bloquée. Ton adresse IP est transmise à l’autre joueur. Le prénom ne va qu’à l’autre joueur.</p>
     </div>
     <div id="appel" hidden><b id="lecode"></b><button id="partager">Partager le lien</button></div>
   </div>
