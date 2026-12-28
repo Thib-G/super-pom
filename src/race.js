@@ -28,7 +28,7 @@ export const T = {
   trickAir: 0.12, trickBoost: 0.8, // figure en l'air après un tremplin
   boxBack: 5, monsterBack: 7,
 };
-const RACERS = {
+export const RACERS = {
   pom: { name: 'Pom', style: 'banane', scale: 0.8, radius: 1.15, height: 1.9, skill: 0.99 },
   riri: { name: 'Riri', style: 'rondin', scale: 0.78, radius: 1.45, height: 2.5, skill: 0.965 },
   rond: { name: 'Rondouille', color: 0x9b5de5, radius: 1.1, height: 1.8, skill: 0.97 },
@@ -36,7 +36,7 @@ const RACERS = {
   epineux: { name: 'Pic-Pic', color: 0xf08a24, radius: 1.2, height: 2, skill: 0.95 },
   limace: { name: 'Baveuse', color: 0xc98a5b, radius: 1.1, height: 1.6, skill: 0.93 },
 };
-const SKIN = { rond: 0xe5567a, sauteur: 0x2fb7a8, epineux: 0xf08a24, limace: 0xc98a5b };
+export const SKIN = { rond: 0xe5567a, sauteur: 0x2fb7a8, epineux: 0xf08a24, limace: 0xc98a5b };
 const angleTo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const clamp = THREE.MathUtils.clamp;
 
@@ -83,7 +83,7 @@ function label(name) {
   return s;
 }
 
-// players : [{ hero, name }], un ou deux ; me : lequel joue sur cet appareil ; heroes : { pom: [exemplaires], riri: [...] }
+// players : [{ hero, name, gold }], un ou deux (gold : kart doré) ; me : lequel joue sur cet appareil ; heroes : { pom: [exemplaires], riri: [...] }
 // Tout ce qui dépend de me ne concerne que l'affichage et le son : en ligne, les deux appareils calculent la même course.
 export function createRace({ scene, world, heroes, players, me = 0, effects, say, shake }) {
   const { track } = world, L = track.length, group = new THREE.Group();
@@ -100,7 +100,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   const others = ['epineux', 'rond', ...seats.map((j) => players[j]?.hero ?? solo), 'sauteur', 'limace'];
   others.forEach((id, i) => {
     const seat = i === 2 || i === 3 ? seats[i - 2] : -1, human = seat >= 0, copy = duo && seat === 1 && players[0].hero === id ? 1 : 0;
-    const def = RACERS[id], s = -7 - i * 4.2, own = garage[id + copy] ??= { kart: buildKart(def.style ?? 'wagonnet', def.color, copy === 1), rider: heroes[id] ? null : buildMesh(id, SKIN[id]), bubble: id === 'riri' ? makeBubble() : null }, { kart } = own, object = new THREE.Group(), tilt = new THREE.Group();
+    const def = RACERS[id], s = -7 - i * 4.2, gold = human && !!players[seat].gold, own = garage[id + (gold ? 'or' : copy)] ??= { kart: buildKart(def.style ?? 'wagonnet', def.color, copy === 1, gold), rider: heroes[id] ? null : buildMesh(id, SKIN[id]), bubble: id === 'riri' ? makeBubble() : null }, { kart } = own, object = new THREE.Group(), tilt = new THREE.Group();
     object.add(tilt); tilt.add(kart.object);
     const hero = heroes[id]?.[copy] ?? null, rider = hero ? hero.object : own.rider;
     rider.position.set(0, kart.seat, hero ? -0.1 : -0.12); rider.rotation.set(0, 0, 0); rider.visible = true;

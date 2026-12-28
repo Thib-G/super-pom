@@ -1,6 +1,7 @@
 import './maths.js'; // en premier : tous les calculs en dépendent
 import * as THREE from 'three';
 import { engine, initAudio, mute, sounds } from './audio.js';
+import * as championnat from './championnat.js';
 import { createEffects } from './effects.js';
 import { semer } from './hasard.js';
 import { createInput } from './input.js';
@@ -8,7 +9,8 @@ import { D } from './karts.js';
 import { createWorld } from './monde.js';
 import { createHero } from './monkey.js';
 import { policesPretes } from './polices.js';
-import { T, createRace } from './race.js';
+import { RACERS, T, createRace } from './race.js';
+import { createPodium } from './podium.js';
 import { VUES, createDirector } from './replay.js';
 import { CODE, cleanCode, cleanName } from './reseau.js';
 import { createSalon } from './salon.js';
@@ -27,10 +29,11 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
 let world = null, race = null, heroes = {}, busy = true;
+let cup = null, podium = null, souhait = null; // souhait : le héros choisi au menu, pour repartir de zéro ; championnat en cours (championnat.js), et son podium
 let salon = null; // partie en ligne en cours (salon.js)
 let tape = null; // la dernière course : { seed, players, me, inputs }, les commandes de chaque joueur à chaque pas de temps
 let replay = null; // replay en cours : { i, goal, paused, speed, view, kart, director }
@@ -200,7 +203,8 @@ function showMenu(state) {
   const paused = state === 'pause', over = state === 'over', duo = state === 'duo';
   ui.menu.classList.toggle('over', over);
   ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over || duo;
-  ui.adeux.hidden = state !== 'menu';
+  ui.adeux.hidden = ui.coupe.hidden = state !== 'menu';
+  document.body.classList.toggle('podium', state === 'podium');
   ui.play.hidden = false;
   ui.play.disabled = busy; ui.again.disabled = ui.review.disabled = false;
   ui.quit.textContent = 'Menu'; ui.again.textContent = 'Recommencer';
@@ -213,16 +217,81 @@ function showMenu(state) {
   ui.play.textContent = paused ? 'Reprendre' : over ? 'Circuit suivant' : 'Course !';
   ui.again.hidden ||= duo;
   showDuo();
+  showCup();
 }
 const ordinal = (n) => `${n}${n === 1 ? 'er' : 'e'}`;
 function finish() {
   if (salon) { showMenu('over'); return; }
   const k = race.player, best = readBest(), record = !best || k.finished < best;
   if (record) try { localStorage.setItem(recordKey(), k.finished); } catch { /* stockage indisponible */ }
+  if (cup) championnat.marquer(cup, race.results().map(({ k: o }) => ({ id: o.id, nom: o.name })));
   showMenu('over');
+  if (cup) { ui.result.textContent = `${k.name} termine ${ordinal(k.place)} : +${championnat.POINTS[k.place - 1]} points.${record ? ' Nouveau record !' : ''}`; return; }
   ui.result.textContent = `${k.name} termine ${ordinal(k.place)} en ${clockText(k.finished)}. ${record ? 'Nouveau record !' : `Record : ${clockText(best)}`}`;
   fillBoard();
 }
+
+// --- Championnat : les écrans. Rien ici pendant une partie en ligne
+const lireCup = () => championnat.enCours(Object.keys(heroes), CIRCUITS.length);
+function openCup() {
+  souhait = game.hero;
+  cup = lireCup() ?? championnat.nouveau(game.hero);
+  game.hero = cup.hero;
+  mark();
+  showMenu('coupe');
+}
+function closeCup() { podium?.dispose(); podium = null; cup = null; }
+function showCup() {
+  const { state } = game, saved = lireCup();
+  ui.coupe.textContent = saved ? `Championnat (${saved.courses}/${CIRCUITS.length})` : 'Championnat';
+  ui.coupe.disabled = busy;
+  if (!cup) return;
+  const n = cup.courses, name = RACERS[cup.hero].name;
+  if (state === 'pause') {
+    ui.again.hidden = true;
+    ui.etat.textContent = `Championnat, course ${n + 1} sur ${CIRCUITS.length}. Si tu retournes au menu, cette course sera à refaire.`;
+    return;
+  }
+  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = true;
+  ui.play.textContent = n < CIRCUITS.length ? `Course ${n + 1} : ${TRACES[CIRCUITS[n]].name}` : 'Le podium !';
+  ui.play.hidden = state === 'podium';
+  ui.board.hidden = state === 'podium' || !n;
+  ui.again.hidden = state === 'over' || (state === 'coupe' && !n);
+  ui.again.textContent = state === 'podium' ? 'Nouveau championnat' : souhait === cup.hero ? 'Repartir de zéro' : `Repartir de zéro avec ${RACERS[souhait].name}`;
+  if (state === 'coupe') {
+    ui.title.textContent = 'Championnat';
+    ui.result.textContent = n ? `${name} a couru ${n} course${n > 1 ? 's' : ''} sur ${CIRCUITS.length}.` : `${name} court sur les ${CIRCUITS.length} circuits à la suite. Le premier marque ${championnat.POINTS[0]} points, le dernier ${championnat.POINTS.at(-1)}. Les trois meilleurs gagnent une coupe !`;
+  }
+  ui.board.replaceChildren(...cup.scores.map((s) => {
+    const li = document.createElement('li');
+    if (s.id === cup.hero) li.className = 'moi';
+    li.append(Object.assign(document.createElement('span'), { textContent: s.nom }), Object.assign(document.createElement('time'), { textContent: `+${s.gain}   ${s.total} pts` }));
+    return li;
+  }));
+}
+function openPodium() {
+  const metal = championnat.coupe(cup), first = championnat.gagner(cup.hero, metal), [best] = cup.scores, mine = cup.scores.findIndex((s) => s.id === cup.hero), me = cup.scores[mine];
+  championnat.oublier();
+  race?.dispose(); race = null;
+  for (const h of Object.values(heroes).flat()) h.reset();
+  podium = createPodium({ scene, world, heroes, trois: cup.scores.slice(0, 3), metal, rang: mine, effects });
+  showMenu('podium');
+  mark();
+  ui.title.textContent = metal ? `Coupe d${metal === 'bronze' ? 'e ' : '’'}${metal} !` : 'Le podium';
+  ui.result.textContent = `${metal === 'or' ? `${me.nom} gagne le championnat avec ${me.total} points !` : `${me.nom} termine ${ordinal(mine + 1)} avec ${me.total} points. ${best.nom} gagne avec ${best.total} points.`}${first ? ' Tu as débloqué le kart doré !' : ''}`;
+  sounds.finish(metal ? 1 : 6);
+}
+async function playCup() {
+  souhait = cup.hero;
+  if (cup.courses >= CIRCUITS.length) return openPodium();
+  const id = CIRCUITS[cup.courses];
+  await chooseCircuit(id);
+  if (cup && world?.id === id) go();
+}
+function restartCup() { closeCup(); championnat.oublier(); game.hero = souhait; cup = championnat.nouveau(souhait); mark(); showMenu('coupe'); }
+ui.coupe.addEventListener('click', () => { if (!busy) openCup(); });
+ui.dore.addEventListener('click', () => { championnat.basculerDore(game.hero); mark(); });
+
 function fillBoard() {
   const { player } = race;
   ui.board.replaceChildren(...race.results().map(({ k: o, time }) => {
@@ -238,11 +307,18 @@ async function run(task, label = 'Chargement…') {
   const text = ui.play.textContent;
   ui.play.textContent = label;
   try { await task(); ui.play.textContent = text; } catch (e) { console.error(e); ui.play.textContent = 'Le chargement a échoué, réessaie'; }
-  busy = ui.play.disabled = false;
+  busy = ui.play.disabled = ui.coupe.disabled = false;
   showDuo();
 }
 function mark() {
-  for (const b of ui.heroes.children) b.setAttribute('aria-pressed', b.dataset.hero === game.hero);
+  for (const b of ui.heroes.querySelectorAll('[data-hero]')) {
+    const metal = championnat.meilleure(b.dataset.hero);
+    b.setAttribute('aria-pressed', b.dataset.hero === game.hero);
+    b.textContent = `${RACERS[b.dataset.hero].name}${metal ? ` ${championnat.COUPES[metal].icon}` : ''}`;
+  }
+  ui.dore.hidden = championnat.meilleure(game.hero) !== 'or';
+  ui.dore.setAttribute('aria-pressed', championnat.dore(game.hero));
+  ui.dore.textContent = championnat.dore(game.hero) ? '✨ Kart doré' : 'Kart doré';
   for (const b of ui.circuits.children) b.setAttribute('aria-pressed', b.dataset.circuit === game.circuit);
   document.body.classList.toggle('riri', game.hero === 'riri');
   ui.credit.textContent = TRACES[game.circuit].credit ?? '';
@@ -250,7 +326,7 @@ function mark() {
 }
 function chooseHero(id) { if (salon && salon.starting) return; game.hero = id; mark(); salon?.changed(); }
 const chooseCircuit = (id) => run(async () => { await loadWorld(id); mark(); });
-function go(seed = Math.floor(Math.random() * 2 ** 32), players = [{ hero: game.hero }], me = 0) {
+function go(seed = Math.floor(Math.random() * 2 ** 32), players = [{ hero: game.hero, gold: championnat.dore(game.hero) }], me = 0) {
   const sound = initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
   tape = { seed, players, me, inputs: [] };
@@ -470,9 +546,9 @@ function pause() {
   showMenu('pause');
 }
 function unpause() { if (salon) { salon.resume(); resumeDuo(); } else resume(); }
-function toMenu() { leaveDuo(); race?.dispose(); race = null; showMenu('menu'); mark(); }
+function toMenu() { leaveDuo(); closeCup(); race?.dispose(); race = null; showMenu('menu'); mark(); }
 
-ui.heroes.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.hero !== game.hero) chooseHero(b.dataset.hero); });
+ui.heroes.addEventListener('click', (e) => { const b = e.target.closest('[data-hero]'); if (b && b.dataset.hero !== game.hero) chooseHero(b.dataset.hero); });
 ui.circuits.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b || busy || (salon && (!salon.host || salon.starting))) return;
@@ -484,10 +560,11 @@ ui.play.addEventListener('click', async () => {
   initAudio();
   if (game.state === 'pause') return unpause();
   if (salon) return salon.toggle();
+  if (cup) return playCup();
   if (game.state === 'over') await chooseCircuit(CIRCUITS[(CIRCUITS.indexOf(game.circuit) + 1) % CIRCUITS.length]);
   if (world) go();
 });
-ui.again.addEventListener('click', () => { if (busy) return; if (salon) backToSalon(); else go(); });
+ui.again.addEventListener('click', () => { if (busy) return; if (salon) backToSalon(); else if (cup) restartCup(); else go(); });
 ui.quit.addEventListener('click', () => { if (!busy) toMenu(); });
 ui.pause.addEventListener('click', pause);
 addEventListener('blur', () => { if (!salon) pause(); }); // en ligne, on ne gêne pas l'autre pour si peu
@@ -568,7 +645,7 @@ const targets = () => [...ui.menu.querySelectorAll('button')].filter((b) => !b.d
 function aimed() {
   const all = targets(), b = document.activeElement;
   if (all.includes(b)) return b;
-  const first = all.includes(ui.play) ? ui.play : all.find((o) => ui.duo.contains(o));
+  const first = all.includes(ui.play) ? ui.play : all.find((o) => ui.duo.contains(o) || o === ui.again);
   if (!busy && first) { first.focus(); return first; }
 }
 function moveAim(from, dir) {
@@ -589,7 +666,7 @@ input.onPad = {
     if (performance.now() - opened < 700) return; // on appuyait peut-être encore pour la course
     if (replay) return act(...{ ok: ['rplay'], back: ['rclose'], left: ['jump', -1], right: ['jump', 1], up: ['rview', 1], down: ['rview', -1] }[a]);
     const b = aimed();
-    if (a === 'back') { if (game.state === 'pause') unpause(); else if (game.state === 'over' || game.state === 'duo') ui.quit.click(); }
+    if (a === 'back') { if (game.state === 'pause') unpause(); else if (['over', 'duo', 'coupe', 'podium'].includes(game.state)) ui.quit.click(); }
     else if (b && a === 'ok') b.click();
     else if (b) moveAim(b, a);
   },
@@ -618,7 +695,7 @@ function render(dt) {
   if (race) {
     if (replay && replay.view !== 'suivi') { game.fov = replay.director.update(dt, viewed(), replay.view); focus.copy(viewed().pos); } else chase(dt);
     showHud();
-  } else flyover(dt);
+  } else if (podium) { game.fov = podium.update(dt, camera) * (camera.aspect < 0.8 ? 1.2 : 1); focus.copy(podium.focus); } else flyover(dt);
   camera.fov = game.fov;
   camera.updateProjectionMatrix();
   game.bannerTimer -= dt; game.toastTimer -= dt;
@@ -653,11 +730,12 @@ try {
 busy = false;
 await chooseCircuit('jungle');
 ui.play.textContent = 'Course !';
-for (const b of document.querySelectorAll('#heroes button, #circuits button, #adeux')) b.disabled = false;
+showCup();
+for (const b of document.querySelectorAll('#heroes button, #circuits button, #adeux, #coupe')) b.disabled = false;
 { // Invitation reçue : on ouvre le salon avec le code déjà rempli
   const code = cleanCode(new URLSearchParams(location.search).get('partie') ?? '');
   if (code) { history.replaceState(null, '', location.pathname); openDuo(code); ui.etat.textContent = 'Tu es invité à une course : entre ton prénom si tu veux, puis rejoins la partie.'; }
 }
 
 // Accès pour les tests en développement
-if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get race() { return race; }, get salon() { return salon; }, openDuo, get world() { return world; } };
+if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get cup() { return cup; }, get podium() { return podium; }, get race() { return race; }, get salon() { return salon; }, openDuo, get world() { return world; } };

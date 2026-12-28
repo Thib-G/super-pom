@@ -16,6 +16,7 @@ export const sparkOf = (k) => (k.drift ? D.sparks.filter(([t]) => k.driftTime > 
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.15, envMapIntensity: 1.8, ...o });
+const gilt = (o) => new THREE.MeshStandardMaterial({ color: 0xffa800, metalness: 0.8, roughness: 0.3, envMapIntensity: 0.9, emissive: 0x5a3000, ...o });
 let shared;
 function parts() {
   if (shared) return shared;
@@ -26,9 +27,11 @@ function parts() {
 
 // style : banane (Pom), rondin (Riri), wagonnet (monstres)
 // second : kart du deuxième joueur qui a pris le même personnage, d'une autre couleur
-export function buildKart(style, color = 0xffffff, second = false) {
+// gold : kart doré, gagné au championnat
+export function buildKart(style, color = 0xffffff, second = false, gold = false) {
   const { tread, hub, rubber, steel } = parts(), body = new THREE.Group(), wheels = [], fronts = [];
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; body.add(m); return m; };
+  const shine = gold && gilt(); // jantes et pots dorés aussi
   let width = 0.85, axle = 0.95, seat = 0.8;
   if (style === 'banane') {
     const pts = [], radii = [];
@@ -39,16 +42,16 @@ export function buildKart(style, color = 0xffffff, second = false) {
       for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(110,66,14,${0.15 + (i % 5) * 0.09})`; g.beginPath(); g.ellipse((i * 97.3) % w, (i * 57.7) % h, 1 + (i % 4), 2 + (i % 7), 0, 0, 7); g.fill(); }
     });
     const hull = new Shape().tube(pts, radii, 20, { scale: 3.4, swell: (k, a) => 1 + 0.06 * Math.cos(a * 5), shade: (k) => { const e = Math.min(k, 1 - k); return e < 0.05 ? [0.32, 0.2, 0.1] : [1, 1, 1]; }, caps: true }).build().scale(1.35, 1, 1);
-    add(hull, new THREE.MeshStandardMaterial({ map: skin, vertexColors: true, roughness: 0.45, envMapIntensity: 1.4 }));
+    add(hull, gold ? gilt() : new THREE.MeshStandardMaterial({ map: skin, vertexColors: true, roughness: 0.45, envMapIntensity: 1.4 }));
     seat = 0.72;
   } else if (style === 'rondin') {
     width = 1.22; axle = 1.15; seat = 0.98;
     const pts = [], radii = [];
     for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; pts.push(V(0.05 * Math.sin(t * 3), 0.55, t * 1.9)); radii.push(0.56 + 0.035 * Math.sin(t * 7)); }
-    add(new Shape().tube(pts, radii, 20, { turns: 3, scale: 2.2, swell: (k, a) => 1 + 0.035 * Math.sin(a * 7 + k * 6) }).build().scale(1.6, 1, 1), solid(second ? bark([96, 100, 104], [214, 212, 204], 92) : bark([76, 58, 44], [146, 118, 90], 92)));
+    add(new Shape().tube(pts, radii, 20, { turns: 3, scale: 2.2, swell: (k, a) => 1 + 0.035 * Math.sin(a * 7 + k * 6) }).build().scale(1.6, 1, 1), gold ? gilt({ normalMap: bark([76, 58, 44], [146, 118, 90], 92).normalMap }) : solid(second ? bark([96, 100, 104], [214, 212, 204], 92) : bark([76, 58, 44], [146, 118, 90], 92)));
     const cut = new THREE.MeshStandardMaterial({ roughness: 0.9, map: panel(128, 128, (g) => { g.fillStyle = '#cfa26b'; g.fillRect(0, 0, 128, 128); for (let i = 9; i > 0; i--) { g.strokeStyle = i % 2 ? '#a5743f' : '#dfba88'; g.lineWidth = 4; g.beginPath(); g.ellipse(61, 67, i * 7, i * 6.6, 0, 0, 7); g.stroke(); } }) });
     for (const s of [-1, 1]) { const m = add(new THREE.CircleGeometry(0.55, 24).scale(1.6, 1, 1), cut, s * 0.02, 0.55, s * 1.905); if (s < 0) m.rotation.y = Math.PI; }
-    const cushion = add(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshStandardMaterial({ color: second ? 0x2f7fd0 : 0x3e7d4c, roughness: 1 }), 0, 1.02, -0.1); // sa place : un coussin de mousse
+    const cushion = add(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshStandardMaterial({ color: gold ? 0x9c1f3c : second ? 0x2f7fd0 : 0x3e7d4c, roughness: 1 }), 0, 1.02, -0.1); // sa place : un coussin de mousse
     cushion.scale.set(0.98, 0.16, 1.05);
   } else {
     width = 0.92; axle = 0.85; seat = 0.62;
@@ -62,7 +65,7 @@ export function buildKart(style, color = 0xffffff, second = false) {
     w.position.set(x * width, 0.45 * k, z * axle);
     const roll = new THREE.Group();
     roll.scale.set(1.25, k, k);
-    const t = new THREE.Mesh(tread, rubber), h = new THREE.Mesh(hub, steel);
+    const t = new THREE.Mesh(tread, rubber), h = new THREE.Mesh(hub, gold ? shine : steel);
     t.castShadow = true;
     if (x < 0) h.rotation.y = Math.PI;
     roll.add(t, h); w.add(roll); body.add(w);
@@ -71,7 +74,7 @@ export function buildKart(style, color = 0xffffff, second = false) {
   }
   add(new THREE.CylinderGeometry(0.06, 0.06, width * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.45, axle);
   add(new THREE.CylinderGeometry(0.06, 0.06, width * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.48, -axle);
-  const exhaust = [-1, 1].map((s) => { const m = add(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 12, 1, true).rotateX(Math.PI / 2 - 0.25), steel, s * width * 0.45, 0.5, -axle - 0.75); return m.position; });
+  const exhaust = [-1, 1].map((s) => { const m = add(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 12, 1, true).rotateX(Math.PI / 2 - 0.25), gold ? gilt({ side: THREE.DoubleSide }) : steel, s * width * 0.45, 0.5, -axle - 0.75); return m.position; });
   return { object: body, wheels, fronts, seat, exhaust };
 }
 

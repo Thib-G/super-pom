@@ -10,6 +10,12 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 
 **Seul ou à deux :** en ligne, l'un crée une partie et envoie le code de 5 lettres ou le lien à l'autre. L'ordinateur conduit les 4 karts restants. Ces temps-là ne comptent pas dans les records.
 
+### Championnat
+
+Les quatre circuits à la suite, en solo. À chaque arrivée, les six karts marquent 15, 12, 10, 8, 7 ou 6 points ; à égalité, le mieux placé de la dernière course passe devant. Les trois premiers montent sur le podium et gagnent une coupe d'or, d'argent ou de bronze, affichée au menu à côté du personnage. La coupe d'or débloque un kart doré : il ne va pas plus vite.
+
+On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appareil. Une course quittée en route est à refaire.
+
 ### Sur la piste
 
 - **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Un arc sous le kart et la couleur des étincelles montrent la charge : bleu, orange, violet. Plus elle est haute, plus le turbo dure.
