@@ -211,7 +211,7 @@ function go() {
   tape = { seed: Math.floor(Math.random() * 2 ** 32), inputs: [] };
   startRace(tape.seed);
   resume();
-  if (!sound) { ui.toast.textContent = 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
+  if (!sound) { ui.toast.textContent = document.body.classList.contains('touch') ? 'Touche l’écran pour avoir le son' : 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
 }
 function resume() {
   input.reset();
