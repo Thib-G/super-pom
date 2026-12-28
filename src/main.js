@@ -5,6 +5,7 @@ import { createInput } from './input.js';
 import { D } from './karts.js';
 import { createWorld } from './monde.js';
 import { createHero } from './monkey.js';
+import { policesPretes } from './polices.js';
 import { T, createRace } from './race.js';
 import { LOW } from './textures.js';
 import { TRACES } from './traces.js';
@@ -79,6 +80,7 @@ async function loadWorld(id) {
   world?.dispose();
   world = null;
   await frame();
+  await policesPretes;
   world = createWorld(id, scene, renderer);
   camera.far = world.far;
   game.circuit = id;

@@ -25,6 +25,7 @@ Mettre cette section à jour à chaque étape terminée.
 - `monkey.js` : `createHero(id)` charge `pom.glb` ou `riri.glb` et choisit l'animation ; le lancer est additif.
 - `monsters.js` : `TYPES` rond, sauteur, épineux (piquants sortis 2 s, rentrés 2 s ; `m.spiky`), limace (`harmless`, sur la piste seulement avec Riri). Ils traversent la piste ; ils servent aussi de pilotes adverses.
 - `input.js` : clavier, souris et tactile (accélération automatique au doigt). `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
+- `polices.js` : Darumadrop One pour le titre, Crimson Text pour tout le reste, textures comprises (choix de l'utilisateur) ; paquets `@fontsource`, aucun appel à Google.
 - Style voulu par l'utilisateur : décor peu géométrique et texturé. Pas de cônes ni de boules nues.
 - Tests : en développement, `window.__pom` expose `go()`, `step(1/60)`, `render(1/60)` et `race` ; `race.player.auto = true` fait conduire le joueur par l'ordinateur, une course complète se simule en moins d'une seconde. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.
 

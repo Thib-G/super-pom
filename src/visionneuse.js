@@ -1,3 +1,4 @@
+import './polices.js';
 // Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

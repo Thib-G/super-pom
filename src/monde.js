@@ -1,5 +1,6 @@
 // Construit le monde d'un circuit : ciel, lumière, terrain, route, plantes, bâtiments.
 import * as THREE from 'three';
+import { TEXTE } from './polices.js';
 import * as N from './nature.js';
 import * as X from './textures.js';
 import * as C from './ville.js';
@@ -208,7 +209,7 @@ export function createWorld(id, scene, renderer) {
     const label = X.panel(1024, 192, (g, bw, h) => {
       g.fillStyle = cloth.color; g.fillRect(0, 0, bw, h);
       for (let x = 0; x < 64; x++) for (const y of [0, 1, 10, 11]) if ((x + y) % 2) { g.fillStyle = '#f7f1e2'; g.fillRect(x * 16, y * 16, 16, 16); }
-      g.fillStyle = '#ffe14d'; g.strokeStyle = '#2b1a0e'; g.lineWidth = 14; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px "Trebuchet MS", sans-serif';
+      g.fillStyle = '#ffe14d'; g.strokeStyle = '#2b1a0e'; g.lineWidth = 14; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 120px ${TEXTE}`;
       const text = `★ ${def.name.toUpperCase()} ★`; g.strokeText(text, bw / 2, h / 2 + 6); g.fillText(text, bw / 2, h / 2 + 6);
     });
     const flag = new THREE.PlaneGeometry(w * 1.9, 2.3, 24, 4).rotateY(Math.PI).translate(0, 5.75, 0), fp = flag.attributes.position;
@@ -458,7 +459,7 @@ const DECOR = {
     mesh(cs.body, new T.MeshStandardMaterial({ color: 0xc62f2a, roughness: 0.45 }), { parent: stand }); mesh(cs.fries, new T.MeshStandardMaterial({ color: 0xf6c744, roughness: 0.6 }), { parent: stand });
     const stripes = X.panel(64, 16, (g) => { for (let i = 0; i < 2; i++) { g.fillStyle = i ? '#d6322c' : '#fbf5e6'; g.fillRect(i * 32, 0, 32, 16); } });
     mesh(cs.awning, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: 0.9 }), { parent: stand });
-    const chips = X.panel(512, 96, (g, w, hh) => { g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, w, hh); g.fillStyle = '#c62f2a'; g.font = '900 70px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FRITERIE', w / 2, hh / 2 + 4); });
+    const chips = X.panel(512, 96, (g, w, hh) => { g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, w, hh); g.fillStyle = '#c62f2a'; g.font = `700 81px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FRITERIE', w / 2, hh / 2 + 4); });
     const chipSign = mesh(new T.PlaneGeometry(4.4, 0.8), new T.MeshStandardMaterial({ map: chips, roughness: 0.6 }), { parent: stand }); chipSign.position.set(0, 3.75, 1.3);
 
     // Rangées de maisons le long des rues
@@ -483,7 +484,7 @@ const DECOR = {
         g.save(); g.translate(w / 2, hh / 2); g.beginPath();
         for (let k = 0; k < 28; k++) { const a = (k / 28) * 6.283, d = k % 2 ? 1 : 0.72; g.lineTo(Math.cos(a) * 235 * d, Math.sin(a) * 172 * d); }
         g.closePath(); g.fillStyle = '#fff6da'; g.fill(); g.lineWidth = 9; g.strokeStyle = '#1b1716'; g.stroke();
-        g.rotate(-0.12); g.font = '900 92px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 20; g.lineJoin = 'round'; g.strokeText(word, 0, 0); g.fillStyle = '#e4392f'; g.fillText(word, 0, 0); g.restore();
+        g.rotate(-0.12); g.font = `700 106px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 20; g.lineJoin = 'round'; g.strokeText(word, 0, 0); g.fillStyle = '#e4392f'; g.fillText(word, 0, 0); g.restore();
       });
       const f = [0.135, 0.205, 0.875, 0.31][i], g = put(f, (i % 2 ? 1 : -1) * (edge + 3.2), 2);
       const wall = mesh(C.block(9.6, 7.4, 0.7, 0, 3.6, 0), brick, { parent: g }); wall.castShadow = true;

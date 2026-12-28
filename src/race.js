@@ -1,5 +1,6 @@
 // Une course : six karts, les attaques de Pom et de Riri, les méchants sur la piste, les caisses et le classement.
 import * as THREE from 'three';
+import { TEXTE } from './polices.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createBananas } from './bananas.js';
 import { D, buildKart, drive, pose } from './karts.js';
@@ -37,7 +38,7 @@ let crate;
 function makeCrate() {
   const face = panel(128, 128, (g) => {
     const c = g.createLinearGradient(0, 0, 128, 128); c.addColorStop(0, '#ffb13d'); c.addColorStop(0.5, '#ff5f8f'); c.addColorStop(1, '#6b7bff');
-    g.fillStyle = c; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(60,20,60,.55)'; g.lineWidth = 9; g.font = '900 96px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('?', 64, 70); g.fillText('?', 64, 70);
+    g.fillStyle = c; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(60,20,60,.55)'; g.lineWidth = 9; g.font = `700 110px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('?', 64, 70); g.fillText('?', 64, 70);
   });
   return { geo: new RoundedBoxGeometry(1.35, 1.35, 1.35, 4, 0.22), mat: new THREE.MeshStandardMaterial({ map: face, roughness: 0.2, transparent: true, opacity: 0.86, envMapIntensity: 2 }) };
 }
