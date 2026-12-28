@@ -8,8 +8,8 @@ Répondre en français.
 ## État
 
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
-- **Jeu de course « Super Pom Kart »** (demandé le 27/12/2026, remplace l'arène à vagues ; dernière version de l'arène : commit `f112d2f`) : trois circuits (jungle, forêt, Charleroi), 3 tours, 6 karts, classement et records. Testé avec des touches et des doigts simulés ; pas encore sur un vrai téléphone.
-- Pistes pour la suite : avis de l'utilisateur sur la conduite et la difficulté, musique, manette, mini-championnat.
+- **Jeu de course « Super Pom Kart »** (demandé le 27/12/2026, remplace l'arène à vagues ; dernière version de l'arène : commit `f112d2f`) : trois circuits (jungle, forêt, Charleroi), 3 tours, 6 karts, classement et records. Testé avec des touches, des doigts et une manette simulés ; pas encore avec une vraie manette ni sur un vrai téléphone.
+- Pistes pour la suite : avis de l'utilisateur sur la conduite et la difficulté, musique, mini-championnat.
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
 Mettre cette section à jour à chaque étape terminée.
@@ -24,7 +24,7 @@ Mettre cette section à jour à chaque étape terminée.
 - `monde.js` : ciel, lumière, route et décor de chaque circuit (`DECOR`). `nature.js` : plantes et rochers. `ville.js` : bâtiments de Charleroi. `textures.js` : toutes les textures, peintes par le code au chargement (aucun fichier image) ; `LOW` allège tout sur téléphone.
 - `monkey.js` : `createHero(id)` charge `pom.glb` ou `riri.glb` et choisit l'animation ; le lancer est additif.
 - `monsters.js` : `TYPES` rond, sauteur, épineux (piquants sortis 2 s, rentrés 2 s ; `m.spiky`), limace (`harmless`, sur la piste seulement avec Riri). Ils traversent la piste ; ils servent aussi de pilotes adverses.
-- `input.js` : clavier, souris et tactile (accélération automatique au doigt). `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
+- `input.js` : clavier, souris et tactile (accélération automatique au doigt). `manette.js` : manette (Xbox, PlayStation, Switch ; `input.poll` à chaque image, `input.onPad` pour les menus). Le dernier appareil utilisé prend la main. `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
 - `polices.js` : Darumadrop One pour le titre, Crimson Text pour tout le reste, textures comprises (choix de l'utilisateur) ; paquets `@fontsource`, aucun appel à Google.
 - Style voulu par l'utilisateur : décor peu géométrique et texturé. Pas de cônes ni de boules nues.
 - Tests : en développement, `window.__pom` expose `go()`, `step(1/60)`, `render(1/60)` et `race` ; `race.player.auto = true` fait conduire le joueur par l'ordinateur, une course complète se simule en moins d'une seconde. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.

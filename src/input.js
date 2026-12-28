@@ -1,10 +1,12 @@
-// Clavier, souris et tactile.
+// Clavier, souris, tactile et manette.
 // e.code désigne la position physique : WASD y vaut ZQSD sur un clavier AZERTY.
+import { createPad } from './manette.js';
+
 const STICK_RADIUS = 56, DEAD_ZONE = 0.14;
 
 export function createInput(canvas) {
   const held = new Set(), pressed = new Set();
-  const input = { enabled: false, touch: false };
+  const input = { enabled: false, touch: false, pad: false };
   const map = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
     KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyF: 'throw', KeyE: 'pound',
@@ -24,6 +26,29 @@ export function createInput(canvas) {
     if (e.button === 2) down('pound');
   });
   addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // --- Manette : elle prend la main dès qu'on s'en sert, et la rend dès qu'on touche autre chose
+  // input.onPad : { menu(a), start(), lost() }, fourni par le menu
+  const names = document.querySelectorAll('[data-touche]');
+  const pad = createPad({
+    use(labels) {
+      setTouch(false);
+      input.pad = true;
+      document.body.classList.add('manette');
+      for (const el of names) el.textContent = labels[el.dataset.touche];
+    },
+    press: down, release: (a) => held.delete(a),
+    menu: (a) => input.onPad?.menu(a), start: () => input.onPad?.start(),
+    lost() { dropPad(); input.onPad?.lost(); },
+  });
+  function dropPad() {
+    pad.stop();
+    input.pad = false;
+    document.body.classList.remove('manette');
+  }
+  input.poll = (now) => pad.poll(input.enabled, now);
+  addEventListener('keydown', () => { if (input.pad) dropPad(); }, true);
+  addEventListener('pointerdown', () => { if (input.pad) dropPad(); }, true);
 
   // --- Tactile : le volant là où se pose le pouce gauche ; le kart accélère tout seul
   const layer = document.getElementById('touch'), stick = document.getElementById('stick'), knob = stick.firstElementChild;
@@ -90,10 +115,10 @@ export function createInput(canvas) {
 
   // Ce que veut le joueur pour ce pas de temps
   input.control = () => {
-    const y = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + move.y, brake = y < (input.touch ? -0.7 : -0.3);
+    const y = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + move.y, brake = pad.brake || y < (input.touch ? -0.7 : -0.3);
     return {
-      steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x)),
-      gas: !brake && (input.touch || y > 0.2), brake, back: brake,
+      steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x + pad.steer)),
+      gas: !brake && (input.touch || pad.gas || y > 0.2), brake, back: brake,
       jump: input.take('jump'), hold: held.has('jump'),
       fire: input.take('throw'), power: input.take('pound'),
     };

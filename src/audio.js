@@ -1,12 +1,15 @@
 // Bruitages synthétisés, sans fichier audio
 let ctx, noise;
 
+// Renvoie faux si le navigateur interdit encore le son : une manette seule ne suffit pas toujours à l'autoriser
 export function initAudio() {
-  if (ctx) return ctx.resume();
+  if (ctx) { ctx.resume(); return true; }
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
   ctx = new AudioContext();
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return true;
 }
 
 function envelope(volume, duration) {

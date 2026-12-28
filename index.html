@@ -10,7 +10,7 @@
   canvas { display: block; }
   body > canvas { touch-action: none; }
   [hidden] { display: none !important; }
-  .riri .pour-pom, body:not(.riri) .pour-riri, .touch .souris, body:not(.touch) .doigts { display: none !important; }
+  .riri .pour-pom, body:not(.riri) .pour-riri, .touch .souris, body:not(.touch) .doigts, .manette .souris, body:not(.manette) .a-manette { display: none !important; }
   /* Pendant la course */
   #hud { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); pointer-events: none; text-shadow: 0 2px 0 #3b2413; font-weight: 700; }
   #place { position: absolute; bottom: 12px; left: 24px; font-size: 80px; line-height: 1; color: #ffe14d; text-shadow: 0 4px 0 #3b2413; }
@@ -51,6 +51,7 @@
   .choix { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 16px; }
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .manette #menu button.cible { outline: 4px solid #fff; outline-offset: 3px; }
   button:disabled { opacity: .6; cursor: wait; }
   .choix button { font-size: 20px; padding: 8px 20px; background: #3b2413d9; color: #fff; border: 3px solid #ffffff66; }
   .choix button[aria-pressed=true] { border-color: #ffe14d; color: #ffe14d; }
@@ -107,6 +108,16 @@
     <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
     <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
     <dt>Échap</dt><dd>pause</dd>
+    <dt>Manette</dt><dd>branche-la, puis appuie sur un bouton</dd>
+  </dl>
+  <dl class="a-manette">
+    <dt>Stick ou croix</dt><dd>tourner</dd>
+    <dt data-touche="gas">RT</dt><dd>accélérer</dd>
+    <dt data-touche="brake">LT</dt><dd>freiner, reculer</dd>
+    <dt data-touche="jump">A</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo</dd>
+    <dt data-touche="throw">X</dt><dd class="pour-pom">banane explosive (en freinant : derrière toi)</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
+    <dt data-touche="pound">B</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt data-touche="start">Menu</dt><dd>pause</dd>
   </dl>
   <dl class="doigts">
     <dt>Pouce gauche</dt><dd>tourner ; vers le bas : freiner</dd>

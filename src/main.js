@@ -140,6 +140,7 @@ function step(dt) {
 // --- Menus
 function showMenu(state) {
   game.state = state;
+  opened = state === 'over' ? performance.now() : 0;
   input.enabled = false;
   input.reset();
   engine(false);
@@ -185,10 +186,11 @@ function mark() {
 function chooseHero(id) { game.hero = id; mark(); }
 const chooseCircuit = (id) => run(async () => { await loadWorld(id); mark(); });
 function go() {
-  initAudio();
+  const sound = initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
   startRace();
   resume();
+  if (!sound) { ui.toast.textContent = 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
 }
 function resume() {
   input.reset();
@@ -218,6 +220,43 @@ addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (game.state === 'pause') resume(); else pause(); } });
 
+// --- Menus à la manette : on déplace le bouton visé
+let opened = 0;
+const targets = () => [...ui.menu.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent);
+function aimed() {
+  const all = targets(), b = document.activeElement;
+  if (all.includes(b)) return b;
+  if (!busy && all.includes(ui.play)) { ui.play.focus(); return ui.play; }
+}
+function moveAim(from, dir) {
+  const box = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const [x, y] = box(from), side = dir === 'left' || dir === 'right', sign = dir === 'right' || dir === 'down' ? 1 : -1;
+  let best = null, least = Infinity;
+  for (const b of targets()) {
+    const [u, v] = box(b), along = sign * (side ? u - x : v - y), across = Math.abs(side ? v - y : u - x);
+    if (along < 8 || (side && across > along)) continue;
+    const d = along + across * (side ? 3 : 0.5);
+    if (d < least) { least = d; best = b; }
+  }
+  best?.focus();
+}
+input.onPad = {
+  menu(a) {
+    if (performance.now() - opened < 700) return; // on appuyait peut-être encore pour la course
+    const b = aimed();
+    if (a === 'back') { if (game.state === 'pause') resume(); else if (game.state === 'over' && !busy) toMenu(); }
+    else if (b && a === 'ok') b.click();
+    else if (b) moveAim(b, a);
+  },
+  start() {
+    if (game.state === 'race') pause();
+    else if (game.state === 'pause') resume();
+    else if (!busy && performance.now() - opened > 700) ui.play.click();
+  },
+  lost: pause,
+};
+for (const type of ['click', 'keydown']) addEventListener(type, () => { if (race) initAudio(); });
+
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -241,6 +280,8 @@ function render(dt) {
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  input.poll(now);
+  if (input.pad && !ui.menu.hidden) { const b = aimed(); for (const o of ui.menu.querySelectorAll('button')) o.classList.toggle('cible', o === b); }
   if (race && game.state !== 'pause') {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
