@@ -232,3 +232,23 @@ export function goldenBanana() {
   s.tube(pts, radii, 20, { caps: true, swell: (k, a) => 1 + 0.06 * Math.cos(a * 5) });
   return { gold: s.build(), base: merge([block(4.6, 1.2, 3, 0, 0.6, 0, { r: 0.2 }), block(2.6, 1.3, 1.8, 0, 1.6, 0, { r: 0.2 })]) };
 }
+// Palais des Expositions : deux halles de béton (30 x 22 m) reliées par une structure d'acier et de verre.
+// Vu du ring : « BISOUS » à gauche, « M' CHOU » à droite ; les façades peintes se posent en z = 0,06.
+export const EXPO = { hall: 30, link: 9, high: 22 };
+export function expoHalls() {
+  const { hall, link, high } = EXPO, mid = (hall + link) / 2, walls = [], fins = [], roof = [], steel = [], glass = [];
+  for (const x of [-mid, mid]) {
+    walls.push(block(hall, high, 24, x, high / 2, -12, { tile: 7, r: 0 }));
+    // Toit en dents de scie : de grandes crêtes, exagérées pour se voir en roulant
+    for (let k = 0; k < 6; k++) {
+      const w = hall / 6, saw = new THREE.CylinderGeometry(1, 1, 24, 3, 1).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(w / 1.732, 1.9, 1);
+      roof.push(saw.translate(x - hall / 2 + (k + 0.5) * w, high, -12));
+    }
+    for (let k = 0; k <= 12; k++) fins.push(block(0.16, 8.6, 0.5, x - 12.6 + k * 2.1, 8.3, 0.2, { r: 0 }));
+    fins.push(block(26, 0.3, 0.6, x, 12.7, 0.2, { r: 0 }), block(26, 0.3, 0.6, x, 3.9, 0.2, { r: 0 }));
+  }
+  for (const y of [0.3, 5.6, 10.9, 16.2]) steel.push(block(link + 0.4, 0.4, 16, 0, y, -10, { r: 0 }));
+  for (let k = 0; k < 4; k++) for (const z of [-2.2, -10, -17.8]) steel.push(block(0.32, 16.4, 0.32, -link / 2 + 0.4 + k * (link - 0.8) / 3, 8.2, z, { r: 0 }));
+  glass.push(block(link, 15.6, 10, 0, 8.2, -12, { r: 0 }));
+  return { walls: merge(walls), fins: merge(fins), roof: merge(roof), steel: merge(steel), glass: merge(glass) };
+}

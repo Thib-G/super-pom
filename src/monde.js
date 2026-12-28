@@ -439,6 +439,7 @@ const DECOR = {
     // Voies de chemin de fer, au sud
     const rail = new T.CatmullRomCurve3([[-270, 148], [-190, 152], [-88, 165], [-34, 172], [6, 192], [40, 232], [70, 290]].map(([x, z]) => new T.Vector3(x, 0.55, z))), railPts = rail.getSpacedPoints(130), nearRail = (x, z) => railPts.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 42);
 
+    const railing = new T.MeshStandardMaterial({ color: 0x86a5b3, metalness: 0.35, roughness: 0.5, side: T.DoubleSide }); // bleu-gris, comme en vrai
     // --- Viaduc : tablier, poutres, glissières et piles
     const [b0, b1] = def.bridges[0].map((f, i) => f * L + (i ? 2 : -2)), w = half;
     const deck = std(asphalt, { side: T.DoubleSide });
@@ -446,11 +447,11 @@ const DECOR = {
     strip(b0, b1, [[-w, 0.06, 0], [-w - 0.5, 0.06, 0.2], [-w - 0.5, -1.1, 0.5], [-w + 1.6, -1.3, 0.8], [0, -1.3, 1.6], [w - 1.6, -1.3, 2.4], [w + 0.5, -1.1, 2.7], [w + 0.5, 0.06, 3], [w, 0.06, 3.2]], 5, concrete);
     for (const s of [-1, 1]) {
       strip(b0, b1, [[s * (w - 0.25), 0, 0], [s * (w - 0.18), 0.55, 0.3], [s * (w + 0.15), 0.55, 0.45], [s * (w + 0.4), 0, 0.7]], 5, concrete);
-      for (const y of [0.78, 1.08]) strip(b0, b1, [[s * w, y - 0.09, 0], [s * (w - 0.08), y, 0.5], [s * w, y + 0.09, 1]], 4, steel, { receive: false });
+      for (const y of [0.78, 1.08]) strip(b0, b1, [[s * w, y - 0.09, 0], [s * (w - 0.08), y, 0.5], [s * w, y + 0.09, 1]], 4, railing, { receive: false });
     }
     const posts = [], piers = [], caps = [];
     for (let s = b0 + 2; s < b1; s += 5) for (const k of [-1, 1]) { const p = track.point(s, k * w); posts.push({ x: p.x, y: p.y + 0.5, z: p.z, ry: track.heading(s) }); }
-    scatter(C.block(0.14, 0.75, 0.14, 0, 0.35, 0, { r: 0 }), steel, posts, { cast: false });
+    scatter(C.block(0.14, 0.75, 0.14, 0, 0.35, 0, { r: 0 }), railing, posts, { cast: false });
     for (let s = b0 + 26, i = 0; s < b1 - 12; s += 23, i++) {
       const p = track.point(s), y = track.terrain(p.x, p.z), h = p.y - y - 1.3;
       if (h < 2 || nearRail(p.x, p.z)) continue;
@@ -520,6 +521,42 @@ const DECOR = {
     for (let i = 0; i < 4; i++) { const c = mesh(new T.CircleGeometry(2.3, 32), dial, { parent: bell }); c.position.set(Math.sin(i * Math.PI / 2) * 3.96, b.clock, Math.cos(i * Math.PI / 2) * 3.96); c.rotation.y = i * Math.PI / 2; }
     parts(place(24, -6, 24, Math.PI), C.church(), { stone: pale, dark: glass, copper }).scale.setScalar(1.45);
     parts(place(-40, -78, 24, -Math.PI / 2), C.artsPalace(), { stone: std(X.stone([214, 206, 190], 44)), dark: glass }).scale.setScalar(1.2);
+    { // Palais des Expositions, d'après les images de l'utilisateur : parallèle au ring, à gauche après la Porte des Piges
+      const beton = std(X.rough([146, 143, 138], [178, 175, 169], { freq: 3, seed: 47, relief: 1.2 }));
+      const expo = parts(place(-88.5, -39.7, 0, -2.56), C.expoHalls(), { walls: beton, fins: iron, roof: beton, steel: new T.MeshStandardMaterial({ color: 0xc9ced0, roughness: 0.5 }), glass });
+      expo.updateMatrixWorld();
+      for (const x of [-30, -18, -6, 6, 18, 30]) for (const z of [4, -8, -20]) { const p = expo.localToWorld(new T.Vector3(x, 0, z)); reserve(p.x, p.z, 9); }
+      const font = { B: ['####.', '#...#', '####.', '#...#', '####.'], I: ['#', '#', '#', '#', '#'], S: ['#####', '#....', '#####', '....#', '#####'], O: ['#####', '#...#', '#...#', '#...#', '#####'], U: ['#...#', '#...#', '#...#', '#...#', '#####'], M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'], C: ['#####', '#....', '#....', '#....', '#####'], H: ['#...#', '#...#', '#####', '#...#', '#...#'], "'": ['#', '#', '.', '.', '.'], ' ': ['.', '.', '.', '.', '.'] };
+      const facade = (word, stripe) => X.panel(1024, 751, (g, W, H) => {
+        const u = W / C.EXPO.hall; // pixels par mètre
+        g.fillStyle = '#a19e98'; g.fillRect(0, 0, W, H);
+        for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,38,36' : '235,232,225'},.05)`; g.fillRect(r() * W, r() * H, 5 + r() * 26, 3 + r() * 9); }
+        g.fillStyle = 'rgba(60,56,52,.10)'; for (let k = 0; k < 40; k++) g.fillRect(r() * W, 0, 2 + r() * 5, 60 + r() * 260); // coulures
+        // Grands panneaux clairs entre les montants, puis un rang de petites fenêtres
+        g.fillStyle = '#4b4d50'; g.fillRect(2 * u, H - 12.8 * u, 26 * u, 9 * u);
+        for (let k = 0; k < 12; k++) { g.fillStyle = k % 3 ? '#e9e7e0' : '#dcdad3'; g.fillRect((2.55 + k * 2.1) * u, H - 12.4 * u, 1.8 * u, 8.2 * u); if (stripe) { g.fillStyle = '#c2453c'; g.fillRect((2.55 + k * 2.1) * u, H - 12.4 * u, 0.3 * u, 8.2 * u); } }
+        for (let k = 0; k < 13; k++) { const x = (2.1 + k * 2.1) * u; g.fillStyle = '#d8d5ce'; g.fillRect(x - 3, H - 14.6 * u - 3, 0.75 * u + 6, 0.75 * u + 6); g.fillStyle = '#2c3338'; g.fillRect(x, H - 14.6 * u, 0.75 * u, 0.75 * u); }
+        for (let k = 0; k < 9; k++) { g.fillStyle = '#33383c'; g.fillRect((2.3 + k * 3) * u, H - 3 * u, 1.9 * u, 1.9 * u); }
+        // Lettres carrées, blanches, avec une ombre tantôt bleue, tantôt rouge
+        const cells = [...word].reduce((t, c) => t + font[c][0].length + 1, -1), a = Math.min(28 * u / cells, 1.2 * u), top = H - 21.6 * u, tall = 1.24 * u;
+        for (const pass of [0, 1]) {
+          let x = (W - cells * a) / 2;
+          [...word].forEach((c, n) => {
+            const color = n % 2 ? '#c2392e' : '#2f86ad';
+            font[c].forEach((row, y) => [...row].forEach((v, k) => {
+              if (v !== '#') return;
+              const X0 = x + k * a, Y0 = top + y * tall;
+              if (pass) { g.fillStyle = '#fbfaf5'; g.fillRect(X0, Y0, a + 0.8, tall + 0.8); } else { g.fillStyle = color; const d = 0.42 * u * (n % 2 ? 1 : -1); for (let e = 0; e <= 1; e += 0.125) g.fillRect(X0 + d * e, Y0 + 0.36 * u * e, a + 0.8, tall + 0.8); }
+            }));
+            x += (font[c][0].length + 1) * a;
+          });
+        }
+      });
+      for (const [x, word, stripe] of [[-1, 'BISOUS', false], [1, "M' CHOU", true]]) {
+        const art = facade(word, stripe), m = mesh(new T.PlaneGeometry(C.EXPO.hall, C.EXPO.high), new T.MeshStandardMaterial({ map: art, roughness: 0.92, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.22 }), { parent: expo, cast: false }); // tournée au nord : un peu de lumière propre
+        m.position.set(x * (C.EXPO.hall + C.EXPO.link) / 2, C.EXPO.high / 2, 0.06);
+      }
+    }
     parts(place(14, -146, 20, Math.PI), C.bps22(), { brick, glass: new T.MeshStandardMaterial({ color: 0x5d7f88, roughness: 0.15, metalness: 0.35, envMapIntensity: 2.6 }), iron });
     const blue = X.panel(256, 256, (g, W, H) => {
       g.fillStyle = '#1d3f8f'; g.fillRect(0, 0, W, H);
