@@ -1,14 +1,15 @@
 // Manette (Gamepad API), à lire une fois par image avec poll().
 // Boutons par position (0 bas, 1 droite, 2 gauche, 3 haut), aux mêmes places que Mario Kart 8 sur Switch :
-// accélérer à droite, freiner en bas, sauter et déraper à droite derrière, attaquer à gauche derrière.
+// accélérer à droite, freiner en bas, sauter et déraper avec la gâchette droite, regarder derrière en haut.
+// Le pouce reste sur l'accélérateur : toutes les attaques sont donc derrière, sous les index.
 const DEAD_ZONE = 0.18, TRIGGER = 0.25;
 const GAS = 1, BRAKE = 0;
-const RACE = { 7: 'jump', 5: 'jump', 6: 'attaque', 4: 'munition', 2: 'coup', 3: 'posto', 11: 'regard' };
+const RACE = { 7: 'jump', 6: 'attaque', 4: 'coup', 5: 'posto', 2: 'munition', 3: 'regard', 11: 'regard' };
 const DIRS = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const NAMES = {
-  xbox: { gas: 'B', brake: 'A', jump: 'RT', attaque: 'LT', munition: 'LB', coup: 'X', posto: 'Y', start: 'Menu' },
-  playstation: { gas: 'Rond', brake: 'Croix', jump: 'R2', attaque: 'L2', munition: 'L1', coup: 'Carré', posto: 'Triangle', start: 'Options' },
-  nintendo: { gas: 'A', brake: 'B', jump: 'ZR', attaque: 'ZL', munition: 'L', coup: 'Y', posto: 'X', start: '+' },
+  xbox: { gas: 'B', brake: 'A', jump: 'RT', attaque: 'LT', munition: 'X', coup: 'LB', posto: 'RB', regard: 'Y', start: 'Menu' },
+  playstation: { gas: 'Rond', brake: 'Croix', jump: 'R2', attaque: 'L2', munition: 'Carré', coup: 'L1', posto: 'R1', regard: 'Triangle', start: 'Options' },
+  nintendo: { gas: 'A', brake: 'B', jump: 'ZR', attaque: 'ZL', munition: 'Y', coup: 'L', posto: 'R', regard: 'X', start: '+' },
 };
 const brand = (id) => (/054c|playstation|dualshock|dualsense/i.test(id) ? 'playstation' : /057e|nintendo|joy-con/i.test(id) ? 'nintendo' : 'xbox');
 

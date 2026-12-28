@@ -53,19 +53,19 @@ On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appar
 
 ### Commandes
 
-Sur manette, les boutons sont aux mêmes places que dans Mario Kart 8 Deluxe, quelle que soit la marque.
+Sur manette, les boutons sont aux mêmes places que dans Mario Kart 8 Deluxe, quelle que soit la marque. Les attaques sont sur les gâchettes et les boutons de derrière, pour ne jamais lâcher l'accélérateur.
 
 | | Clavier | Xbox | Switch | PlayStation | Téléphone |
 |---|---|---|---|---|---|
 | Tourner | ← → | stick | stick | stick | pouce gauche |
 | Accélérer | ↑ | B | A | Rond | automatique |
 | Freiner, reculer | ↓ | A | B | Croix | pouce vers le bas |
-| Sauter, déraper, figure | Espace | RT ou RB | ZR ou R | R2 ou R1 | Saut |
+| Sauter, déraper, figure | Espace | RT | ZR | R2 | Saut |
 | Attaque : l'objet, sinon une banane ou une noisette | C | LT | ZL | L2 | bouton « ? » pour l'objet, 🍌 ou 🌰 |
-| Banane ou noisette, en gardant l'objet | B | LB | L | L1 | 🍌 ou 🌰 |
-| Gros pieds (Pom), manger (Riri) | V | X | Y | Carré | Pieds ou 😋 |
-| Posto (Riri) | N | Y | X | Triangle | Posto |
-| Regarder derrière | X | stick droit ↓ | stick droit ↓ | stick droit ↓ | |
+| Banane ou noisette, en gardant l'objet | B | X | Y | Carré | 🍌 ou 🌰 |
+| Gros pieds (Pom), manger (Riri) | V | LB | L | L1 | Pieds ou 😋 |
+| Posto (Riri) | N | RB | R | R1 | Posto |
+| Regarder derrière | X | Y | X | Triangle | |
 | Pause | Échap | Menu | + | Options | bouton pause |
 | Plein écran | F | | | | |
 
