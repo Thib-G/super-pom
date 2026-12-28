@@ -29,7 +29,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
 const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0 };
+const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
 let world = null, race = null, heroes = {}, busy = true;
 let salon = null; // partie en ligne en cours (salon.js)
 let tape = null; // la dernière course : { seed, players, me, inputs }, les commandes de chaque joueur à chaque pas de temps
@@ -80,11 +80,16 @@ function showHud() {
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
   const items = k.id === 'pom' ? row('🍌', k.ammo, T.ammo) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('🌰', k.ammo, T.ammo) + row('💤', k.postos, T.postos);
-  if (shown.objet !== k.item) {
+  if (shown.objet !== k.item) { // sans objet, l'emplacement reste visible, avec un « ? »
     shown.objet = k.item;
-    const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]');
-    ui.objet.hidden = pad.hidden = !o;
-    if (o) { ui.objet.querySelector('b').textContent = pad.querySelector('b').textContent = o.icon; ui.objet.querySelector('span').textContent = o.nom; pad.setAttribute('aria-label', o.nom); }
+    const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]'), name = o?.nom ?? 'Pas d’objet';
+    for (const el of [ui.objet, pad]) { el.classList.toggle('vide', !o); el.querySelector('b').textContent = o?.icon ?? '?'; }
+    ui.objet.querySelector('span').textContent = o?.nom ?? '';
+    pad.setAttribute('aria-label', name);
+    if (o && game.hints++ < 2) { // les deux premières fois, on explique comment s'en servir
+      const key = input.touch ? 'touche le bouton jaune' : input.pad ? `bouton ${ui.objet.querySelector('.a-manette').textContent}` : 'touche N';
+      ui.toast.textContent = `${o.icon} ${name} : ${key} !`; game.toastTimer = 2.5;
+    }
   }
   if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', k.id === 'pom' && k.charge >= T.superHits); }
 }
@@ -636,6 +641,7 @@ renderer.setAnimationLoop((now) => {
   render(dt);
 });
 
+for (const el of document.querySelectorAll('.objets')) el.textContent = Object.values(OBJETS).map((o) => o.icon).join(' ');
 for (const id of CIRCUITS) drawTrack(ui.circuits.querySelector(`[data-circuit=${id}] canvas`), outlines[id], { width: 7 });
 try {
   const [pom, riri] = await Promise.all([createHero('pom'), createHero('riri')]);

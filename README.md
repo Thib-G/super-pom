@@ -53,7 +53,7 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 | Banane (Pom), manger (Riri) | C | X | 🍌 ou 😋 |
 | Gros pieds (Pom), posto (Riri) | V | B | Pieds ou Posto |
 | Banane derrière soi (Pom), noisette (Riri) | B | en freinant : X (Pom) ; Y (Riri) | 🌰 (Riri) |
-| Objet | N | LB | bouton jaune |
+| Objet | N | LB | bouton jaune, « ? » quand il est vide |
 | Pause | Échap | Menu | bouton pause |
 | Plein écran | F | | |
 
