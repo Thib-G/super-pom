@@ -1,22 +1,28 @@
 // Manette (Gamepad API), à lire une fois par image avec poll().
-// Boutons par position, comme sur une manette Xbox : 0 bas, 1 droite, 2 gauche, 3 haut.
+// Boutons par position (0 bas, 1 droite, 2 gauche, 3 haut), aux mêmes places que Mario Kart 8 sur Switch :
+// accélérer à droite, freiner en bas, sauter et déraper à droite derrière, attaquer à gauche derrière.
 const DEAD_ZONE = 0.18, TRIGGER = 0.25;
-const RACE = { 0: 'jump', 5: 'jump', 2: 'throw', 1: 'pound', 3: 'alt', 4: 'item' };
+const GAS = 1, BRAKE = 0;
+const RACE = { 7: 'jump', 5: 'jump', 6: 'attaque', 4: 'munition', 2: 'coup', 3: 'posto', 11: 'regard' };
 const DIRS = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const NAMES = {
-  xbox: { gas: 'RT', brake: 'LT', jump: 'A', throw: 'X', pound: 'B', alt: 'Y', item: 'LB', start: 'Menu' },
-  playstation: { gas: 'R2', brake: 'L2', jump: 'Croix', throw: 'Carré', pound: 'Rond', alt: 'Triangle', item: 'L1', start: 'Options' },
-  nintendo: { gas: 'ZR', brake: 'ZL', jump: 'B', throw: 'Y', pound: 'A', alt: 'X', item: 'L', start: '+' },
+  xbox: { gas: 'B', brake: 'A', jump: 'RT', attaque: 'LT', munition: 'LB', coup: 'X', posto: 'Y', start: 'Menu' },
+  playstation: { gas: 'Rond', brake: 'Croix', jump: 'R2', attaque: 'L2', munition: 'L1', coup: 'Carré', posto: 'Triangle', start: 'Options' },
+  nintendo: { gas: 'A', brake: 'B', jump: 'ZR', attaque: 'ZL', munition: 'L', coup: 'Y', posto: 'X', start: '+' },
 };
 const brand = (id) => (/054c|playstation|dualshock|dualsense/i.test(id) ? 'playstation' : /057e|nintendo|joy-con/i.test(id) ? 'nintendo' : 'xbox');
 
+// Manette PlayStation que le navigateur ne reconnaît pas (mapping vide) : il donne Carré, Croix, Rond, Triangle au lieu de l'ordre par position
+const RAW_PS = [1, 2, 0];
+const place = (g, i) => (g.mapping !== 'standard' && brand(g.id) === 'playstation' ? RAW_PS[i] ?? i : i);
+
 // on : use(names) la manette sert, any() on y touche, press(a) / release(a) en course, menu(a) dans les menus, start(), lost()
 export function createPad(on) {
-  const pad = { active: false, steer: 0, gas: false, brake: false };
+  const pad = { active: false, steer: 0, gas: false, brake: false, back: false, look: false };
   let index = -1, before = [], dir = null, repeat = 0;
   const value = (g, i) => { const b = g.buttons[i]; return b ? Math.max(b.value, b.pressed ? 1 : 0) : 0; };
   const list = () => [...(navigator.getGamepads?.() ?? [])].filter((g) => g?.connected);
-  const rest = () => { pad.steer = 0; pad.gas = pad.brake = false; dir = null; };
+  const rest = () => { pad.steer = 0; pad.gas = pad.brake = pad.back = pad.look = false; dir = null; };
 
   pad.stop = () => { pad.active = false; rest(); };
   pad.poll = (racing, now) => {
@@ -33,7 +39,7 @@ export function createPad(on) {
     if (other && (!g || !g.buttons.some((b) => b.pressed))) { g = other; index = g.index; before = []; pad.active = false; }
     if (!g) return;
 
-    const x = g.axes[0] ?? 0, y = g.axes[1] ?? 0, held = g.buttons.map((_, i) => value(g, i) > TRIGGER);
+    const x = g.axes[0] ?? 0, y = g.axes[1] ?? 0, held = g.buttons.map((_, i) => value(g, place(g, i)) > TRIGGER);
     const hit = held.map((b, i) => b && !before[i]);
     const wake = !pad.active;
     if (wake && (hit.includes(true) || Math.hypot(x, y) > 0.6)) { pad.active = true; on.use(NAMES[brand(g.id)]); }
@@ -44,7 +50,9 @@ export function createPad(on) {
 
     const a = Math.abs(x), soft = a < DEAD_ZONE ? 0 : Math.sign(x) * Math.min(1, (a - DEAD_ZONE) / (0.95 - DEAD_ZONE));
     pad.steer = Math.max(-1, Math.min(1, soft + (held[15] ? 1 : 0) - (held[14] ? 1 : 0)));
-    pad.gas = !!held[7]; pad.brake = !!held[6];
+    pad.gas = !!held[GAS]; pad.brake = !!held[BRAKE];
+    pad.back = y > 0.55 || !!held[13]; // stick vers le bas : l'attaque part derrière
+    pad.look = (g.axes[3] ?? 0) > 0.6;
     for (const i in RACE) {
       if (up[i] && !Object.keys(RACE).some((j) => RACE[j] === RACE[i] && held[j])) on.release(RACE[i]);
       if (racing && hit[i]) on.press(RACE[i]);

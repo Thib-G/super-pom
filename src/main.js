@@ -31,7 +31,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
 const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
+const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0, departs: 0 };
 let world = null, race = null, heroes = {}, busy = true;
 let cup = null, podium = null, souhait = null; // souhait : le héros choisi au menu, pour repartir de zéro ; championnat en cours (championnat.js), et son podium
 let salon = null; // partie en ligne en cours (salon.js)
@@ -90,7 +90,7 @@ function showItems(k) {
     ui.objet.querySelector('span').textContent = o?.nom ?? '';
     pad.setAttribute('aria-label', name);
     if (o && game.hints++ < 2) { // les deux premières fois, on explique comment s'en servir
-      const key = input.touch ? 'touche le bouton jaune' : input.pad ? `bouton ${ui.objet.querySelector('.a-manette').textContent}` : 'touche N';
+      const key = input.touch ? 'touche le bouton jaune' : input.pad ? `bouton ${ui.objet.querySelector('.a-manette').textContent}` : 'touche C';
       ui.toast.textContent = `${o.icon} ${name} : ${key} !`; game.toastTimer = 2.5;
     }
   }
@@ -121,6 +121,7 @@ function startRace({ seed, players, me }) {
   race = createRace({ scene, world, heroes, players, me, effects, say, shake });
   Object.assign(game, { shake: 0, hold: 0, stalled: 0, endTimer: 0, endTimer2: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
   focus.copy(race.player.pos);
+  if (game.departs++ < 3) { ui.toast.textContent = `${input.touch ? 'Garde Saut appuyé' : 'Accélère'} juste après le « 2 » : départ canon !`; game.toastTimer = 3; }
 }
 
 // --- Caméra
@@ -134,7 +135,7 @@ function chase(dt) {
   }
   focus.x = k.pos.x; focus.z = k.pos.z;
   focus.y += (k.pos.y - focus.y) * (1 - Math.exp(-(k.grounded ? 12 : 5) * dt));
-  const back = c.back * (portrait ? 1.15 : 1) + (k.boost > 0 ? 0.6 : 0), dx = Math.sin(game.yaw), dz = Math.cos(game.yaw);
+  const back = c.back * (portrait ? 1.15 : 1) + (k.boost > 0 ? 0.6 : 0), turned = !replay && !k.finished && input.looking() ? -1 : 1, dx = Math.sin(game.yaw) * turned, dz = Math.cos(game.yaw) * turned;
   want.set(focus.x - dx * back, focus.y + c.up, focus.z - dz * back);
   want.y = Math.max(want.y, world.track.groundAt(want.x, want.z) + 1.2);
   { // Entre les murs d'une tranchée ou d'un tunnel, la caméra reste au-dessus de la route
@@ -164,15 +165,19 @@ function flyover(dt) {
 
 // Les commandes des deux joueurs en ligne, ou null tant que celles de l'autre ne sont pas arrivées
 const AUTO = { auto: true }, REST = { steer: 0 };
+function myControl() {
+  const k = race.player;
+  return input.control({ started: race.started, item: !!k.item && !(k.item === 'coeur' && k.hearts >= T.heartsMax) }); // cœurs au maximum : on lance plutôt une banane
+}
 function onlineControls() {
   const other = race.karts.find((k) => k.human && k !== race.player);
-  const pair = salon.sync.take(input.control, salon.lost ? AUTO : other.finished ? REST : null);
+  const pair = salon.sync.take(myControl, salon.lost ? AUTO : other.finished ? REST : null);
   return pair && (tape.me ? [pair[1], pair[0]] : pair);
 }
 // Renvoie faux s'il faut attendre l'autre joueur
 function step(dt) {
   const online = !replay && salon?.live;
-  const controls = replay ? tape.inputs[replay.i++] : online ? onlineControls() : salon ? [AUTO, AUTO] : [input.control()];
+  const controls = replay ? tape.inputs[replay.i++] : online ? onlineControls() : salon ? [AUTO, AUTO] : [myControl()];
   if (!controls) return false;
   if (online || game.state === 'race') tape.inputs.push(controls);
   race.step(dt, controls);
@@ -461,6 +466,7 @@ function openReplay() {
   Object.keys(shown).forEach((k) => delete shown[k]);
   startRace(tape);
   replay = { i: 0, goal: 0, paused: false, speed: 1, view: 'tele', kart: race.karts.indexOf(race.player), director: createDirector(world.track, camera) };
+  race.aide = false; game.toastTimer = 0;
   game.state = 'replay';
   opened = performance.now();
   acc = 0;
@@ -714,7 +720,7 @@ renderer.setAnimationLoop((now) => {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
   }
-  if (race && game.state === 'race') { const k = race.player; engine(true, k.speed, k.boost > 0, !!k.drift && k.grounded); }
+  if (race && game.state === 'race') { const k = race.player; engine(k.stall <= 0 || !race.started, race.started ? k.speed : k.rev > T.startTwo ? 40 + 6 * Math.sin(now / 25) : k.rev ? 22 : 0, k.boost > 0, !!k.drift && k.grounded); }
   render(dt);
 });
 

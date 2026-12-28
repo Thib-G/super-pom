@@ -6,7 +6,7 @@ import { bark, panel, rough } from './textures.js';
 
 export const D = {
   speed: 26, accel: 1.15, brake: 34, reverse: -8, turn: 1.75, grip: 7.5, driftGrip: 2.6, ice: 0.5, slowed: 0.6, gravity: 28, jump: 9,
-  boostGain: 1.36, offroad: 0.56, driftMin: 11, driftLate: 0.3, // on peut encore commencer à tourner juste après le saut
+  boostGain: 1.36, offroad: 0.56, driftMin: 11, driftLate: 0.5, // on peut encore commencer à tourner juste après le saut
   sparks: [[0.7, 0.7], [1.6, 1.3], [2.8, 2]], // paliers du dérapage : [secondes de dérapage, secondes de turbo]
   trickTime: 0.5,
 };

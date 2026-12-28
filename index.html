@@ -145,7 +145,7 @@
 </head>
 <body>
 <div id="hud" hidden>
-  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div><div id="objet" class="vide"><b></b><span></span><kbd class="souris">N</kbd><kbd class="a-manette" data-touche="item">LB</kbd></div></div>
+  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div><div id="objet" class="vide"><b></b><span></span><kbd class="souris">C</kbd><kbd class="a-manette" data-touche="attaque">LT</kbd></div></div>
   <div id="place"></div><canvas id="map" width="340" height="340"></canvas><div id="banner"></div><div id="toast" role="status"></div>
 </div>
 <div id="touch">
@@ -192,39 +192,41 @@
   </div>
   <div id="help">
   <dl class="souris">
-    <dt>Flèches</dt><dd>conduire</dd>
+    <dt>Flèches</dt><dd>conduire ; accélérer juste après le « 2 » : départ canon ; avant, le moteur explose</dd>
     <dt>Espace</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
-    <dt>C</dt><dd class="pour-pom">banane explosive</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
-    <dt>V</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
-    <dt>B</dt><dd class="pour-pom">banane posée derrière toi</dd><dd class="pour-riri">noisette explosive (en freinant : derrière toi)</dd>
-    <dt>N</dt><dd>l'objet trouvé dans une caisse : <span class="objets"></span></dd>
+    <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
+    <dt>C</dt><dd>attaque : l'objet de la caisse <span class="objets"></span><br><span class="pour-pom">sinon une banane explosive</span><span class="pour-riri">sinon une noisette explosive</span> (avec ↓ : derrière toi)</dd>
+    <dt>V</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
+    <dt>B</dt><dd class="pour-pom">banane, en gardant ton objet</dd><dd class="pour-riri">noisette, en gardant ton objet</dd>
+    <dt class="pour-riri">N</dt><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt>X</dt><dd>regarder derrière</dd>
     <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
     <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
-    <dt>Astuces</dt><dd>saut pile sur « Partez ! » : départ canon ; saut en l'air après un tremplin : figure</dd>
     <dt><span class="plein">F, </span>Échap</dt><dd><span class="plein">plein écran, </span>pause</dd>
   </dl>
   <dl class="a-manette">
-    <dt>Stick ou croix</dt><dd>tourner</dd>
-    <dt data-touche="gas">RT</dt><dd>accélérer</dd>
-    <dt data-touche="brake">LT</dt><dd>freiner, reculer</dd>
-    <dt data-touche="jump">A</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
-    <dt data-touche="throw">X</dt><dd class="pour-pom">banane explosive (en freinant : derrière toi)</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
-    <dt data-touche="pound">B</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
-    <dt class="pour-riri" data-touche="alt">Y</dt><dd class="pour-riri">noisette explosive (en freinant : derrière toi)</dd>
-    <dt data-touche="item">LB</dt><dd>l'objet trouvé dans une caisse : <span class="objets"></span></dd>
-    <dt>Astuces</dt><dd>saut pile sur « Partez ! » : départ canon ; saut en l'air après un tremplin : figure</dd>
+    <dt data-touche="gas">B</dt><dd>accélérer ; juste après le « 2 » : départ canon ; avant, le moteur explose</dd>
+    <dt data-touche="brake">A</dt><dd>freiner, reculer</dd>
+    <dt data-touche="jump">RT</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
+    <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
+    <dt data-touche="attaque">LT</dt><dd>attaque : l'objet de la caisse <span class="objets"></span><br><span class="pour-pom">sinon une banane explosive</span><span class="pour-riri">sinon une noisette explosive</span> (stick vers le bas : derrière toi)</dd>
+    <dt data-touche="munition">LB</dt><dd class="pour-pom">banane, en gardant ton objet</dd><dd class="pour-riri">noisette, en gardant ton objet</dd>
+    <dt data-touche="coup">X</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
+    <dt class="pour-riri" data-touche="posto">Y</dt><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt>Stick droit ↓</dt><dd>regarder derrière</dd>
     <dt data-touche="start">Menu</dt><dd>pause</dd>
   </dl>
   <dl class="doigts">
     <dt>Pouce gauche</dt><dd>tourner ; vers le bas : freiner</dd>
     <dt>Saut</dt><dd>maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
+    <dt>Départ</dt><dd>garde Saut appuyé juste après le « 2 » : départ canon ; avant, le moteur explose</dd>
+    <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
     <dt>Bouton « ? »</dt><dd>l'objet trouvé dans une caisse : <span class="objets"></span></dd>
     <dt class="pour-pom">🍌</dt><dd class="pour-pom">banane explosive</dd>
     <dt class="pour-riri">😋</dt><dd class="pour-riri">mange les monstres, mord les karts</dd>
     <dt class="pour-riri">🌰</dt><dd class="pour-riri">noisette explosive</dd>
     <dt class="pour-pom">Pieds</dt><dd class="pour-pom">écrase, au sol ou en l'air</dd>
     <dt class="pour-riri">Posto</dt><dd class="pour-riri">invincible, 3 fois par tour</dd>
-    <dt>Astuces</dt><dd>saut pile sur « Partez ! » : départ canon ; saut en l'air après un tremplin : figure</dd>
   </dl>
   </div>
   <button id="play" disabled>Chargement…</button><button id="coupe" disabled>Championnat</button><button id="adeux" disabled>Jouer à deux</button><button id="again" hidden>Recommencer</button><button id="review" hidden>Revoir la course</button><button id="quit" hidden>Menu</button>

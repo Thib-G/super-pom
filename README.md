@@ -19,9 +19,10 @@ On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appar
 ### Sur la piste
 
 - **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Un arc sous le kart et la couleur des étincelles montrent la charge : bleu, orange, violet. Plus elle est haute, plus le turbo dure.
-- **Départ canon :** appuyer sur saut pile au moment de « Partez ! ». Trop tôt, le kart patine.
+- **Départ canon :** se mettre à accélérer juste après l'apparition du « 2 », et garder appuyé. Un peu plus tard, le turbo est plus petit ; avant le « 2 », le moteur explose et on perd une seconde et demie. Au doigt, c'est le bouton Saut qu'il faut garder appuyé.
 - **Aspiration :** rester juste derrière un kart pendant un peu plus d'une seconde donne un petit turbo.
-- **Figures :** après un tremplin, appuyer sur saut en l'air ; le turbo vient à l'atterrissage.
+- **Figures :** appuyer sur saut au bout d'un tremplin ou juste après ; le turbo vient à l'atterrissage.
+- **Viseur jaune :** il montre ce que la banane ou la noisette va toucher. Rouge, c'est le kart que poursuit ton abeille.
 - **Caisses :** une banane ou une noisette, et un objet que l'on garde pour s'en servir au bon moment. On n'en porte qu'un ; les derniers reçoivent les plus forts.
 - **Cœurs :** on part avec 1, et on en garde 3 au plus. Un cœur encaisse un coup ; sans cœur, c'est le tête-à-queue.
 - **Accélérateurs** au sol : un turbo. **Hors de la route :** on ralentit. **Crevasses :** il faut les sauter ; si on tombe, on ressort de l'autre côté, presque arrêté.
@@ -52,18 +53,23 @@ On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appar
 
 ### Commandes
 
-| | Clavier | Manette (Xbox) | Téléphone |
-|---|---|---|---|
-| Conduire | flèches | stick, RT et LT | pouce gauche, accélération automatique |
-| Sauter, déraper | Espace | A | Saut |
-| Banane (Pom), manger (Riri) | C | X | 🍌 ou 😋 |
-| Gros pieds (Pom), posto (Riri) | V | B | Pieds ou Posto |
-| Banane derrière soi (Pom), noisette (Riri) | B | en freinant : X (Pom) ; Y (Riri) | 🌰 (Riri) |
-| Objet | N | LB | bouton jaune, « ? » quand il est vide |
-| Pause | Échap | Menu | bouton pause |
-| Plein écran | F | | |
+Sur manette, les boutons sont aux mêmes places que dans Mario Kart 8 Deluxe, quelle que soit la marque.
 
-En freinant, la banane ou la noisette part derrière soi, quelle que soit la commande.
+| | Clavier | Xbox | Switch | PlayStation | Téléphone |
+|---|---|---|---|---|---|
+| Tourner | ← → | stick | stick | stick | pouce gauche |
+| Accélérer | ↑ | B | A | Rond | automatique |
+| Freiner, reculer | ↓ | A | B | Croix | pouce vers le bas |
+| Sauter, déraper, figure | Espace | RT ou RB | ZR ou R | R2 ou R1 | Saut |
+| Attaque : l'objet, sinon une banane ou une noisette | C | LT | ZL | L2 | bouton « ? » pour l'objet, 🍌 ou 🌰 |
+| Banane ou noisette, en gardant l'objet | B | LB | L | L1 | 🍌 ou 🌰 |
+| Gros pieds (Pom), manger (Riri) | V | X | Y | Carré | Pieds ou 😋 |
+| Posto (Riri) | N | Y | X | Triangle | Posto |
+| Regarder derrière | X | stick droit ↓ | stick droit ↓ | stick droit ↓ | |
+| Pause | Échap | Menu | + | Options | bouton pause |
+| Plein écran | F | | | | |
+
+Pour lancer derrière soi : stick vers le bas, ou en freinant.
 
 ## Où sont les circuits ?
 

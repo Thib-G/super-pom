@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 
-import { LOW } from './textures.js';
+import { TEXTE } from './polices.js';
+import { LOW, panel, puff as puffMap } from './textures.js';
 
-const MAX = 500;
+const MAX = 700, PUFFS = LOW ? 36 : 80;
 
 export function createEffects(scene) {
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, LOW ? 1 : 2), new THREE.MeshBasicMaterial(), MAX);
@@ -26,6 +27,50 @@ export function createEffects(scene) {
   let next = 0;
   const m4 = new THREE.Matrix4(), stretch = new THREE.Vector3();
 
+  // Nuages de fumée : des images toujours tournées vers la caméra
+  const smoke = puffMap(), clouds = Array.from({ length: PUFFS }, () => {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: smoke, transparent: true, depthWrite: false, opacity: 0 }));
+    m.visible = false; m.renderOrder = 5; scene.add(m);
+    return { m, t: 1, max: 1, size: 1, v: new THREE.Vector3() };
+  });
+  let cloud = 0;
+  function puff(pos, hex, count, size, rise = 1.6, spread = 3, life = 1) {
+    for (let i = 0; i < (LOW ? Math.ceil(count / 2) : count); i++) {
+      const c = clouds[cloud++ % PUFFS];
+      c.t = 0; c.max = (0.55 + Math.random() * 0.5) * life; c.size = size * (0.7 + Math.random() * 0.6);
+      c.v.randomDirection().multiplyScalar(spread * Math.random()); c.v.y = Math.abs(c.v.y) * 0.5 + rise;
+      c.m.position.copy(pos); c.m.material.color.set(hex); c.m.material.rotation = Math.random() * 6.3;
+      c.m.visible = true;
+    }
+  }
+
+  // Mots de bande dessinée : BOUM !, GLOUP !... Chaque image n'est peinte qu'une fois
+  const painted = {}, words = [];
+  function word(pos, text, color, size = 1) {
+    if (words.length > 7) return;
+    const map = painted[text] ??= panel(512, 192, (g) => {
+      g.clearRect(0, 0, 512, 192); g.translate(256, 100); g.rotate(-0.07);
+      g.font = `700 116px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.lineWidth = 34; g.strokeStyle = '#3b2413'; g.strokeText(text, 0, 0, 440); g.lineWidth = 14; g.strokeStyle = '#fff'; g.strokeText(text, 0, 0, 440); g.fillStyle = color; g.fillText(text, 0, 0, 440);
+    });
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false }));
+    const o = { m, t: 0, size: 2.9 * size, s: 0.01 };
+    m.renderOrder = 12; m.position.copy(pos);
+    // Taille à l'écran presque constante : ni géant de près, ni illisible de loin
+    m.onBeforeRender = (a, b, camera) => { const d = m.position.distanceTo(camera.position) / 11, s = o.s * (d < 1 ? d : Math.sqrt(d)); m.scale.set(s, s * 0.375, 1); m.updateMatrixWorld(); };
+    scene.add(m);
+    words.push(o);
+  }
+
+  // Grain de lumière qui va tout droit de from à to, en time secondes
+  function fly(from, to, hex, size, time) {
+    const id = next++ % MAX, q = parts[id];
+    q.p.copy(from); q.v.copy(to).sub(from).divideScalar(time);
+    q.free = true; q.long = 0; q.floor = -1e9; q.life = q.max = time; q.size = size;
+    mesh.setColorAt(id, color.set(hex));
+    mesh.instanceColor.needsUpdate = true;
+  }
+
   function burst(pos, colors, count, speed, size, up = 1) {
     for (let i = 0; i < count; i++) {
       const id = next++ % MAX, q = parts[id];
@@ -34,18 +79,19 @@ export function createEffects(scene) {
       q.v.randomDirection().multiplyScalar(speed * (0.4 + Math.random() * 0.6));
       q.v.y = Math.abs(q.v.y) * up;
       q.life = q.max = 0.4 + Math.random() * 0.5;
-      q.size = size * (0.5 + Math.random()); q.long = 0;
+      q.size = size * (0.5 + Math.random()); q.long = 0; q.free = false;
       mesh.setColorAt(id, color.set(colors[i % colors.length]));
     }
     mesh.instanceColor.needsUpdate = true;
   }
 
-  function expand(geo, pos, radius, duration, hex) {
+  function expand(geo, pos, radius, duration, hex, wait = 0) { // wait : départ retardé, en secondes
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.8, depthWrite: false }));
     m.position.copy(pos);
     m.scale.setScalar(0.1);
+    m.visible = !wait; m.renderOrder = 3;
     scene.add(m);
-    rings.push({ m, radius, duration, t: 0 });
+    rings.push({ m, radius, duration, t: -wait / duration });
   }
 
   // Trait de vent, dans le sens de vel
@@ -53,14 +99,20 @@ export function createEffects(scene) {
     const id = next++ % MAX, q = parts[id];
     q.p.copy(pos); q.floor = -1e9;
     q.v.copy(vel).multiplyScalar(0.45);
-    q.life = q.max = 0.3; q.size = 0.035; q.long = 34; q.turn = Math.atan2(vel.x, vel.z);
+    q.life = q.max = 0.3; q.size = 0.035; q.long = 34; q.free = false; q.turn = Math.atan2(vel.x, vel.z);
     mesh.setColorAt(id, color.set(0xffffff));
     mesh.instanceColor.needsUpdate = true;
   }
 
   return {
-    burst, wind,
+    burst, wind, puff, word, fly,
+    // Anneau au sol
+    ring(pos, radius, duration, hex, wait) { const p = pos.clone(); p.y += 0.15; expand(ringGeo, p, radius, duration, hex, wait); },
+    // Onde de voix : des bulles et des anneaux qui se suivent
+    waves(pos, radius, hex) { for (let i = 0; i < 3; i++) { expand(ringGeo, pos, radius, 0.55, hex, i * 0.13); expand(sphereGeo, pos, radius * 0.8, 0.5, 0xffffff, i * 0.13); rings.at(-1).dim = 0.22; } },
     explosion(pos, radius) {
+      puff(pos, 0xffa53d, 6, radius * 0.62, 1.5, 6);
+      puff(pos, 0x6e6258, 7, radius * 0.75, 3.2, 5);
       burst(pos, [0xffe14d, 0xff9a2e, 0xffffff, 0xf2c200], 46, 13, 0.2);
       burst(pos, [0x6b5a4a, 0x8f8070], 14, 5, 0.4);
       expand(sphereGeo, pos, radius * 0.7, 0.22, 0xfff0a0);
@@ -81,13 +133,31 @@ export function createEffects(scene) {
       expand(ringGeo, p, radius, 0.4, 0xffffff);
       expand(ringGeo, p, radius * 0.65, 0.4, 0xffe9b0);
       burst(p, [0xcbb58a, 0xa68f63, 0x8cc152], 40, 10, 0.18, 0.5);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; puff(p.clone().add(new THREE.Vector3(Math.cos(a) * radius * 0.45, 0.3, Math.sin(a) * radius * 0.45)), 0xd9c7a0, 1, radius * 0.34, 1.2, 2); }
     },
     update(dt) {
       light.intensity *= Math.exp(-12 * dt);
+      for (const c of clouds) {
+        if (!c.m.visible) continue;
+        c.t += dt / c.max;
+        if (c.t >= 1) { c.m.visible = false; continue; }
+        c.m.position.addScaledVector(c.v, dt); c.v.multiplyScalar(Math.exp(-2.5 * dt));
+        c.m.scale.setScalar(c.size * (0.45 + 0.9 * Math.sqrt(c.t)));
+        c.m.material.opacity = 0.9 * (1 - c.t) ** 1.3;
+      }
+      for (let i = words.length - 1; i >= 0; i--) { // surgit, dépasse un peu, puis s'efface en montant
+        const o = words[i];
+        o.t += dt;
+        if (o.t > 0.95) { scene.remove(o.m); o.m.material.dispose(); words.splice(i, 1); continue; }
+        const k = Math.min(1, o.t / 0.16);
+        o.s = o.size * (k < 1 ? k * (1.9 - 0.65 * k) : 1 + 0.25 * Math.exp(-(o.t - 0.16) * 16));
+        o.m.position.y += 1.3 * dt;
+        o.m.material.opacity = Math.min(1, (0.95 - o.t) * 4);
+      }
       parts.forEach((q, i) => {
         if (q.life <= 0) return;
         q.life -= dt;
-        if (!q.long) q.v.y -= 20 * dt;
+        if (!q.long && !q.free) q.v.y -= 20 * dt;
         q.p.addScaledVector(q.v, dt);
         if (q.p.y < q.floor) { q.p.y = q.floor; q.v.multiplyScalar(0.6); q.v.y = Math.abs(q.v.y) * 0.4; }
         const s = q.size * Math.max(0, q.life / q.max);
@@ -98,6 +168,8 @@ export function createEffects(scene) {
       for (let i = rings.length - 1; i >= 0; i--) {
         const r = rings[i];
         r.t += dt / r.duration;
+        if (r.t < 0) continue;
+        r.m.visible = true;
         if (r.t >= 1) {
           scene.remove(r.m);
           r.m.material.dispose();
@@ -105,7 +177,7 @@ export function createEffects(scene) {
           continue;
         }
         r.m.scale.setScalar(r.radius * (1 - (1 - r.t) ** 3));
-        r.m.material.opacity = 0.8 * (1 - r.t);
+        r.m.material.opacity = (r.dim ?? 0.8) * (1 - r.t);
       }
     },
   };

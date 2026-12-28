@@ -88,6 +88,9 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
   const use = {
     piment(k) {
       turbo(k, O.piment, isPlayer(k) && 'Ça piiique !');
+      k.hot = O.piment;
+      loud(k, 'fire');
+      effects.word(lift(k.pos, 3.2), 'ÇA PIQUE !', '#ff5a3d', 1.1);
       effects.burst(lift(k.pos, 1), [0xff3b1f, 0xff8a1f, 0xffe14d], 26, 8, 0.2);
     },
     coeur(k) {
@@ -106,6 +109,7 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
       group.add(mesh);
       puddles.push({ mesh, s, lat, pos, age: 0, owner: k });
       loud(k, 'honey');
+      effects.word(lift(pos, 1.4), 'SPLOTCH !', '#ffb52e');
     },
     abeille(k) {
       const to = target(k);
@@ -114,11 +118,15 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
       mesh.position.copy(k.pos).y += 2.4;
       group.add(mesh);
       bees.push({ mesh, owner: k, to, s: k.proj.s + 2, lat: k.proj.lat, y: k.pos.y + 2.4, age: 0, buzz: 0, warned: false });
-      loud(k, 'buzz');
+      loud(k, 'release');
+      effects.word(lift(k.pos, 3.6), 'BZZZ !', '#ffe14d');
+      if (isPlayer(k)) say(`🐝 Attaque ${to.name} !`);
     },
     voix(k) {
       effects.shockwave(k.pos, O.shoutRadius);
-      effects.burst(lift(k.pos, 1.5), [0xffffff, 0x7fe0ff, 0xffe14d], 30, 13, 0.18);
+      effects.waves(lift(k.pos, 1.2), O.shoutRadius, 0x7fe0ff);
+      effects.word(lift(k.pos, 3.8), 'HÉÉÉ HO !', '#7fe0ff', 1.5);
+      effects.burst(lift(k.pos, 1.5), [0xffffff, 0x7fe0ff, 0xffe14d], 18, 13, 0.12);
       loud(k, 'shout');
       if (isPlayer(k)) shake(0.5);
       const far = (p) => Math.hypot(p.x - k.pos.x, p.z - k.pos.z);
@@ -139,6 +147,8 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
       for (const o of karts) if (o.place < k.place && slow(o, O.stormSlow)) {
         n++;
         effects.bolt(o.pos);
+        effects.puff(lift(o.pos, 6), 0x59617a, 7, 4, 0.2, 3);
+        effects.word(lift(o.pos, 3), 'CRAC !!', '#9fd0ff', 1.2);
         if (isPlayer(o)) { say('Un orage !'); shake(0.4); }
       }
       if (isPlayer(k)) say(n ? 'Orage sur les premiers !' : 'L’orage n’a touché personne');
@@ -174,6 +184,8 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
           if (!slow(k, O.honeySlow, O.honeySlip)) continue;
           effects.burst(lift(k.pos, 0.4), [0xffb52e, 0xd98200], 16, 5, 0.18);
           loud(k, 'honey');
+          effects.word(lift(k.pos, 2.6), 'SPLOTCH !', '#ffb52e');
+          if (isPlayer(p.owner) && k !== p.owner) { say(`${k.name} est englué !`); sounds.hit(); }
           if (isPlayer(k)) say('Beurk, ça colle !');
         }
       }
@@ -186,13 +198,14 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
         b.y += ((d < 12 ? k.pos.y : spot.y) + 1.7 - b.y) * (1 - Math.exp(-8 * dt));
         const p = b.mesh.position;
         b.mesh.rotation.set(0.1, Math.atan2(spot.x - p.x, spot.z - p.z), 0.18 * Math.sin(b.age * 9));
+        if (Math.random() < 40 * dt) effects.fly(p, p, 0xffe14d, 0.16, 0.35);
         p.set(spot.x, b.y + 0.18 * Math.sin(b.age * 11), spot.z);
         b.mesh.wings.forEach((w, j) => { w.rotation.z = (j ? 1 : -1) * (0.35 + 0.55 * Math.sin(b.age * 75)); });
         if (isPlayer(k) && d < O.beeWarn) {
           if (!b.warned) { b.warned = true; say('🐝 Une abeille arrive !'); }
           if ((b.buzz -= dt) <= 0) { b.buzz = 0.32; sounds.buzz(Math.max(0.25, 1 - d / O.beeWarn)); }
         }
-        if (Math.abs(d) < 1.6 && Math.hypot(k.pos.x - p.x, k.pos.z - p.z) < k.radius + 1.3 && p.y < k.pos.y + k.height + 1.2) { const { owner } = b; pop(i); hit(k, { by: owner }); }
+        if (Math.abs(d) < 1.6 && Math.hypot(k.pos.x - p.x, k.pos.z - p.z) < k.radius + 1.3 && p.y < k.pos.y + k.height + 1.2) { const { owner } = b; pop(i); loud(k, 'sting'); effects.word(lift(k.pos, 2.8), 'AÏE !', '#ff5a4d', 1.1); hit(k, { by: owner, what: `Piqué par l’abeille de ${owner.name} !` }); }
       }
     },
     clear() { while (bees.length) drop(bees, 0); while (puddles.length) drop(puddles, 0); },

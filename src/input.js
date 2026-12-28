@@ -1,5 +1,5 @@
 // Clavier, tactile et manette.
-// e.code désigne la position physique ; C, V, B, N et F sont au même endroit en AZERTY et en QWERTY.
+// e.code désigne la position physique ; X, C, V, B, N et F sont au même endroit en AZERTY et en QWERTY.
 import { createPad } from './manette.js';
 
 const STICK_RADIUS = 56, DEAD_ZONE = 0.14;
@@ -9,7 +9,7 @@ export function createInput() {
   const input = { enabled: false, touch: false, pad: false };
   const map = {
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    Space: 'jump', KeyC: 'throw', KeyV: 'pound', KeyB: 'drop', KeyN: 'item',
+    Space: 'jump', KeyC: 'attaque', KeyV: 'coup', KeyB: 'munition', KeyN: 'posto', KeyX: 'regard',
   };
   const down = (a) => { held.add(a); pressed.add(a); };
 
@@ -108,17 +108,25 @@ export function createInput() {
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) layer.addEventListener(type, (e) => release(e.pointerId));
 
-  // Ce que veut le joueur pour ce pas de temps
-  input.control = () => {
-    const alt = input.take('alt'), riri = document.body.classList.contains('riri'); // bouton du haut de la manette : gros pieds ou noisette
+  // Ce que veut le joueur pour ce pas de temps. started : la course est partie ; item : il tient un objet dont il peut se servir.
+  // Clavier et manette ont quatre actions : attaque (l'objet, sinon une banane ou une noisette), munition (banane ou noisette,
+  // en gardant l'objet), coup (gros pieds ou bouchée) et posto. Au doigt, chaque bouton a son rôle (throw, pound, drop, item).
+  input.control = ({ started = true, item = false } = {}) => {
+    const riri = document.body.classList.contains('riri');
+    const [attaque, munition, coup, posto, thrown, pound, drop, used] = ['attaque', 'munition', 'coup', 'posto', 'throw', 'pound', 'drop', 'item'].map(input.take);
     const y = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + move.y, brake = pad.brake || y < (input.touch ? -0.7 : -0.3);
+    const shoot = munition || (attaque && !item), back = brake || pad.back, away = shoot && back && riri; // la noisette part derrière quand on freine
+    // Au doigt, le kart accélère tout seul ; avant le départ, c'est le bouton Saut qui accélère
+    const gas = pad.gas || y > 0.2 || (input.touch && (started || held.has('jump')));
     return {
       steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x + pad.steer)),
-      gas: !brake && (input.touch || pad.gas || y > 0.2), brake, back: brake,
+      gas: !brake && !away && gas, brake: brake || away, back: brake || away,
       jump: input.take('jump'), hold: held.has('jump'),
-      fire: input.take('throw'), power: input.take('pound') || (alt && !riri), drop: input.take('drop') || (alt && riri), item: input.take('item'),
+      fire: thrown || (riri ? coup : shoot && !back), drop: drop || (riri ? shoot : shoot && back),
+      power: pound || posto || (coup && !riri), item: used || (attaque && item),
     };
   };
+  input.looking = () => held.has('regard') || pad.look; // regarder derrière
   input.take = (a) => pressed.delete(a); // vrai une seule fois par appui
   input.reset = () => {
     for (const id of [...fingers.keys()]) release(id);

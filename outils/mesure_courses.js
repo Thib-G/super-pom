@@ -7,7 +7,7 @@ export function pilote(g, sorte) {
     const k = g.race.player, t = g.race.track, s = k.proj.s, look = 8 + Math.max(0, k.speed) * 0.5;
     const near = t.curvature(s + 8), bend = t.curvature(s + look * 1.2), lat = Math.max(-1, Math.min(1, bend * 80)) * t.half * 0.45;
     const to = t.point(s + look, lat), d = Math.atan2(to.x - k.pos.x, to.z - k.pos.z) - k.heading, diff = Math.atan2(Math.sin(d), Math.cos(d));
-    const c = { steer: Math.max(-1, Math.min(1, -diff * 2.8)), gas: true, brake: false, jump: false, hold: false };
+    const c = { steer: Math.max(-1, Math.min(1, -diff * 2.8)), gas: g.race.started || (sorte === 'expert' && g.race.countdown < 1.9), brake: false, jump: false, hold: false };
     let sharp = 0;
     for (let e = 4; e < 26; e += 4) sharp = Math.max(sharp, Math.abs(t.curvature(s + e)));
     if (sharp * k.speed > 2.1 && !k.drift) { c.gas = false; c.brake = sharp * k.speed > 2.6; }
@@ -15,7 +15,7 @@ export function pilote(g, sorte) {
     if (coince > 60) coince = 160;
     if (coince > 70) return { ...c, gas: false, brake: true, steer: -c.steer }; // face à un mur : recule un peu
     if (sorte !== 'expert') return c;
-    if (!g.race.started) { c.jump = g.race.countdown < 0.12 && !hop; if (c.jump) hop = 1; return c; }
+    if (!g.race.started) return c;
     // Dérapage : la vitesse de rotation va de 0,55 à 2,45 rad/s ; on relâche quand le virage n'en demande plus autant
     const want = Math.max(-1.8, Math.min(1.8, -diff * 2.8)) * 1.75, next = t.curvature(s + 14);
     if (k.drift) { const w = want * k.drift; c.hold = w > 0.35 && Math.abs(t.curvature(s + 6)) > 0.008; c.steer = Math.max(-1, Math.min(1, (w - 1.5) / 0.95)) * k.drift; } else if (k.grounded) {
