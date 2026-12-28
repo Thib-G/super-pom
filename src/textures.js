@@ -210,7 +210,7 @@ export function settRoad(seed = 21) {
   setts(t, r, { x0: 0.94, x1: 1, size: 42 * k, colors: [[150, 148, 144], [138, 136, 134]], joint: [60, 58, 55] });
   return finish(t, { relief: 2.6, clampU: true });
 }
-export function asphaltRoad(seed = 22) {
+export function asphaltRoad(seed = 22, { ring = false } = {}) {
   const t = canvas(), r = rng(seed), k = SIZE / 512, { g } = t;
   pixels(t, (u, v) => {
     const n = fbm(u, v, 5, 5, 4, seed), s = fbm(u, v, 128, 128, 1, seed + 2), wear = Math.exp(-(((Math.abs(u - 0.5) - 0.2) / 0.08) ** 2));
@@ -225,7 +225,7 @@ export function asphaltRoad(seed = 22) {
     g.stroke();
   }
   const paint = (x, y, w, h) => { for (let i = 0; i < w * h * 0.5; i++) { g.fillStyle = css([222, 218, 205], 0.35 + r() * 0.4); g.fillRect(x + r() * w, y + r() * h, 2.4 * k, 2.4 * k); } };
-  paint(0.488 * SIZE, 0.1 * SIZE, 0.022 * SIZE, 0.5 * SIZE);
+  for (const x of ring ? [0.28, 0.492, 0.704] : [0.488]) paint(x * SIZE, 0.1 * SIZE, (ring ? 0.015 : 0.022) * SIZE, 0.5 * SIZE); // ring : quatre bandes
   for (const x of [0.075, 0.91]) paint(x * SIZE, 0, 0.013 * SIZE, SIZE);
   for (const x0 of [0, 0.95]) setts(t, r, { x0, x1: x0 + 0.05, size: 40 * k, colors: [[150, 148, 144], [134, 132, 130]], joint: [60, 58, 55] });
   return finish(t, { relief: 2, clampU: true });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasard } from './hasard.js';
 import { fur } from './textures.js';
 
 const GRAVITY = 28;
@@ -103,15 +104,15 @@ export function createMonsters(scene, track) {
 
   // s : mètres depuis l'arrivée ; lat : mètres à droite du milieu
   function spawn(s, lat, type = 'rond', pace = 1) {
-    const def = TYPES[type], color = def.colors[Math.floor(Math.random() * def.colors.length)];
+    const def = TYPES[type], color = def.colors[Math.floor(hasard() * def.colors.length)];
     const m = {
       type, color, radius: def.radius, height: def.height, spiky: !!def.spikes, points: def.points, hop: def.hop, harmless: !!def.harmless,
       object: buildMesh(type, color),
       pos: track.point(s, lat), vel: new THREE.Vector3(), home: s, goal: lat > 0 ? -1 : 1,
       state: 'walk', // walk | flung | stunned | dying (projeté, mort) | flat | eaten
-      spikeTime: Math.random() * SPIKES_OUT, spikeOut: 1,
-      timer: 0, hopTimer: Math.random() * 0.6, age: Math.random() * 10,
-      speed: (def.speed[0] + Math.random() * (def.speed[1] - def.speed[0])) * pace,
+      spikeTime: hasard() * SPIKES_OUT, spikeOut: 1,
+      timer: 0, hopTimer: hasard() * 0.6, age: hasard() * 10,
+      speed: (def.speed[0] + hasard() * (def.speed[1] - def.speed[0])) * pace,
     };
     m.proj = track.project(m.pos.x, m.pos.z);
     m.object.position.copy(m.pos);
@@ -134,7 +135,7 @@ export function createMonsters(scene, track) {
         m.object.rotation.set(0, angle, 0);
         m.hopTimer -= dt;
         if (m.hopTimer <= 0) {
-          m.hopTimer = 0.45 + Math.random() * 0.25;
+          m.hopTimer = 0.45 + hasard() * 0.25;
           m.vel.set(Math.sin(angle) * m.speed, m.hop, Math.cos(angle) * m.speed);
         }
       }

@@ -9,6 +9,8 @@ Répondre en français.
 
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
 - **Jeu de course « Super Pom Kart »** (demandé le 27/12/2026, remplace l'arène à vagues ; dernière version de l'arène : commit `f112d2f`) : trois circuits (jungle, forêt, Charleroi), 3 tours, 6 karts, classement et records. Testé avec des touches, des doigts et une manette simulés ; pas encore avec une vraie manette ni sur un vrai téléphone.
+- **Circuit Charleroi : le petit ring R9**, demandé et mis en ligne le 28/12/2026 (boucle réelle réduite à 0,22, virages et relief accentués ; remplace l'ancien circuit). À faire valider par l'utilisateur, qui connaît la ville : façades évoquées de mémoire.
+- **Replay** (demandé et mis en ligne le 28/12/2026) : « Revoir la course » sur l'écran d'arrivée. Pas encore essayé avec une vraie manette ni sur un vrai téléphone.
 - Pistes pour la suite : avis de l'utilisateur sur la conduite et la difficulté, musique, mini-championnat.
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
@@ -20,13 +22,16 @@ Mettre cette section à jour à chaque étape terminée.
 - `race.js` : une course (karts, attaques, monstres sur la piste, caisses, tours, classement, pilotage automatique dans `pilot`). Réglages des attaques : objet `T` ; pilotes : `RACERS`.
 - `karts.js` : carrosseries (`buildKart` : banane pour Pom, rondin pour Riri, wagonnet pour les monstres) et conduite (`drive`, réglages dans `D`).
 - `track.js` : la piste. Un point se repère par `s` (mètres depuis l'arrivée) et `lat` (mètres à droite du milieu) ; `project`, `point`, `ground`. Le terrain rejoint la route tout seul.
-- `traces.js` : tracés, relief, ponts, tremplins, accélérateurs et caisses de chaque circuit (positions de 0 à 1). Deux tronçons doivent rester à plus de 30 m l'un de l'autre.
+- `traces.js` : tracés, relief, ponts, tremplins, accélérateurs et caisses de chaque circuit (positions de 0 à 1). Deux tronçons doivent rester à plus de 30 m l'un de l'autre. `tunnels` : parties couvertes ; la route y passe sous -0,8 m, en tranchée (`cutAt`), et la caméra reste sous le plafond (`tunnelAt`). `river` : l'eau suit cette ligne au lieu de couvrir toute la carte. `record` : clé des records, à changer si le tracé change.
 - `monde.js` : ciel, lumière, route et décor de chaque circuit (`DECOR`). `nature.js` : plantes et rochers. `ville.js` : bâtiments de Charleroi. `textures.js` : toutes les textures, peintes par le code au chargement (aucun fichier image) ; `LOW` allège tout sur téléphone.
+- Charleroi : tracé et position des lieux d'après OpenStreetMap (mention obligatoire, affichée au menu par `credit`). **Ni Spirou ni Marsupilami** (personnages protégés, jeu public) : fresques de Pom et Riri et banane dorée à la place.
+- Replay : la course est refaite avec la même graine (`hasard.js`) et les commandes enregistrées à chaque pas (`tape` dans `main.js`). **Dans `race.js` et `monsters.js`, tout hasard qui change la course passe par `hasard()`, jamais `Math.random`** (réservé aux effets visuels), et rien n'y dépend de l'heure ni de l'image affichée. `replay.js` : caméras. Contrôle : `outils/essai_replay.js`, `ecart` doit valoir -1.
 - `monkey.js` : `createHero(id)` charge `pom.glb` ou `riri.glb` et choisit l'animation ; le lancer est additif.
 - `monsters.js` : `TYPES` rond, sauteur, épineux (piquants sortis 2 s, rentrés 2 s ; `m.spiky`), limace (`harmless`, sur la piste seulement avec Riri). Ils traversent la piste ; ils servent aussi de pilotes adverses.
 - `input.js` : clavier, souris et tactile (accélération automatique au doigt). `manette.js` : manette (Xbox, PlayStation, Switch ; `input.poll` à chaque image, `input.onPad` pour les menus). Le dernier appareil utilisé prend la main. `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
 - `polices.js` : Darumadrop One pour le titre, Crimson Text pour tout le reste, textures comprises (choix de l'utilisateur) ; paquets `@fontsource`, aucun appel à Google.
 - Style voulu par l'utilisateur : décor peu géométrique et texturé. Pas de cônes ni de boules nues.
+- `outils/planche.js` : planche d'images d'un circuit (caméra de course ou libre), pour vérifier le décor.
 - Tests : en développement, `window.__pom` expose `go()`, `step(1/60)`, `render(1/60)` et `race` ; `race.player.auto = true` fait conduire le joueur par l'ordinateur, une course complète se simule en moins d'une seconde. Le panneau de prévisualisation plafonne vers 32 images/s : ne pas y mesurer les performances.
 
 ## Publication

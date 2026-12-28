@@ -25,6 +25,9 @@ export function createTrack(def) {
   const inside = (s, [a, b], pad = 0) => s > a * length + pad && s < b * length - pad;
   const bridges = def.bridges ?? [];
   const bridgeAt = (s) => bridges.some((b) => inside(s, b));
+  // Tunnels : [début, fin] de la partie couverte ; en tranchée, la route est sous la ville, entre deux murs
+  const tunnels = def.tunnels ?? [], cut = Uint8Array.from(Y, (y, i) => tunnels.length && y < -0.8 && !bridgeAt(i * step) ? 1 : 0);
+  const cutAt = (s) => cut[mod(Math.round(s / step))] === 1, tunnelAt = (s) => tunnels.some((t) => inside(s, t));
   const ramps = (def.ramps ?? []).map((r) => ({ len: 10, h: 1.8, lat: 0, w: half * 1.1, ...r, s: r.at * length }));
 
   // Projette un point sur la piste. hint : dernier indice connu, pour chercher seulement à côté
@@ -52,19 +55,19 @@ export function createTrack(def) {
   const nx = Math.ceil((box.x1 - box.x0) / CELL), nz = Math.ceil((box.z1 - box.z0) / CELL);
   const H = new Float32Array((nx + 1) * (nz + 1)), D = new Float32Array(H.length);
   const near = [], fall = def.fall ?? 18;
-  for (let i = 0; i < n; i += 2) near.push([X[i], Y[i], Z[i], bridges.some((b) => inside(i * step, b)), bridges.some((b) => inside(i * step, b, 5))]);
+  for (let i = 0; i < n; i += 2) near.push([X[i], Y[i], Z[i], bridges.some((b) => inside(i * step, b)), bridges.some((b) => inside(i * step, b, 5)), cut[i]]);
   for (let j = 0, k = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, k++) {
     const x = box.x0 + i * CELL, z = box.z0 + j * CELL;
-    let sum = 0, weight = 0, d2 = Infinity, all = Infinity, under = Infinity;
-    for (const [px, py, pz, bridge, deep] of near) {
+    let sum = 0, weight = 0, d2 = Infinity, all = Infinity, under = Infinity, wall = 0;
+    for (const [px, py, pz, bridge, deep, trench] of near) {
       const q = (x - px) ** 2 + (z - pz) ** 2;
       if (q < all) all = q;
       if (bridge) { if (deep && q < (half + 3) ** 2) under = Math.min(under, py - 1.4); continue; }
       const w = 1 / (q + 1) ** 2;
       sum += w * py; weight += w;
-      if (q < d2) d2 = q;
+      if (q < d2) { d2 = q; wall = trench; }
     }
-    const d = Math.sqrt(d2), t = smooth(half + 2, half + 2 + fall, d), dip = 0.35 * (1 - smooth(half - 0.5, half + 3, d));
+    const d = Math.sqrt(d2), t = wall ? smooth(half + 4, half + 6.2, d) : smooth(half + 2, half + 2 + fall, d), dip = 0.35 * (1 - smooth(half - 0.5, half + 3, d));
     H[k] = Math.min(under, (sum / weight - dip) * (1 - t) + def.natural(x, z) * t);
     D[k] = Math.sqrt(all);
   }
@@ -89,15 +92,15 @@ export function createTrack(def) {
   // Sol sous un objet dont la base est à la hauteur y
   function ground(p, x, z, y = Infinity) {
     const a = Math.abs(p.lat);
-    if (a <= half + 0.8 || bridgeAt(p.s)) { const r = rampAt(p.s, p.lat); return y > p.y + r - 1 ? p.y + r : p.y; }
+    if (a <= half + 0.8 || bridgeAt(p.s) || cutAt(p.s)) { const r = rampAt(p.s, p.lat); return y > p.y + r - 1 ? p.y + r : p.y; }
     const t = smooth(half + 0.8, half + 2.2, a);
     return p.y * (1 - t) + terrain(x, z) * t;
   }
   const groundAt = (x, z, y) => ground(project(x, z), x, z, y);
   // Jusqu'où l'on peut s'écarter du milieu
-  const limit = (s) => (bridgeAt(s) ? half - 1.1 : half + def.margin);
+  const limit = (s) => (bridgeAt(s) ? half - 1.1 : cutAt(s) ? half : half + def.margin);
 
-  return { def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt };
+  return { def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt, tunnels, cutAt, tunnelAt };
 }
 
 // --- Maillages

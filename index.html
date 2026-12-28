@@ -39,7 +39,7 @@
   #toast { position: absolute; top: 16%; width: 100%; text-align: center; font-size: clamp(20px, 3.4vw, 32px); opacity: 0; }
   /* Commandes tactiles */
   #touch { position: fixed; inset: 0; display: none; touch-action: none; }
-  body:not(.course) :is(#banner, #toast) { visibility: hidden; }
+  body:not(.course, .replay) #banner, body:not(.course) #toast { visibility: hidden; }
   .touch.course #touch { display: block; }
   #stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; background: #ffffff40; border: 3px solid #ffffff99; box-sizing: border-box; pointer-events: none; }
   #stick i { position: absolute; inset: 25px; border-radius: 50%; background: #ffffffd9; }
@@ -57,6 +57,14 @@
   .touch #map { width: 104px; height: 104px; top: 8px; right: 10px; }
   .touch #place { font-size: 48px; top: 112px; right: 24px; left: auto; bottom: auto; }
   .touch #toast { top: 20%; }
+  /* Replay */
+  #replay { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(760px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: #2b1a0ebf; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #replay input { flex: 1 0 100%; margin: 0; height: 24px; accent-color: #ffe14d; cursor: pointer; }
+  #replay button { font-size: 17px; padding: 8px 14px; background: #3b2413d9; color: #fff; }
+  #replay #rplay { background: #ffe14d; color: #3b2413; min-width: 92px; }
+  .replay :is(#items, #hearts) { display: none; }
+  body.replay:not(.touch) #place { bottom: auto; top: 84px; font-size: 64px; }
+  @media (max-width: 480px) { #replay button { font-size: 15px; padding: 8px 10px; } }
   /* Menus */
   #menu { position: fixed; inset: 0; overflow: auto; display: grid; place-items: center; background: linear-gradient(#2b1a0e59, #2b1a0ecc); }
   #menu.over, #menu.pause { background: #2b1a0e8c; }
@@ -66,13 +74,15 @@
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #astuce { font-size: 17px; margin: 16px 0 0; }
+  #credit { font-size: 13px; margin: 6px 0 0; opacity: .75; }
+  #credit:empty { display: none; }
   .manette #astuce { display: none; }
   .manette #menu button.cible { outline: 4px solid #fff; outline-offset: 3px; }
   button:disabled { opacity: .6; cursor: wait; }
   .choix button { font-size: 20px; padding: 8px 20px; background: #3b2413d9; color: #fff; border: 3px solid #ffffff66; }
   .choix button[aria-pressed=true] { border-color: #ffe14d; color: #ffe14d; }
   #circuits canvas { width: 120px; height: 96px; margin: 0 auto 4px; }
-  #quit, #again { background: #3b2413d9; color: #fff; margin: 4px 0 0 8px; }
+  #quit, #again, #review { background: #3b2413d9; color: #fff; margin: 4px 0 0 8px; }
   #result { font-size: 22px; margin: 0 0 16px; }
   #result:empty { display: none; }
   #board { list-style: none; counter-reset: rang; margin: 0 auto 20px; padding: 0; width: min(420px, 86vw); font-size: 20px; }
@@ -84,8 +94,8 @@
   dl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; justify-content: center; font-size: 17px; margin: 0 0 18px; }
   dt { text-align: right; font-weight: 700; color: #ffe14d; }
   dd { margin: 0; text-align: left; }
-  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again { font-size: 20px; padding: 10px 20px; } }
-  @media (max-height: 520px) { h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
+  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again, #review { font-size: 20px; padding: 10px 20px; } }
+  @media (max-height: 520px) { h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again, #review { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
 </style>
 </head>
 <body>
@@ -99,6 +109,10 @@
   <button class="pad" data-action="pound"><b class="pour-pom">🦶</b><b class="pour-riri">💤</b><span class="pour-pom">Pieds</span><span class="pour-riri">Posto</span></button>
   <button class="pad" data-action="throw" aria-label="Lancer une banane"><b class="pour-pom">🍌</b><b class="pour-riri">😋</b></button>
   <button id="pause" aria-label="Pause">❚❚</button>
+</div>
+<div id="replay" role="group" aria-label="Replay" hidden>
+  <input id="rseek" type="range" min="1" value="1" aria-label="Moment de la course">
+  <button id="rplay">Pause</button><button id="rspeed"></button><button id="rview"></button><button id="rkart"></button><button id="rclose">Fermer</button>
 </div>
 <div id="menu"><div>
   <h1 id="title">Super Pom Kart</h1>
@@ -143,8 +157,9 @@
     <dt class="pour-riri">Posto</dt><dd class="pour-riri">invincible, 3 fois par tour</dd>
   </dl>
   </div>
-  <button id="play" disabled>Chargement…</button><button id="again" hidden>Recommencer</button><button id="quit" hidden>Menu</button>
+  <button id="play" disabled>Chargement…</button><button id="again" hidden>Recommencer</button><button id="review" hidden>Revoir la course</button><button id="quit" hidden>Menu</button>
   <p id="astuce">🎮 Tu peux aussi jouer à la manette : branche-la et appuie sur un bouton.</p>
+  <p id="credit"></p>
 </div></div>
 <script type="module" src="/src/main.js"></script>
 </body>

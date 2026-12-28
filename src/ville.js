@@ -155,3 +155,80 @@ export function chipStand() {
     awning: awning.build(), fries: merge(fries),
   };
 }
+
+// --- Lieux de Charleroi vus du ring, évoqués à grands traits. Façade vers +Z.
+// Église Saint-Christophe : façade baroque et grande coupole
+export function church() {
+  const stone = [block(17, 12, 24, 0, 6, -4, { tile: 6, r: 0.3 }), block(19, 0.9, 4, 0, 12.2, 7, { tile: 6, r: 0.2 }), block(9, 7, 2.6, 0, 15.8, 7.4, { tile: 6, r: 0.4 }), block(10, 0.7, 3.2, 0, 19.4, 7.4, { tile: 6, r: 0.2 })], dark = [];
+  for (const x of [-8, -4.6, 4.6, 8]) stone.push(lathe([[0.75, 0], [0.75, 0.5], [0.55, 0.8], [0.5, 10.6], [0.8, 11.4]], 14).translate(x, 0, 8.6));
+  dark.push(block(3, 5.6, 0.4, 0, 2.8, 8.05, { r: 0.2 }), block(2.6, 3.4, 0.4, 0, 15.6, 8.7, { r: 0.4 }));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) dark.push(block(0.3, 5, 2, s * 8.45, 6.4, -13 + i * 5.2, { r: 0.1 }));
+  stone.push(lathe([[8.6, 11], [8.6, 17], [9.2, 17.4], [9.2, 18]], 28).translate(0, 0, -5));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; dark.push(block(1.5, 3.6, 0.4, 0, 14.6, 8.6, { r: 0.2 }).rotateY(a).translate(0, 0, -5)); }
+  const copper = [lathe([[9.1, 18], [8.9, 20], [8, 22.8], [6.2, 25.4], [3.8, 27.2], [1.7, 28], [1.7, 30.4], [2, 30.6], [1.5, 32], [0.3, 33], [0.12, 36], [0, 36]], 32).translate(0, 0, -5)];
+  return { stone: merge(stone), dark: merge(dark), copper: merge(copper) };
+}
+// Palais des Beaux-Arts : grand bloc de pierre claire et hautes colonnes carrées
+export function artsPalace() {
+  const stone = [block(34, 14, 22, 0, 7, -4, { tile: 6, r: 0.25 }), block(18, 20, 16, 0, 10, -8, { tile: 6, r: 0.25 }), block(36, 1.3, 5, 0, 13.6, 8.4, { tile: 6, r: 0.2 }), block(38, 1, 7, 0, 0.5, 9, { tile: 6, r: 0.2 })], dark = [];
+  for (let i = 0; i < 9; i++) { stone.push(block(1.1, 12.4, 1.1, -16 + i * 4, 6.9, 10, { tile: 6, r: 0.12 })); if (i < 8) dark.push(block(2.4, 9.6, 0.3, -14 + i * 4, 6.2, 7.05, { r: 0.1 })); }
+  return { stone: merge(stone), dark: merge(dark) };
+}
+// BPS22 : halle de verre et de fer entre deux ailes de brique
+export function bps22() {
+  const brick = [block(9, 11, 20, -13.5, 5.5, 0, { r: 0.1 }), block(9, 11, 20, 13.5, 5.5, 0, { r: 0.1 })], glass = [], iron = [];
+  const arch = new THREE.CylinderGeometry(9.2, 9.2, 20, 28, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.72, 1).translate(0, 8, 0);
+  glass.push(arch, block(18, 8, 19.6, 0, 4, 0, { r: 0 }));
+  for (let i = 0; i <= 6; i++) iron.push(pipe(Array.from({ length: 13 }, (_, k) => [Math.cos(k * Math.PI / 12) * 9.3, 8 + Math.sin(k * Math.PI / 12) * 6.7, -10 + i * 3.35]), 0.2, 6));
+  for (let i = -4; i <= 4; i++) iron.push(pipe([[i * 2, 0, 10.05], [i * 2, 8 + 6.6 * Math.sqrt(Math.max(0, 1 - (i * 2 / 9.3) ** 2)), 10.05]], 0.13, 6));
+  iron.push(block(18.6, 0.4, 0.4, 0, 4, 10.1), block(18.6, 0.5, 0.5, 0, 8, 10.1));
+  for (const x of [-13.5, 13.5]) for (const y of [3, 7.6]) for (const d of [-2.6, 0, 2.6]) glass.push(block(1.7, 2.8, 0.2, x + d, y, 10.05, { r: 0 }));
+  return { brick: merge(brick), glass: merge(glass), iron: merge(iron) };
+}
+// Tour Bleue : tour de police elliptique qui s'affine et s'évase vers le sommet
+export function blueTower() {
+  const H = 50, profile = [];
+  for (let i = 0; i <= 18; i++) { const t = i / 18; profile.push([6.6 - 4.6 * t + 2.3 * t * t, H * t]); }
+  const body = lathe([...profile, [0, H]], 40), uv = body.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 13);
+  return { body: body.scale(1.25, 1, 0.9), base: merge([block(26, 6.5, 13, 5, 3.25, 0, { r: 0.2 })]), mast: pipe([[0, H, 0], [0, H + 9, 0]], 0.16, 6) };
+}
+// Stade : quatre tribunes couvertes et leurs pylônes
+export function stadium() {
+  const seats = [], roof = [], mast = [], lights = [];
+  for (const [w, d, turn, h] of [[44, 19, 0, 13], [44, 19, Math.PI, 11], [30, 27, Math.PI / 2, 15], [30, 27, -Math.PI / 2, 11]]) {
+    const len = 11, tilt = Math.atan2(h - 2, len);
+    seats.push(block(w, 0.7, Math.hypot(len, h - 2), 0, h / 2 + 0.6, d + len / 2, { rx: -tilt, tile: 7, r: 0 }).rotateY(turn));
+    roof.push(block(w, h + 3, 0.6, 0, (h + 3) / 2, d + len + 0.4, { r: 0 }).rotateY(turn), block(w + 1.5, 0.5, len + 1, 0, h + 4, d + len / 2 + 0.8, { rx: 0.09, r: 0.1 }).rotateY(turn));
+    for (let i = -2; i <= 2; i++) mast.push(pipe([[i * w * 0.23, 0, d + len + 1], [i * w * 0.23, h + 6.5, d + len + 1], [i * w * 0.23, h + 4.4, d + 1]], 0.22, 6).rotateY(turn));
+  }
+  for (const x of [-30, 30]) for (const z of [-29, 29]) { mast.push(pipe([[x, 0, z], [x, 30, z]], 0.42, 8)); lights.push(block(5.4, 3.2, 0.5, 0, 0, 0, { r: 0.1 }).rotateY(Math.atan2(-x, -z)).translate(x, 31, z)); }
+  return { seats: merge(seats), roof: merge(roof), mast: merge(mast), lights: merge(lights), field: new THREE.PlaneGeometry(38, 30).rotateX(-Math.PI / 2).translate(0, 0.9, 0) };
+}
+// Gare de Charleroi-Central : pavillon à horloge et longues ailes, mêmes façades devant et derrière
+export function station() {
+  const stone = [block(16, 13, 13, 0, 6.5, 0, { tile: 6, r: 0.25 }), block(17.4, 1, 14.4, 0, 13, 0, { tile: 6, r: 0.2 }), block(54, 7.6, 10, 0, 3.8, 0, { tile: 6, r: 0.2 }), block(55, 0.6, 11, 0, 7.8, 0, { tile: 6, r: 0.15 })], glass = [], roof = [];
+  for (const s of [-1, 1]) {
+    stone.push(block(6.4, 4.4, 0.8, 0, 15.4, s * 6.2, { tile: 6, r: 0.3 }));
+    for (const x of [-4.8, 0, 4.8]) glass.push(block(3, 8.4, 0.3, x, 5.4, s * 6.5, { r: 0.12 }), new THREE.CylinderGeometry(1.5, 1.5, 0.3, 18).rotateX(Math.PI / 2).translate(x, 9.6, s * 6.5));
+    for (const side of [-1, 1]) for (let i = 0; i < 5; i++) glass.push(block(2, 4.6, 0.3, side * (10.6 + i * 3.7), 3.4, s * 5.02, { r: 0.1 }));
+    roof.push(block(38, 0.3, 4.4, 0, 4.6, s * 9.2, { r: 0.1 }));
+  }
+  for (const side of [-1, 1]) for (const s of [-1, 1]) roof.push(block(19, 0.25, 6, side * 17.6, 9.4, s * 2.7, { rx: s * 0.52, tile: 4 }));
+  roof.push(new THREE.CylinderGeometry(3.4, 8.6, 5, 4, 1).rotateY(Math.PI / 4).scale(1.32, 1, 1.08).translate(0, 16, 0));
+  return { stone: merge(stone), glass: merge(glass), roof: merge(roof) };
+}
+// Immeuble de la ville basse, à agrandir en hauteur ; et la voiture d'un train
+export const tower = () => ({ body: block(13, 14, 11, 0, 7, 0, { tile: 6.5, r: 0 }), top: merge([block(13.5, 0.7, 11.5, 0, 14.2, 0), block(4, 2, 3.4, 2, 15.3, -1), block(1.2, 1.4, 1.2, -4, 15.2, 2)]) });
+export function wagon() {
+  const dark = [block(15.4, 0.8, 2.3, 0, 0.75, 0)];
+  for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) dark.push(block(1.6, 1.1, 0.08, i * 2.15, 2.75, s * 1.46));
+  return { body: block(16.4, 3.1, 2.9, 0, 2.5, 0, { r: 0.35 }), dark: merge(dark), band: block(16, 0.5, 2.96, 0, 1.6, 0, { r: 0.08 }) };
+}
+// La grande banane dorée
+export function goldenBanana() {
+  const s = new Shape(), pts = [], radii = [];
+  for (let i = 0; i <= 18; i++) { const t = (i / 18) * 2 - 1; pts.push(V(t * 3.1, 2.9 + 1.9 * t * t, 0)); radii.push(0.16 + 0.85 * (1 - Math.abs(t) ** 2.4)); }
+  s.tube(pts, radii, 20, { caps: true, swell: (k, a) => 1 + 0.06 * Math.cos(a * 5) });
+  return { gold: s.build(), base: merge([block(4.6, 1.2, 3, 0, 0.6, 0, { r: 0.2 }), block(2.6, 1.3, 1.8, 0, 1.6, 0, { r: 0.2 })]) };
+}

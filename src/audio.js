@@ -64,6 +64,11 @@ export const sounds = {
   hurt: () => tone('sawtooth', 420, 130, 0.25, 0.09),
 };
 
+// Muet pendant l'avance et le retour rapides du replay
+let muted = false;
+export const mute = (on) => { muted = on; };
+for (const [name, play] of Object.entries(sounds)) sounds[name] = (...a) => { if (!muted) play(...a); };
+
 // Moteur : un ronflement qui monte avec la vitesse. on = faux le coupe.
 let motor;
 export function engine(on, speed = 0, boost = false, drift = false) {

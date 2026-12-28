@@ -6,6 +6,7 @@ import { createBananas } from './bananas.js';
 import { D, buildKart, drive, pose } from './karts.js';
 import { buildMesh, createMonsters, updateSpikes } from './monsters.js';
 import { sounds } from './audio.js';
+import { hasard } from './hasard.js';
 import { panel } from './textures.js';
 
 // Réglages des attaques et des règles
@@ -70,7 +71,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       hearts: id === heroId ? 1 : 0, bananas: id === 'pom' ? T.bananas : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
       stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: id === 'riri' ? T.postos : 0,
       dist: s, lap: 1, place: i + 1, finished: 0, auto: id !== heroId,
-      ai: { lane: (Math.random() - 0.5) * 6, timer: 1 + Math.random() * 2, fire: 6 + Math.random() * 6, stuck: 0 },
+      ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, stuck: 0 },
       spikes: id === 'epineux' ? { spikeTime: 1, spikeOut: 1, age: 0, object: rider } : null,
     };
     if (id === 'riri') {
@@ -91,9 +92,9 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
   const populate = () => {
     const n = 14;
     for (let i = 0; i < n; i++) {
-      let s = 80 + (i + Math.random() * 0.5) / n * (L - 110);
+      let s = 80 + (i + hasard() * 0.5) / n * (L - 110);
       while (!clear(s) && s < L - 25) s += 4;
-      if (clear(s)) monsters.spawn(s, (Math.random() - 0.5) * track.half, cast[i % cast.length]);
+      if (clear(s)) monsters.spawn(s, (hasard() - 0.5) * track.half, cast[i % cast.length]);
     }
     if (heroId === 'riri') for (const f of [0.17, 0.47, 0.86]) monsters.spawn(f * L, 0, 'limace');
   };
@@ -111,7 +112,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     boxes.push({ m, y: m.position.y, s: f * L, lat, off: 0 });
   }
   function openBox(k) {
-    const r = Math.random(), late = k.place > 3 ? 0.15 : 0;
+    const r = hasard(), late = k.place > 3 ? 0.15 : 0;
     const gift = r < 0.4 + late ? 'turbo' : r < 0.62 + late * 0.5 ? 'coeur' : 'special';
     if (gift === 'coeur' && k.hearts < T.heartsMax) {
       k.hearts++;
@@ -365,7 +366,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
   // --- Pilotage automatique
   function pilot(k, dt) {
     const { ai } = k, s = k.proj.s, half = track.half;
-    if ((ai.timer -= dt) <= 0) { ai.timer = 1.4 + Math.random() * 2.6; ai.lane = (Math.random() - 0.5) * half * 1.3; }
+    if ((ai.timer -= dt) <= 0) { ai.timer = 1.4 + hasard() * 2.6; ai.lane = (hasard() - 0.5) * half * 1.3; }
     const look = 8 + Math.max(0, k.speed) * 0.5, bend = track.curvature(s + look * 1.2);
     let lat = ai.lane * 0.65 + clamp(bend * 80, -1, 1) * half * 0.5;
     for (const p of track.def.pads) { const d = ahead(s, p.at * L); if (d > 4 && d < 38 && k.skill > 0.95) lat = p.lat; }
@@ -388,13 +389,13 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (k.finished) return c;
     ai.fire -= dt;
     if (k.id === 'pom') {
-      if (ai.fire <= 0 && k.bananas > 0) { const m = aim(k); if (m?.kart) { c.fire = true; ai.fire = 6 + Math.random() * 7; } }
+      if (ai.fire <= 0 && k.bananas > 0) { const m = aim(k); if (m?.kart) { c.fire = true; ai.fire = 6 + hasard() * 7; } }
       const near = front(k, T.stompReach);
-      if (k.stompRest < -2 && [...monsters.list.filter((m) => monsters.isAlive(m) && !m.spiky), ...karts.filter((o) => o !== k && !o.safe && !spiky(o))].some((m) => m.pos.distanceTo(near) < 2)) c.power = Math.random() < 0.05;
+      if (k.stompRest < -2 && [...monsters.list.filter((m) => monsters.isAlive(m) && !m.spiky), ...karts.filter((o) => o !== k && !o.safe && !spiky(o))].some((m) => m.pos.distanceTo(near) < 2)) c.power = hasard() < 0.05;
     } else if (k.id === 'riri') {
       c.fire = k.eatRest < -0.8 && monsters.list.some((m) => monsters.isAlive(m) && !m.spiky && m.pos.distanceTo(front(k, 3)) < 2.6);
-      if (ai.fire <= 0 && karts.some((o) => o !== k && o.pos.distanceTo(k.pos) < 5)) { c.power = true; ai.fire = 12 + Math.random() * 10; }
-    } else if (k.id === 'sauteur' && ai.fire <= 0) { c.jump = true; ai.fire = 2 + Math.random() * 3; }
+      if (ai.fire <= 0 && karts.some((o) => o !== k && o.pos.distanceTo(k.pos) < 5)) { c.power = true; ai.fire = 12 + hasard() * 10; }
+    } else if (k.id === 'sauteur' && ai.fire <= 0) { c.jump = true; ai.fire = 2 + hasard() * 3; }
     return c;
   }
 
@@ -460,7 +461,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       b.m.rotation.set(0.25 * Math.sin(clock * 1.3 + b.s), clock * 1.4 + b.lat, 0);
       b.m.position.y = b.y + 0.12 * Math.sin(clock * 2.4 + b.lat);
     }
-    for (let i = waiting.length - 1; i >= 0; i--) if ((waiting[i].t -= dt) <= 0 && !karts.some((k) => Math.abs(ahead(k.proj.s, waiting[i].s)) < 30)) { monsters.spawn(waiting[i].s, (Math.random() - 0.5) * track.half, waiting[i].type); waiting.splice(i, 1); }
+    for (let i = waiting.length - 1; i >= 0; i--) if ((waiting[i].t -= dt) <= 0 && !karts.some((k) => Math.abs(ahead(k.proj.s, waiting[i].s)) < 30)) { monsters.spawn(waiting[i].s, (hasard() - 0.5) * track.half, waiting[i].type); waiting.splice(i, 1); }
     monsters.update(dt, (m) => effects.burst(lift(m.pos, 0.4), [m.color, 0xffffff], 22, 8, 0.18));
     bananas.update(dt, [...monsters.list.filter(monsters.isAlive), ...karts.filter((k) => k.posto <= 0)], explode);
 

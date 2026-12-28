@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { engine, initAudio, sounds } from './audio.js';
+import { engine, initAudio, mute, sounds } from './audio.js';
 import { createEffects } from './effects.js';
+import { semer } from './hasard.js';
 import { createInput } from './input.js';
 import { D } from './karts.js';
 import { createWorld } from './monde.js';
 import { createHero } from './monkey.js';
 import { policesPretes } from './polices.js';
 import { T, createRace } from './race.js';
+import { VUES, createDirector } from './replay.js';
 import { LOW } from './textures.js';
 import { TRACES } from './traces.js';
 
@@ -21,18 +23,22 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput(renderer.domElement);
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'play', 'again', 'quit', 'pause', 'hud'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0 };
 let world = null, race = null, heroes = {}, busy = true;
+let tape = null; // la dernière course : { seed, inputs }, une commande par pas de temps
+let replay = null; // replay en cours : { i, goal, paused, speed, view, kart, director }
+const viewed = () => (replay ? race.karts[replay.kart] : race.player);
 
 // --- Messages
 function say(text) {
   const big = /^(\d|Partez|Tour|Dernier)/.test(text), el = big ? ui.banner : ui.toast;
+  if (replay && (!big || replay.goal)) return;
   el.textContent = text;
   if (big) game.bannerTimer = 1.1; else game.toastTimer = 1.6;
 }
-const shake = (v) => { game.shake = Math.max(game.shake, v); };
+const shake = (v) => { if (replay && (replay.goal || viewed() !== race.player)) return; game.shake = Math.max(game.shake, v); };
 const clockText = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 
 // --- Plan du circuit, au menu et pendant la course
@@ -57,19 +63,22 @@ const DOT = { pom: '#ffd426', riri: '#c79a6b', rond: '#e5567a', sauteur: '#2fb7a
 const shown = {};
 function put(key, el, text) { if (shown[key] !== text) { shown[key] = text; el.textContent = text; } }
 function showHud() {
-  const k = race.player;
+  const k = viewed();
   put('place', ui.place, `${k.place}${k.place === 1 ? 'er' : 'e'}`);
   put('lap', ui.lap, `Tour ${Math.min(T.laps, Math.max(1, k.lap))}/${T.laps}`);
   put('time', ui.time, clockText(k.finished || race.time));
   put('hearts', ui.hearts, '♥'.repeat(k.hearts));
+  if (!replay) showItems(k);
+  drawTrack(ui.map, outlines[game.circuit], { dots: [...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: DOT[o.id], r: o === k ? 8 : 5 })) });
+}
+function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
   const items = k.id === 'pom' ? row('🍌', k.bananas, T.bananas) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('💤', k.postos, T.postos);
   if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', k.id === 'pom' && k.charge >= T.superHits); }
-  drawTrack(ui.map, outlines[game.circuit], { dots: [...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: DOT[o.id], r: o === k ? 8 : 5 })) });
 }
 
 // --- Records : meilleur temps par circuit et par personnage
-const recordKey = () => `super-pom-course-${game.circuit}-${game.hero}`;
+const recordKey = () => `super-pom-course-${TRACES[game.circuit].record ?? game.circuit}-${game.hero}`;
 function readBest() { try { return Number(localStorage.getItem(recordKey())) || 0; } catch { return 0; } }
 
 // --- Mondes et courses
@@ -85,8 +94,9 @@ async function loadWorld(id) {
   camera.far = world.far;
   game.circuit = id;
 }
-function startRace() {
+function startRace(seed) {
   race?.dispose();
+  semer(seed);
   for (const h of Object.values(heroes)) h.reset();
   race = createRace({ scene, world, heroes, heroId: game.hero, effects, say, shake });
   Object.assign(game, { shake: 0, endTimer: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
@@ -96,7 +106,7 @@ function startRace() {
 // --- Caméra
 const focus = new THREE.Vector3(), want = new THREE.Vector3();
 function chase(dt) {
-  const k = race.player, c = CAMERA[k.id], portrait = camera.aspect < 0.8;
+  const k = viewed(), c = CAMERA[k.id] ?? CAMERA.pom, portrait = camera.aspect < 0.8;
   if (k.finished) game.yaw += dt * 0.5; // tourne autour du vainqueur
   else {
     const goal = k.spin > 0 ? game.yaw : k.heading, diff = Math.atan2(Math.sin(goal - game.yaw), Math.cos(goal - game.yaw));
@@ -107,6 +117,11 @@ function chase(dt) {
   const back = c.back * (portrait ? 1.15 : 1) + (k.boost > 0 ? 0.6 : 0), dx = Math.sin(game.yaw), dz = Math.cos(game.yaw);
   want.set(focus.x - dx * back, focus.y + c.up, focus.z - dz * back);
   want.y = Math.max(want.y, world.track.groundAt(want.x, want.z) + 1.2);
+  { // Entre les murs d'une tranchée ou d'un tunnel, la caméra reste au-dessus de la route
+    const { track } = world, p = track.project(want.x, want.z), max = track.half - 0.4;
+    if (track.cutAt(p.s) && Math.abs(p.lat) > max) { const y = want.y; track.point(p.s, Math.sign(p.lat) * max, want).setY(y); }
+    if (track.tunnelAt(p.s)) want.y = Math.min(want.y, p.y + 6.3);
+  }
   camera.position.copy(want);
   camera.lookAt(focus.x + dx * 5, focus.y + c.look, focus.z + dz * 5);
   const s = game.shake ** 2 * 0.7;
@@ -128,13 +143,16 @@ function flyover(dt) {
 }
 
 function step(dt) {
-  race.step(dt, input.control());
+  const control = replay ? tape.inputs[replay.i++] : input.control();
+  if (game.state === 'race') tape.inputs.push(control);
+  race.step(dt, control);
   effects.update(dt);
   game.shake = Math.max(0, game.shake - 1.8 * dt);
   const k = race.player, along = Math.cos(k.heading - world.track.heading(k.proj.s));
   game.wrong = race.started && !k.finished && along < -0.4 && k.speed > 3 ? game.wrong + dt : 0;
   if (game.wrong > 1) { ui.toast.textContent = 'Demi-tour !'; game.toastTimer = 0.3; }
-  if (k.finished && game.state === 'race' && (game.endTimer += dt) > 2.6) finish();
+  if (replay) { if (replay.i >= tape.inputs.length) closeReplay(); }
+  else if (k.finished && game.state === 'race' && (game.endTimer += dt) > 2.6) finish();
 }
 
 // --- Menus
@@ -149,10 +167,11 @@ function showMenu(state) {
   document.body.classList.remove('course');
   const paused = state === 'pause', over = state === 'over';
   ui.menu.classList.toggle('over', over);
-  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = paused || over;
+  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over;
   ui.board.hidden = !over;
   ui.quit.hidden = state === 'menu';
   ui.again.hidden = state === 'menu';
+  ui.review.hidden = !over;
   ui.title.textContent = paused ? 'Pause' : over ? 'Arrivée !' : 'Super Pom Kart';
   if (!over) ui.result.textContent = '';
   ui.play.textContent = paused ? 'Reprendre' : over ? 'Circuit suivant' : 'Course !';
@@ -181,6 +200,7 @@ function mark() {
   for (const b of ui.heroes.children) b.setAttribute('aria-pressed', b.dataset.hero === game.hero);
   for (const b of ui.circuits.children) b.setAttribute('aria-pressed', b.dataset.circuit === game.circuit);
   document.body.classList.toggle('riri', game.hero === 'riri');
+  ui.credit.textContent = TRACES[game.circuit].credit ?? '';
   document.querySelector('.pad[data-action=throw]').setAttribute('aria-label', game.hero === 'riri' ? 'Manger' : 'Lancer une banane');
 }
 function chooseHero(id) { game.hero = id; mark(); }
@@ -188,7 +208,8 @@ const chooseCircuit = (id) => run(async () => { await loadWorld(id); mark(); });
 function go() {
   const sound = initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
-  startRace();
+  tape = { seed: Math.floor(Math.random() * 2 ** 32), inputs: [] };
+  startRace(tape.seed);
   resume();
   if (!sound) { ui.toast.textContent = 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
 }
@@ -201,6 +222,93 @@ function resume() {
   game.state = 'race';
   acc = 0;
 }
+// --- Replay : on refait la course avec les mêmes commandes et la même graine
+const JUMP = 5 / STEP, SPEEDS = [1, 0.5, 0.25, 2];
+function openReplay() {
+  if (busy || !tape?.inputs.length) return;
+  initAudio();
+  Object.keys(shown).forEach((k) => delete shown[k]);
+  startRace(tape.seed);
+  replay = { i: 0, goal: 0, paused: false, speed: 1, view: 'tele', kart: race.karts.indexOf(race.player), director: createDirector(world.track, camera) };
+  game.state = 'replay';
+  opened = performance.now();
+  acc = 0;
+  ui.menu.hidden = true;
+  ui.hud.hidden = ui.replay.hidden = false;
+  ui.rseek.max = tape.inputs.length;
+  document.body.classList.add('replay');
+  showReplay();
+}
+function closeReplay() {
+  const ended = replay.i >= tape.inputs.length;
+  replay = null;
+  mute(false);
+  ui.replay.hidden = true;
+  document.body.classList.remove('replay');
+  if (!ended) { race.dispose(); race = null; } // quitté en route : le circuit défile derrière le classement
+  showMenu('over');
+}
+function showReplay() {
+  ui.rplay.textContent = replay.paused ? 'Lecture' : 'Pause';
+  ui.rspeed.textContent = `Vitesse ×${String(replay.speed).replace('.', ',')}`;
+  ui.rview.textContent = `Caméra : ${VUES[replay.view]}`;
+  ui.rkart.textContent = `Kart : ${viewed().name}`;
+}
+function recut() { // nouveau plan, sans glisser depuis l'ancien
+  const k = viewed();
+  replay.director.reset();
+  game.yaw = k.heading; game.fov = 62; game.shake = 0;
+  focus.copy(k.pos);
+}
+function seek(to) {
+  to = Math.max(1, Math.min(tape.inputs.length - 1, Math.round(to)));
+  if (to <= replay.i) { startRace(tape.seed); replay.i = 0; }
+  replay.goal = to;
+  engine(false);
+}
+const controls = {
+  rplay() { replay.paused = !replay.paused; },
+  rspeed() { replay.speed = SPEEDS[(SPEEDS.indexOf(replay.speed) + 1) % SPEEDS.length]; },
+  rview(by = 1) { const all = Object.keys(VUES); replay.view = all[(all.indexOf(replay.view) + by + all.length) % all.length]; recut(); },
+  rkart() { replay.kart = (replay.kart + 1) % race.karts.length; recut(); },
+  jump(by) { seek((replay.goal || replay.i) + by * JUMP); },
+  rclose: closeReplay,
+};
+function act(name, arg) { if (!replay) return; controls[name](arg); if (replay) showReplay(); }
+for (const id of ['rplay', 'rspeed', 'rview', 'rkart', 'rclose']) ui[id].addEventListener('click', (e) => { act(id); if (e.detail) ui[id].blur(); }); // après un clic, Espace reste la pause
+let dragging = false;
+ui.rseek.addEventListener('input', () => { dragging = true; });
+ui.rseek.addEventListener('change', () => { dragging = false; if (replay) seek(Number(ui.rseek.value)); });
+ui.review.addEventListener('click', openReplay);
+const REPLAY_KEYS = { Space: ['rplay'], ArrowLeft: ['jump', -1], ArrowRight: ['jump', 1], KeyC: ['rview'], KeyK: ['rkart'], KeyV: ['rspeed'], Escape: ['rclose'] };
+addEventListener('keydown', (e) => {
+  const todo = replay && !e.ctrlKey && !e.metaKey && !e.altKey && REPLAY_KEYS[e.code];
+  if (!todo || (e.code === 'Space' && e.target.tagName === 'BUTTON')) return;
+  e.preventDefault();
+  if (e.code === 'Escape') e.stopImmediatePropagation();
+  if (!e.repeat || todo[0] === 'jump') act(...todo);
+});
+// Un pas du replay ; faux tant qu'on rejoint l'instant demandé, sans rien dessiner
+function playReplay(dt) {
+  if (replay.goal) {
+    const until = performance.now() + 14;
+    mute(true);
+    while (replay.i < replay.goal && performance.now() < until) step(STEP);
+    if (replay.i < replay.goal) return false;
+    mute(false);
+    replay.goal = acc = 0;
+    recut();
+  } else if (!replay.paused) {
+    acc += dt * replay.speed;
+    while (replay && acc >= STEP) { step(STEP); acc -= STEP; }
+    if (!replay) return true;
+  }
+  const k = viewed();
+  engine(!replay.paused, k.speed, k.boost > 0, !!k.drift && k.grounded);
+  if (!dragging) ui.rseek.value = replay.i;
+  return true;
+}
+
 function pause() { if (game.state === 'race' && !race.player.finished) showMenu('pause'); }
 function toMenu() { race?.dispose(); race = null; showMenu('menu'); mark(); }
 
@@ -217,7 +325,7 @@ ui.again.addEventListener('click', () => { if (!busy) go(); });
 ui.quit.addEventListener('click', () => { if (!busy) toMenu(); });
 ui.pause.addEventListener('click', pause);
 addEventListener('blur', pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (replay && !replay.paused) act('rplay'); engine(false); } });
 addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (game.state === 'pause') resume(); else pause(); } });
 
 // --- Menus à la manette : on déplace le bouton visé
@@ -243,6 +351,7 @@ function moveAim(from, dir) {
 input.onPad = {
   menu(a) {
     if (performance.now() - opened < 700) return; // on appuyait peut-être encore pour la course
+    if (replay) return act(...{ ok: ['rplay'], back: ['rclose'], left: ['jump', -1], right: ['jump', 1], up: ['rview', 1], down: ['rview', -1] }[a]);
     const b = aimed();
     if (a === 'back') { if (game.state === 'pause') resume(); else if (game.state === 'over' && !busy) toMenu(); }
     else if (b && a === 'ok') b.click();
@@ -251,6 +360,7 @@ input.onPad = {
   start() {
     if (game.state === 'race') pause();
     else if (game.state === 'pause') resume();
+    else if (replay) act('rplay');
     else if (!busy && performance.now() - opened > 700) ui.play.click();
   },
   lost: pause,
@@ -268,7 +378,11 @@ resize();
 let last = performance.now(), acc = 0;
 function render(dt) {
   if (!world) return;
-  if (race) { chase(dt); showHud(); } else flyover(dt);
+  if (replay) dt = replay.paused ? 0 : dt * replay.speed;
+  if (race) {
+    if (replay && replay.view !== 'suivi') { game.fov = replay.director.update(dt, viewed(), replay.view); focus.copy(viewed().pos); } else chase(dt);
+    showHud();
+  } else flyover(dt);
   camera.fov = game.fov;
   camera.updateProjectionMatrix();
   game.bannerTimer -= dt; game.toastTimer -= dt;
@@ -282,7 +396,7 @@ renderer.setAnimationLoop((now) => {
   last = now;
   input.poll(now);
   if (input.pad && !ui.menu.hidden) { const b = aimed(); for (const o of ui.menu.querySelectorAll('button')) o.classList.toggle('cible', o === b); }
-  if (race && game.state !== 'pause') {
+  if (replay) { if (!playReplay(dt)) return; } else if (race && game.state !== 'pause') {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
     if (game.state === 'race') { const k = race.player; engine(true, k.speed, k.boost > 0, !!k.drift && k.grounded); }
@@ -303,4 +417,4 @@ ui.play.textContent = 'Course !';
 for (const b of document.querySelectorAll('#heroes button, #circuits button')) b.disabled = false;
 
 // Accès pour les tests en développement
-if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, chooseHero, chooseCircuit, get race() { return race; }, get world() { return world; } };
+if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get race() { return race; }, get world() { return world; } };

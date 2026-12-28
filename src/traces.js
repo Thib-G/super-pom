@@ -4,6 +4,16 @@ import { hills } from './textures.js';
 
 const bump = (x, z, cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) / r; return d < 1 ? h * (1 - d * d) ** 2 : 0; };
 
+// Distance d'un point à une ligne brisée
+export const toLine = (x, z, line) => {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], dx = line[i][0] - ax, dz = line[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return best;
+};
+
 export const TRACES = {
   jungle: {
     name: 'Jungle', half: 7.5, margin: 5, fall: 17, water: -3.2,
@@ -17,15 +27,19 @@ export const TRACES = {
     points: [[0, 110, 2], [-52, 112, 2], [-98, 96, 4], [-122, 56, 8], [-98, 18, 11], [-54, 14, 12], [-30, -16, 10], [-52, -52, 6], [-98, -62, 3], [-118, -98, 2], [-82, -126, 2], [-34, -116, 3], [4, -88, 6], [44, -72, 10], [86, -92, 13], [126, -72, 13], [130, -28, 9], [94, -4, 5], [48, 4, 3], [40, 40, 3], [78, 58, 3], [96, 92, 2.5], [58, 112, 2]],
     natural: (x, z) => 3 + 20 * (hills(x, z, 60, 11) - 0.45) + bump(x, z, -190, 0, 100, 34) + bump(x, z, 190, 60, 100, 28) + bump(x, z, 0, -200, 100, 30) - bump(x, z, 0, 60, 34, 12),
   },
+  // Le petit ring (R9), dans son vrai sens, réduit à 0,22 et aux virages accentués.
+  // Tracé et position des lieux : © contributeurs OpenStreetMap (licence ODbL).
   charleroi: {
-    name: 'Charleroi', half: 7.5, margin: 3, fall: 9, water: -2.6,
-    bridges: [[0.236, 0.282], [0.748, 0.8]], ramps: [{ at: 0.44, h: 2 }, { at: 0.68 }], pads: [{ at: 0.04, lat: 3 }, { at: 0.26, lat: 0 }, { at: 0.52, lat: -3 }, { at: 0.87, lat: 3 }], boxes: [0.09, 0.3, 0.485, 0.81],
-    points: [[0, 120, 0], [-56, 120, 0], [-104, 118, 0], [-128, 92, 0], [-124, 52, 0], [-92, 34, 0], [-50, 34, 1], [-26, 10, 2.5], [-30, -30, 2.5], [-62, -52, 1], [-104, -62, 1], [-126, -96, 3], [-96, -126, 6], [-48, -122, 8], [-6, -98, 6], [36, -90, 3], [72, -116, 1.5], [116, -112, 1], [132, -72, 0.5], [104, -40, 0.5], [60, -30, 1], [48, 6, 1], [82, 32, 0], [124, 48, 0], [128, 92, 0], [98, 118, 0], [50, 120, 0]],
-    // Terrils au nord-ouest et à l'est, la Sambre au milieu
+    name: 'Charleroi', record: 'charleroi-r9', credit: 'Tracé du ring : © contributeurs OpenStreetMap', half: 8.5, margin: 3, fall: 9, water: -2.6,
+    bridges: [[0.066, 0.624]], tunnels: [[0.677, 0.716], [0.862, 0.93]],
+    ramps: [{ at: 0.257, h: 1.8 }, { at: 0.446, h: 2 }, { at: 0.758, h: 1.8 }], pads: [{ at: 0.024, lat: 3 }, { at: 0.17, lat: -3 }, { at: 0.42, lat: 0 }, { at: 0.64, lat: 0 }, { at: 0.94, lat: -3 }], boxes: [0.045, 0.205, 0.395, 0.56, 0.795],
+    points: [[0, -184, 0], [-36, -187, 0], [-58, -169, 1.5], [-61, -142, 4], [-83, -116, 6.5], [-84, -83, 8], [-110, -58, 8.5], [-133, -32, 8], [-130, 2, 7], [-150, 34, 8], [-171, 66, 8.5], [-161, 100, 7], [-174, 132, 7], [-160, 164, 7.5], [-128, 176, 8], [-92, 178, 9], [-56, 190, 7.5], [-22, 180, 9], [12, 188, 7.5], [38, 168, 7.5], [52, 136, 7.5], [82, 122, 5], [94, 92, 1], [104, 66, -4.5], [124, 44, -8.5], [134, 16, -8.5], [155, -5, -5.5], [158, -34, 0], [173, -60, 0.5], [168, -88, 0], [174, -112, -2], [162, -133, -6], [134, -139, -8.5], [116, -160, -8.5], [92, -182, -8.5], [62, -190, -5], [32, -184, 0]],
+    river: [[-324, -1], [-272, 33], [-235, 66], [-199, 99], [-4, 145], [86, 174], [177, 220], [536, 357]],
+    // La Sambre au sud, le terril des Piges à l'ouest, d'autres à l'horizon
     natural: (x, z) => {
       const cone = (cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) + 7 * (hills(x, z, 14, 4) - 0.5); return Math.max(0, h * (1 - d / r)) * (1 - 0.12 * bump(x, z, cx, cz, 9, 1)); };
-      const river = Math.abs(z - 2 - 9 * Math.sin(x / 70)), bed = river < 14 ? -5.5 : river < 16.5 ? -5.5 + (river - 14) * 2.2 : 0;
-      return bed + (bed < 0 ? 0 : 1.2 * (hills(x, z, 40, 6) - 0.5)) + Math.max(cone(-185, -110, 62, 46), cone(-20, -178, 66, 50), cone(-120, -205, 60, 38), cone(195, -120, 60, 42));
+      const river = toLine(x, z, TRACES.charleroi.river), bed = river < 11 ? -5.5 : river < 13.5 ? -5.5 + (river - 11) * 2.2 : 0;
+      return bed + (bed < 0 ? 0 : 0.7 * (hills(x, z, 40, 6) - 0.5)) + Math.max(cone(-178, -108, 60, 46), cone(-232, -48, 44, 27), cone(-120, -238, 52, 34), cone(238, 40, 44, 32), cone(-118, 262, 50, 36));
     },
   },
 };
