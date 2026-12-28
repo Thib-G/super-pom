@@ -73,7 +73,7 @@ function showHud() {
 }
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
-  const items = k.id === 'pom' ? row('🍌', k.bananas, T.bananas) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('💤', k.postos, T.postos);
+  const items = k.id === 'pom' ? row('🍌', k.ammo, T.ammo) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('🌰', k.ammo, T.ammo) + row('💤', k.postos, T.postos);
   if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', k.id === 'pom' && k.charge >= T.superHits); }
 }
 

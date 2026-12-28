@@ -1,9 +1,10 @@
+// Projectiles qui explosent : bananes de Pom, noisettes de Riri
 import * as THREE from 'three';
 import { Shape } from './nature.js';
 
 const GRAVITY = 24, LINGER = 14;
 const V = (x, y) => new THREE.Vector3(x, y, 0);
-let geo;
+let geo, nut;
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: 0x3a2a00 });
 
 export function bananaMesh(scale = 1) {
@@ -18,9 +19,30 @@ export function bananaMesh(scale = 1) {
   return m;
 }
 
+const shell = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, side: THREE.DoubleSide, emissive: 0x1c0e04 });
+
+// Noisette : coque striée et pointue, dessous clair, collerette de feuilles
+export function nutMesh(scale = 1) {
+  if (!nut) {
+    const s = new Shape(), pts = [], radii = [];
+    for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(V(0, -0.27 + 0.6 * t)); radii.push(0.015 + 0.285 * Math.sin(Math.PI * t ** 0.8) ** 0.62 * (1 - 0.35 * t * t)); }
+    s.tube(pts, radii, 20, { caps: true, swell: (k, a) => 1 + 0.018 * Math.cos(a * 10), shade: (k) => (k < 0.2 ? [0.86, 0.68, 0.42] : k > 0.93 ? [0.8, 0.62, 0.38] : [0.46 - 0.1 * k, 0.19 - 0.05 * k, 0.055]) });
+    // La collerette : une coupe dont le bord est découpé en pointes
+    const first = s.p.length / 3, seg = 36, rows = 6, cup = [], wide = [];
+    for (let i = 0; i < rows; i++) { const t = i / (rows - 1); cup.push(V(0, -0.31 + 0.27 * t)); wide.push(0.07 + 0.27 * Math.sin(t * 1.5) ** 0.8 + 0.03 * t * t); }
+    s.tube(cup, wide, seg, { shade: (k) => [0.3 + 0.22 * k, 0.42 + 0.26 * k, 0.1 + 0.08 * k] });
+    for (let i = 3; i < rows; i++) for (let j = 0; j <= seg; j++) s.p[(first + i * (seg + 1) + j) * 3 + 1] += [0.03, 0.07, 0.13][i - 3] * Math.cos((j / seg) * Math.PI * 2 * 9) * (1 + 0.3 * Math.cos((j / seg) * Math.PI * 6));
+    nut = s.build();
+  }
+  const m = new THREE.Mesh(nut, shell);
+  m.castShadow = true;
+  m.scale.setScalar(scale);
+  return m;
+}
+
 export function createBananas(scene, track) {
   const list = [];
-  const add = (b, from) => { b.object = bananaMesh(1.5); b.object.position.copy(from); b.age = 0; b.hint = track.project(from.x, from.z).i; scene.add(b.object); list.push(b); };
+  const add = (b, from) => { b.object = (b.owner.id === 'riri' ? nutMesh : bananaMesh)(1.5); b.object.position.copy(from); b.age = 0; b.hint = track.project(from.x, from.z).i; scene.add(b.object); list.push(b); };
   return {
     list,
     clear() { for (const b of list) scene.remove(b.object); list.length = 0; },

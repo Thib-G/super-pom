@@ -110,12 +110,13 @@ export function createInput() {
 
   // Ce que veut le joueur pour ce pas de temps
   input.control = () => {
+    const alt = input.take('alt'), riri = document.body.classList.contains('riri'); // bouton du haut de la manette : gros pieds ou noisette
     const y = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0) + move.y, brake = pad.brake || y < (input.touch ? -0.7 : -0.3);
     return {
       steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x + pad.steer)),
       gas: !brake && (input.touch || pad.gas || y > 0.2), brake, back: brake,
       jump: input.take('jump'), hold: held.has('jump'),
-      fire: input.take('throw'), power: input.take('pound'), drop: input.take('drop'),
+      fire: input.take('throw'), power: input.take('pound') || (alt && !riri), drop: input.take('drop') || (alt && riri),
     };
   };
   input.take = (a) => pressed.delete(a); // vrai une seule fois par appui

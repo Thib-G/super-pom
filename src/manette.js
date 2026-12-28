@@ -1,12 +1,12 @@
 // Manette (Gamepad API), à lire une fois par image avec poll().
 // Boutons par position, comme sur une manette Xbox : 0 bas, 1 droite, 2 gauche, 3 haut.
 const DEAD_ZONE = 0.18, TRIGGER = 0.25;
-const RACE = { 0: 'jump', 5: 'jump', 2: 'throw', 1: 'pound', 3: 'pound' };
+const RACE = { 0: 'jump', 5: 'jump', 2: 'throw', 1: 'pound', 3: 'alt' };
 const DIRS = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const NAMES = {
-  xbox: { gas: 'RT', brake: 'LT', jump: 'A', throw: 'X', pound: 'B', start: 'Menu' },
-  playstation: { gas: 'R2', brake: 'L2', jump: 'Croix', throw: 'Carré', pound: 'Rond', start: 'Options' },
-  nintendo: { gas: 'ZR', brake: 'ZL', jump: 'B', throw: 'Y', pound: 'A', start: '+' },
+  xbox: { gas: 'RT', brake: 'LT', jump: 'A', throw: 'X', pound: 'B', alt: 'Y', start: 'Menu' },
+  playstation: { gas: 'R2', brake: 'L2', jump: 'Croix', throw: 'Carré', pound: 'Rond', alt: 'Triangle', start: 'Options' },
+  nintendo: { gas: 'ZR', brake: 'ZL', jump: 'B', throw: 'Y', pound: 'A', alt: 'X', start: '+' },
 };
 const brand = (id) => (/054c|playstation|dualshock|dualsense/i.test(id) ? 'playstation' : /057e|nintendo|joy-con/i.test(id) ? 'nintendo' : 'xbox');
 

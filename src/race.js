@@ -13,7 +13,8 @@ import { panel } from './textures.js';
 export const T = {
   laps: 3, countdown: 3.4,
   hitTime: 1.15, safeTime: 2.4, heartsMax: 3,
-  bananas: 3, bananasMax: 6, throwDelay: 0.14, throwCooldown: 0.45, aimRange: 50, blastRadius: 4.6, blastKill: 3,
+  ammo: 3, ammoMax: 6, // bananes de Pom, noisettes de Riri
+  throwDelay: 0.14, throwCooldown: 0.45, aimRange: 50, blastRadius: 4.6, blastKill: 3,
   stompImpact: 0.3, stompEnd: 0.56, stompRest: 0.4, stompSafe: 0.4, stompReach: 2.6, stompKill: 2.6, stompRadius: 4,
   poundHover: 0.14, poundSpeed: 30, poundKill: 3.4, poundRadius: 6.5, bounce: 8, superHits: 3,
   eatBite: 0.18, eatSafe: 0.3, eatEnd: 0.42, eatRest: 0.12, eatReach: 6, eatMax: 3,
@@ -68,10 +69,10 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       id, name: def.name, hero, rider, kart, object, tilt, pos, vel: new THREE.Vector3(), heading: track.heading(s), proj: track.project(pos.x, pos.z),
       radius: def.radius, height: def.height, skill: def.skill, pace: 1, grounded: true, ground: pos.y, air: 0, steer: 0, speed: 0, boost: 0, drift: 0, driftTime: 0,
       spin: 0, spinTime: 1, squashed: false, safe: 0, press: 1, pitch: 0, roll: 0, yaw: 0,
-      hearts: id === heroId ? 1 : 0, bananas: id === 'pom' ? T.bananas : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
+      hearts: id === heroId ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
       stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: id === 'riri' ? T.postos : 0,
       dist: s, lap: 1, place: i + 1, finished: 0, auto: id !== heroId,
-      ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, stuck: 0 },
+      ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, nut: 8 + hasard() * 6, stuck: 0 },
       spikes: id === 'epineux' ? { spikeTime: 1, spikeOut: 1, age: 0, object: rider } : null,
     };
     if (id === 'riri') {
@@ -117,12 +118,12 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (gift === 'coeur' && k.hearts < T.heartsMax) {
       k.hearts++;
       if (isPlayer(k)) { say('♥ +1 cœur'); sounds.heart(); }
-    } else if (gift === 'special' && k.id === 'pom') {
-      k.bananas = Math.min(T.bananasMax, k.bananas + 3);
-      if (isPlayer(k)) { say('🍌 +3 bananes'); sounds.box(); }
-    } else if (gift === 'special' && k.id === 'riri' && k.postos < T.postos) {
+    } else if (gift === 'special' && k.id === 'riri' && k.postos < T.postos && hasard() < 0.5) {
       k.postos++;
       if (isPlayer(k)) { say('💤 +1 posto'); sounds.box(); }
+    } else if (gift === 'special' && k.hero) {
+      k.ammo = Math.min(T.ammoMax, k.ammo + 3);
+      if (isPlayer(k)) { say(k.id === 'riri' ? '🌰 +3 noisettes' : '🍌 +3 bananes'); sounds.box(); }
     } else turbo(k, T.boxBoost, isPlayer(k) && 'Turbo !');
   }
   function turbo(k, time, text) {
@@ -183,6 +184,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
   }
   function explode(pos, owner) {
     effects.explosion(pos, T.blastRadius);
+    if (owner.id === 'riri') effects.burst(pos, [0x8a4a1c, 0xe0b070], 18, 10, 0.2); // éclats de coque
     const d = pos.distanceTo(player.pos);
     if (d < 60) sounds.explode();
     shake(0.55 * Math.max(0, 1 - d / 28));
@@ -278,16 +280,19 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (k.strike.hit && !k.strike.super) addCharge(k);
   }
 
-  // c.fire : lancer ou manger ; c.power : gros pieds ou posto ; c.back : vers l'arrière ; c.drop : banane derrière, ou posto
+  // Banane ou noisette ; back : déposée derrière lui
+  function toss(k, back) {
+    if (k.cooldown > 0) return;
+    if (k.ammo > 0) { k.ammo--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = back; k.hero.toss(); }
+    else if (isPlayer(k)) { k.cooldown = 0.6; sounds.miss(); say(`Plus de ${k.id === 'riri' ? 'noisettes' : 'bananes'} : vise une caisse !`); }
+  }
+  // c.fire : lancer (Pom) ou manger (Riri) ; c.power : gros pieds ou posto ; c.drop : banane derrière, ou noisette ; c.back : lance vers l'arrière
   function attack(k, c, dt) {
     k.cooldown -= dt; k.stompRest -= dt; k.eatRest -= dt; k.posto = Math.max(0, k.posto - dt);
     const stunned = k.spin > 0;
+    if (k.throwTimer > 0 && (k.throwTimer -= dt) <= 0) release(k);
     if (k.id === 'pom') {
-      if ((c.fire || c.drop) && k.cooldown <= 0 && !k.pound && !k.stomp && !stunned) {
-        if (k.bananas > 0) { k.bananas--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = !!(c.back || c.drop); k.hero.throwBanana(); }
-        else if (isPlayer(k)) { k.cooldown = 0.6; sounds.miss(); say('Plus de bananes : vise une caisse !'); }
-      }
-      if (k.throwTimer > 0 && (k.throwTimer -= dt) <= 0) release(k);
+      if ((c.fire || c.drop) && !k.pound && !k.stomp && !stunned) toss(k, !!(c.back || c.drop));
       if (c.power && !k.pound && !k.stomp && !stunned) {
         if (!k.grounded) { k.pound = 1; k.poundTimer = T.poundHover; k.strike = { hit: false, super: false }; } else if (k.stompRest <= 0) k.stomp = 1e-6;
       }
@@ -305,6 +310,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       }
       if (k.pound === 1) { k.vel.y = 1.5; if ((k.poundTimer -= dt) <= 0) k.pound = 2; } else if (k.pound === 2) k.vel.y = -T.poundSpeed;
     } else if (k.id === 'riri') {
+      if (c.drop && !k.eat && !stunned) toss(k, !!c.back);
       if (c.fire && !k.eat && k.eatRest <= 0 && !stunned) k.eat = 1e-6;
       if (k.eat) {
         const before = k.eat;
@@ -312,7 +318,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
         if (before < T.eatBite && k.eat >= T.eatBite) bite(k);
         if (k.eat > T.eatEnd) { k.eat = 0; k.eatRest = T.eatRest; }
       }
-      if ((c.power || c.drop) && k.posto <= 0 && k.postos > 0) { k.postos--; k.posto = T.postoTime; k.spin = 0; loud(k, 'posto'); }
+      if (c.power && k.posto <= 0 && k.postos > 0) { k.postos--; k.posto = T.postoTime; k.spin = 0; loud(k, 'posto'); }
     }
     // Le saut du sauteur, seule malice des pilotes monstres avec les piquants de Pic-Pic
     if (k.spikes) { k.spikes.age += dt; updateSpikes(k.spikes, dt); }
@@ -400,12 +406,13 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (k.finished) return c;
     ai.fire -= dt;
     if (k.id === 'pom') {
-      if (ai.fire <= 0 && k.bananas > 0) { const m = aim(k); if (m?.kart) { c.fire = true; ai.fire = 6 + hasard() * 7; } }
+      if (ai.fire <= 0 && k.ammo > 0) { const m = aim(k); if (m?.kart) { c.fire = true; ai.fire = 6 + hasard() * 7; } }
       const near = front(k, T.stompReach);
       if (k.stompRest < -2 && [...monsters.list.filter((m) => monsters.isAlive(m) && !m.spiky), ...karts.filter((o) => o !== k && !o.safe && !spiky(o))].some((m) => m.pos.distanceTo(near) < 2)) c.power = hasard() < 0.05;
     } else if (k.id === 'riri') {
       c.fire = k.eatRest < -0.8 && monsters.list.some((m) => monsters.isAlive(m) && !m.spiky && m.pos.distanceTo(front(k, 3)) < 2.6);
       if (ai.fire <= 0 && karts.some((o) => o !== k && o.pos.distanceTo(k.pos) < 5)) { c.power = true; ai.fire = 12 + hasard() * 10; }
+      if ((ai.nut -= dt) <= 0 && k.ammo > 0 && aim(k)?.kart) { c.drop = true; ai.nut = 7 + hasard() * 8; }
     } else if (k.id === 'sauteur' && ai.fire <= 0) { c.jump = true; ai.fire = 2 + hasard() * 3; }
     return c;
   }

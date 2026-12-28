@@ -9,6 +9,16 @@ const THROW_SPEED = 1.3;
 const SUPER_FOOT = 1.5; // Super Gros Pied : taille des pieds en l'air et pendant l'écrasement
 const THROW_BONES = /^(chest|head|armR|armL|forearmR|forearmL)\./;
 
+// Riri n'a pas de lancer dans son modèle : la patte droite s'arme en arrière, puis part en avant (temps multipliés par THROW_SPEED)
+function pawThrow() {
+  const times = [0, 0.1, 0.19, 0.3, 0.55], x = new THREE.Vector3(1, 0, 0);
+  const turn = (name, angles) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, angles.flatMap((a) => new THREE.Quaternion().setFromAxisAngle(x, a).toArray()));
+  return new THREE.AnimationClip('Throw', 0.55, [
+    turn('handR', [0, -1.7, -0.7, 0.3, 0]), turn('body', [0, -0.13, 0.1, 0.12, 0]),
+    new THREE.VectorKeyframeTrack('handR.position', times, [0, 0, 0, -0.12, 0.55, -0.2, -0.05, 0.5, 0.3, 0.1, 0.05, 0.25, 0, 0, 0]),
+  ], THREE.AdditiveAnimationBlendMode);
+}
+
 export async function createHero(id) {
   const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`);
   const object = gltf.scene;
@@ -30,7 +40,8 @@ export async function createHero(id) {
     a.clampWhenFinished = ONCE.includes(clip.name);
     a.timeScale = SPEED[clip.name] ?? 1;
   }
-  if (actions.Throw) actions.Throw.timeScale = THROW_SPEED; // Riri ne lance rien
+  actions.Throw ??= mixer.clipAction(pawThrow()).setLoop(THREE.LoopOnce);
+  actions.Throw.timeScale = THROW_SPEED;
 
   const feet = ['footL', 'footR'].map((n) => object.getObjectByName(n)).map((bone) => ({ bone, base: bone.scale.clone() }));
   let current = 'Idle', landing = 0, footSize = 1;
@@ -52,10 +63,10 @@ export async function createHero(id) {
     // Avancement du bond en cours (0 à 1), ou -1 s'il ne se déplace pas
     get hopPhase() { return hopPhase(); },
     get animation() { return current; },
-    throwBanana() { actions.Throw.reset().play(); },
+    toss() { actions.Throw.reset().play(); },
     jump() { play('Jump', 0.05, true); },
     land() { landing = 0.2; },
-    // Repart exactement du même état : le replay en dépend, car la banane part de la main
+    // Repart exactement du même état : le replay en dépend, car le projectile part de la main
     reset() { mixer.stopAllAction(); mixer.time = 0; for (const f of feet) f.base.copy(f.bone.scale); landing = 0; footSize = 1; current = 'Idle'; actions.Idle.reset().play(); },
     update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto }) {
       landing -= dt;
