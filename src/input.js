@@ -1,15 +1,15 @@
-// Clavier, souris, tactile et manette.
-// e.code désigne la position physique : WASD y vaut ZQSD sur un clavier AZERTY.
+// Clavier, tactile et manette.
+// e.code désigne la position physique ; C, V, B et F sont au même endroit en AZERTY et en QWERTY.
 import { createPad } from './manette.js';
 
 const STICK_RADIUS = 56, DEAD_ZONE = 0.14;
 
-export function createInput(canvas) {
+export function createInput() {
   const held = new Set(), pressed = new Set();
   const input = { enabled: false, touch: false, pad: false };
   const map = {
-    KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left',
-    KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyF: 'throw', KeyE: 'pound',
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    Space: 'jump', KeyC: 'throw', KeyV: 'pound', KeyB: 'drop',
   };
   const down = (a) => { held.add(a); pressed.add(a); };
 
@@ -20,11 +20,6 @@ export function createInput(canvas) {
     if (!e.repeat) down(a);
   });
   addEventListener('keyup', (e) => held.delete(map[e.code]));
-  canvas.addEventListener('mousedown', (e) => {
-    if (!input.enabled || input.touch) return;
-    if (e.button === 0) down('throw');
-    if (e.button === 2) down('pound');
-  });
   addEventListener('contextmenu', (e) => e.preventDefault());
 
   // --- Manette : elle prend la main dès qu'on s'en sert, et la rend dès qu'on touche autre chose
@@ -120,7 +115,7 @@ export function createInput(canvas) {
       steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x + pad.steer)),
       gas: !brake && (input.touch || pad.gas || y > 0.2), brake, back: brake,
       jump: input.take('jump'), hold: held.has('jump'),
-      fire: input.take('throw'), power: input.take('pound'),
+      fire: input.take('throw'), power: input.take('pound'), drop: input.take('drop'),
     };
   };
   input.take = (a) => pressed.delete(a); // vrai une seule fois par appui
@@ -129,6 +124,5 @@ export function createInput(canvas) {
     held.clear();
     pressed.clear();
   };
-  addEventListener('mouseup', () => { if (!input.touch) { held.delete('throw'); held.delete('pound'); } });
   return input;
 }

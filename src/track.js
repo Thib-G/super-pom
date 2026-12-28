@@ -2,7 +2,7 @@
 // Un point de la piste se repère par s (mètres depuis la ligne d'arrivée) et lat (mètres à droite du milieu).
 import * as THREE from 'three';
 
-const CELL = 2.5, BORDER = 95;
+const CELL = 2.5, BORDER = 95, DEEP = 17;
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export function createTrack(def) {
@@ -26,9 +26,12 @@ export function createTrack(def) {
   const bridges = def.bridges ?? [];
   const bridgeAt = (s) => bridges.some((b) => inside(s, b));
   // Tunnels : [début, fin] de la partie couverte ; en tranchée, la route est sous la ville, entre deux murs
-  const tunnels = def.tunnels ?? [], cut = Uint8Array.from(Y, (y, i) => tunnels.length && y < -0.8 && !bridgeAt(i * step) ? 1 : 0);
+  const tunnels = def.tunnels ?? [], cut = Uint8Array.from(Y, (y, i) => (def.roof ? tunnels.some((t) => inside(i * step, t)) : tunnels.length && y < -0.8 && !bridgeAt(i * step)) ? 1 : 0);
   const cutAt = (s) => cut[mod(Math.round(s / step))] === 1, tunnelAt = (s) => tunnels.some((t) => inside(s, t));
-  const ramps = (def.ramps ?? []).map((r) => ({ len: 10, h: 1.8, lat: 0, w: half * 1.1, ...r, s: r.at * length }));
+  // Crevasses : le vide entre a et b, précédé d'un tremplin sur toute la largeur
+  const gaps = (def.gaps ?? []).map((g) => ({ a: g.at * length, b: g.at * length + g.len }));
+  const gapAt = (s) => gaps.find((g) => s > g.a && s < g.b), iceAt = (s) => (def.ice ?? []).some((i) => inside(s, i));
+  const ramps = [...(def.ramps ?? []), ...(def.gaps ?? []).map((g) => ({ at: g.at - 10 / length, h: g.h ?? 2.3, w: half * 2 }))].map((r) => ({ len: 10, h: 1.8, lat: 0, w: half * 1.1, ...r, s: r.at * length }));
 
   // Projette un point sur la piste. hint : dernier indice connu, pour chercher seulement à côté
   function project(x, z, hint) {
@@ -68,7 +71,14 @@ export function createTrack(def) {
       if (q < d2) { d2 = q; wall = trench; }
     }
     const d = Math.sqrt(d2), t = wall ? smooth(half + 4, half + 6.2, d) : smooth(half + 2, half + 2 + fall, d), dip = 0.35 * (1 - smooth(half - 0.5, half + 3, d));
-    H[k] = Math.min(under, (sum / weight - dip) * (1 - t) + def.natural(x, z) * t);
+    let wild = def.natural(x, z);
+    if (def.roof) for (const [px, py, pz, , , trench] of near) if (trench) { const q = Math.hypot(x - px, z - pz); if (q < 40) wild = Math.max(wild, py + def.roof - 0.55 * Math.max(0, q - 17)); }
+    let h = (sum / weight - dip) * (1 - t) + wild * t;
+    for (const { a, b } of gaps) { // la crevasse se prolonge des deux côtés de la route
+      const p = point((a + b) / 2), i = mod(Math.round((a + b) / 2 / step)), dx = x - p.x, dz = z - p.z, side = Math.abs(dz * TX[i] - dx * TZ[i]);
+      if (side < 46 && Math.abs(dx * TX[i] + dz * TZ[i]) < (b - a) / 2 + 1.5) h -= DEEP * (1 - smooth(15, 46, side));
+    }
+    H[k] = Math.min(under, h);
     D[k] = Math.sqrt(all);
   }
   function sample(grid, x, z) {
@@ -78,6 +88,7 @@ export function createTrack(def) {
     const a = grid[k], b = grid[k + 1], c = grid[k + nx + 1], d = grid[k + nx + 2];
     return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
+  const narrow = [...gaps.map((g) => [g.a - 12, g.b + 3]), ...tunnels.map(([a, b]) => [a * length, b * length]), ...bridges.map(([a, b]) => [a * length, b * length])];
   const terrain = (x, z) => sample(H, x, z);
   const distance = (x, z) => sample(D, x, z); // distance au milieu de la route la plus proche
 
@@ -91,6 +102,7 @@ export function createTrack(def) {
   }
   // Sol sous un objet dont la base est à la hauteur y
   function ground(p, x, z, y = Infinity) {
+    if (gapAt(p.s)) return p.y - DEEP;
     const a = Math.abs(p.lat);
     if (a <= half + 0.8 || bridgeAt(p.s) || cutAt(p.s)) { const r = rampAt(p.s, p.lat); return y > p.y + r - 1 ? p.y + r : p.y; }
     const t = smooth(half + 0.8, half + 2.2, a);
@@ -98,9 +110,15 @@ export function createTrack(def) {
   }
   const groundAt = (x, z, y) => ground(project(x, z), x, z, y);
   // Jusqu'où l'on peut s'écarter du milieu
-  const limit = (s) => (bridgeAt(s) ? half - 1.1 : cutAt(s) ? half : half + def.margin);
+  const limit = (s) => {
+    if (bridgeAt(s)) return half - 1.1;
+    let k = cutAt(s) ? 0 : 1;
+    // Le bord se resserre peu à peu avant une crevasse ou un tunnel sous la glace
+    if (def.roof) for (const [a, b] of narrow) k = Math.min(k, smooth(0, 16, Math.max(a - s, s - b)));
+    return half + def.margin * k;
+  };
 
-  return { def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt, tunnels, cutAt, tunnelAt };
+  return { def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt, tunnels, cutAt, tunnelAt, gaps, gapAt, iceAt };
 }
 
 // --- Maillages

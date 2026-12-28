@@ -96,7 +96,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       while (!clear(s) && s < L - 25) s += 4;
       if (clear(s)) monsters.spawn(s, (hasard() - 0.5) * track.half, cast[i % cast.length]);
     }
-    if (heroId === 'riri') for (const f of [0.17, 0.47, 0.86]) monsters.spawn(f * L, 0, 'limace');
+    if (heroId === 'riri') for (const f of [0.17, 0.47, 0.86]) { let s = f * L; while (track.gaps.length && !clear(s)) s += 4; monsters.spawn(s, 0, 'limace'); }
   };
   populate();
   const waiting = [];
@@ -149,6 +149,17 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     loud(k, 'hurt');
     if (by === player && !isPlayer(k)) say(`${k.name} est touché !`);
     return true;
+  }
+  // Tombé dans une crevasse : il ressort de l'autre côté, presque arrêté
+  function rescue(k) {
+    const s = track.gapAt(k.proj.s).b + 5, s0 = k.proj.s;
+    effects.burst(lift(k.pos, 1), [0xffffff, 0xbfe4ff], 24, 8, 0.2);
+    if (isPlayer(k)) { say('Oups, la crevasse !'); shake(0.5); }
+    loud(k, 'hurt');
+    k.pos.copy(track.point(s)).y += 2.2; k.proj = track.project(k.pos.x, k.pos.z); k.heading = track.heading(s);
+    k.vel.set(Math.sin(k.heading) * 7, 0, Math.cos(k.heading) * 7);
+    k.dist += ahead(s0, k.proj.s);
+    k.ground = k.proj.y; k.grounded = false; k.pound = k.stomp = k.drift = k.driftTime = k.boost = k.spin = 0; k.safe = Math.max(k.safe, 1.4);
   }
   const spiky = (m) => m.spiky || m.spikes?.spiky;
   // Peut-il écraser ça ? Piquants sortis, il faut dépenser le Super Gros Pied (une fois par attaque)
@@ -267,13 +278,13 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
     if (k.strike.hit && !k.strike.super) addCharge(k);
   }
 
-  // c.fire : lancer ou manger ; c.power : gros pieds ou posto ; c.back : vers l'arrière
+  // c.fire : lancer ou manger ; c.power : gros pieds ou posto ; c.back : vers l'arrière ; c.drop : banane derrière, ou posto
   function attack(k, c, dt) {
     k.cooldown -= dt; k.stompRest -= dt; k.eatRest -= dt; k.posto = Math.max(0, k.posto - dt);
     const stunned = k.spin > 0;
     if (k.id === 'pom') {
-      if (c.fire && k.cooldown <= 0 && !k.pound && !k.stomp && !stunned) {
-        if (k.bananas > 0) { k.bananas--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = !!c.back; k.hero.throwBanana(); }
+      if ((c.fire || c.drop) && k.cooldown <= 0 && !k.pound && !k.stomp && !stunned) {
+        if (k.bananas > 0) { k.bananas--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = !!(c.back || c.drop); k.hero.throwBanana(); }
         else if (isPlayer(k)) { k.cooldown = 0.6; sounds.miss(); say('Plus de bananes : vise une caisse !'); }
       }
       if (k.throwTimer > 0 && (k.throwTimer -= dt) <= 0) release(k);
@@ -301,7 +312,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
         if (before < T.eatBite && k.eat >= T.eatBite) bite(k);
         if (k.eat > T.eatEnd) { k.eat = 0; k.eatRest = T.eatRest; }
       }
-      if (c.power && k.posto <= 0 && k.postos > 0) { k.postos--; k.posto = T.postoTime; k.spin = 0; loud(k, 'posto'); }
+      if ((c.power || c.drop) && k.posto <= 0 && k.postos > 0) { k.postos--; k.posto = T.postoTime; k.spin = 0; loud(k, 'posto'); }
     }
     // Le saut du sauteur, seule malice des pilotes monstres avec les piquants de Pic-Pic
     if (k.spikes) { k.spikes.age += dt; updateSpikes(k.spikes, dt); }
@@ -407,7 +418,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       const c = k.driftTime > D.spark2 ? [0xff8a1f, 0xffe14d] : k.driftTime > D.spark1 ? [0x5fc8ff, 0xffffff] : [0xd8cbb4];
       for (const s of [-1, 1]) effects.burst(back(s * 1.05, 0.12, -1.15), c, 1, 4, 0.13);
     }
-    if (k.grounded && Math.abs(k.proj.lat) > track.half && Math.abs(k.speed) > 6 && Math.random() < 26 * dt) effects.burst(back((Math.random() - 0.5) * 1.8, 0.1, -1.2), [0x8a7350, 0x6f8a45], 1, 4, 0.2);
+    if (k.grounded && Math.abs(k.proj.lat) > track.half && Math.abs(k.speed) > 6 && Math.random() < 26 * dt) effects.burst(back((Math.random() - 0.5) * 1.8, 0.1, -1.2), track.def.dust ?? [0x8a7350, 0x6f8a45], 1, 4, 0.2);
   }
 
   race.step = (dt, control) => {
@@ -426,6 +437,7 @@ export function createRace({ scene, world, heroes, heroId, effects, say, shake }
       const s0 = k.proj.s, ev = drive(k, race.started ? c : { steer: 0, brake: Math.abs(k.speed) > 0.1 }, dt, track);
       k.dist += ahead(s0, k.proj.s);
       k.air = k.grounded ? 0 : k.air + dt;
+      if (track.gapAt(k.proj.s) && k.pos.y < k.proj.y - 1.4) rescue(k);
       if (ev.jump) { k.hero?.jump(); if (isPlayer(k)) sounds.jump(); }
       if (ev.boost && isPlayer(k)) sounds.boost();
       if (ev.wall && isPlayer(k)) { sounds.bump(); shake(Math.min(0.4, ev.wall / 25)); }

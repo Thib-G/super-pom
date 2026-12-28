@@ -5,7 +5,7 @@ import { Shape, solid } from './nature.js';
 import { bark, panel, rough } from './textures.js';
 
 export const D = {
-  speed: 26, accel: 1.15, brake: 34, reverse: -8, turn: 1.75, grip: 7.5, driftGrip: 2.6, gravity: 28, jump: 9,
+  speed: 26, accel: 1.15, brake: 34, reverse: -8, turn: 1.75, grip: 7.5, driftGrip: 2.6, ice: 0.5, gravity: 28, jump: 9,
   boostGain: 1.36, offroad: 0.56, driftMin: 11, spark1: 0.75, spark2: 1.7, // secondes de dérapage pour chaque turbo
 };
 
@@ -97,7 +97,7 @@ export function drive(k, c, dt, track) {
     else if (c.gas || k.boost > 0) v += (top - v) * (1 - Math.exp(-(k.boost > 0 ? 4.5 : v > top ? 2.4 : D.accel) * dt));
     else v *= Math.exp(-0.8 * dt);
   }
-  const hold = Math.exp(-(k.grounded ? (k.drift ? D.driftGrip : D.grip) : 0.2) * dt);
+  const hold = Math.exp(-(k.grounded ? (k.drift ? D.driftGrip : D.grip) * (track.iceAt(p.s) ? D.ice : 1) : 0.2) * dt);
   if (k.drift) v += Math.abs(side) * (1 - hold) * 0.45; // déraper ne coûte presque pas de vitesse
   side *= hold;
   k.vel.x = fx * v - fz * side; k.vel.z = fz * v + fx * side;

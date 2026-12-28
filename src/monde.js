@@ -5,6 +5,7 @@ import { taille } from './polices.js';
 import * as N from './nature.js';
 import * as X from './textures.js';
 import * as C from './ville.js';
+import { chamonix } from './montagne.js';
 import { TRACES, toLine } from './traces.js';
 import { createTrack, ribbon, smooth, terrainGeometry } from './track.js';
 
@@ -15,6 +16,7 @@ const AMBIANCE = {
   jungle: { top: 0x2f86d6, horizon: 0xd3ecd9, fog: 0xbfe0cc, near: 70, far: 300, sun: 0xfff0cf, power: 3, dir: [50, 80, -35], sky: 0xdff2ff, ground: 0x6d8a45, ambient: 1.5, clouds: 0.5 },
   foret: { top: 0x5b93c9, horizon: 0xffe3b8, fog: 0xecd6b2, near: 55, far: 270, sun: 0xffdca0, power: 3.3, dir: [-60, 52, 45], sky: 0xffeed8, ground: 0x7a5f3c, ambient: 1.35, clouds: 0.45 },
   charleroi: { top: 0x6d86a3, horizon: 0xffd0a0, fog: 0xd9c0a8, near: 110, far: 390, sun: 0xffcf98, power: 3, dir: [65, 46, 50], sky: 0xeae6ee, ground: 0x71655c, ambient: 1.45, clouds: 0.72 },
+  chamonix: { top: 0x1c5cb4, horizon: 0xc4dcf2, fog: 0xcfdfee, near: 170, far: 640, view: 1300, sun: 0xffe9c8, power: 2.7, dir: [-70, 56, -34], sky: 0xdfecff, ground: 0x9fb2c8, ambient: 1.15, clouds: 0.3 },
 };
 
 function createSky(a) {
@@ -152,7 +154,7 @@ export function createWorld(id, scene, renderer) {
     for (let i = 0; i <= 8; i++) { const u = i / 8; profile.push([(u - 0.5) * 2 * w, i === 0 || i === 8 ? -0.22 : 0.02, u]); }
     // La route s'interrompt sur les ponts, qui ont leur propre plancher
     let from = f0;
-    for (const [a, b] of [...track.bridges.filter(([a, b]) => a < f1 && b > f0), [f1, f1]]) {
+    for (const [a, b] of [...[...track.bridges, ...track.gaps.map((g) => [g.a / track.length, g.b / track.length])].sort((p, q) => p[0] - q[0]).filter(([a, b]) => a < f1 && b > f0), [f1, f1]]) {
       if (a > from) mesh(ribbon(track, from * track.length, a * track.length, profile, tile), m, { cast: false }).renderOrder = 1;
       from = Math.max(from, b);
     }
@@ -185,7 +187,7 @@ export function createWorld(id, scene, renderer) {
     movers.push((t) => n.offset.set(t * 0.12, t * 0.05));
   };
 
-  // Tremplins, accélérateurs, arrivée et flèches : communs aux trois circuits
+  // Tremplins, accélérateurs, arrivée et flèches : communs à tous les circuits
   function furniture({ wood, cloth }) {
     for (const p of track.ramps) {
       const w = p.w / 2, a = p.lat - w, b = p.lat + w, lift = (t) => p.h * t * (0.35 + 0.65 * t);
@@ -274,11 +276,11 @@ export function createWorld(id, scene, renderer) {
 
   let time = 0;
   return {
-    id, track, group, sunDir, far: amb.far + 10, // au-delà, tout est dans la brume
+    id, track, group, sunDir, far: amb.view ?? amb.far + 10, // au-delà, tout est dans la brume
     update(dt, focus, camera) {
       time += dt;
       N.wind.value = time;
-      for (const f of movers) f(time, dt);
+      for (const f of movers) f(time, dt, camera);
       for (const w of spin) w.rotation.z += dt * 0.9;
       for (const q of smoke) {
         const k = (q.k + time * 0.045) % 1;
@@ -288,8 +290,8 @@ export function createWorld(id, scene, renderer) {
       }
       if (track.tunnels.length) { // il fait plus sombre sous la ville
         shade += ((track.tunnelAt(track.project(focus.x, focus.z).s) ? 1 : 0) - shade) * (1 - Math.exp(-5 * dt));
-        hemi.intensity = amb.ambient * (1 - 0.5 * shade);
-        scene.environmentIntensity = 0.35 * (1 - 0.6 * shade);
+        hemi.intensity = amb.ambient * (1 - (def.roof ? 0.15 : 0.5) * shade);
+        scene.environmentIntensity = 0.35 * (1 - (def.roof ? 0 : 0.6) * shade);
       }
       // L'ombre suit le joueur, calée sur sa grille pour ne pas scintiller
       const texel = (reach * 2) / sun.shadow.mapSize.x * 4;
@@ -338,6 +340,7 @@ function ropeRails({ mesh, track, N, THREE: T }, postMat, ropeMat, tall = 1.25) 
 }
 
 const DECOR = {
+  chamonix: (q) => chamonix(q, { std, shader, ropeRails }),
   jungle(q) {
     const { N, X, mesh, scatter, spots, deal, many, edge, half, THREE: T } = q;
     const earth = X.rough([92, 62, 38], [150, 106, 66], { freq: 7, seed: 12 }), green = X.grass([44, 82, 26], [128, 168, 62], 3);

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Super Pom Kart</title>
-<meta name="description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt et Charleroi ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
+<meta name="description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt, Charleroi et face au mont Blanc ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
 <!-- Aperçu quand on partage le lien : adresses complètes obligatoires -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Super Pom Kart">
 <meta property="og:title" content="Super Pom Kart">
-<meta property="og:description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt et Charleroi ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
+<meta property="og:description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt, Charleroi et face au mont Blanc ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
 <meta property="og:url" content="https://thib.goelff.be/super-pom/">
 <meta property="og:locale" content="fr_BE">
 <meta property="og:image" content="https://thib.goelff.be/super-pom/partage.jpg">
@@ -69,6 +69,8 @@
   #menu { position: fixed; inset: 0; overflow: auto; display: grid; place-items: center; background: linear-gradient(#2b1a0e59, #2b1a0ecc); }
   #menu.over, #menu.pause { background: #2b1a0e8c; }
   #menu > div { text-align: center; padding: 16px; }
+  #full { position: fixed; z-index: 1; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); font-size: 16px; padding: 8px 14px; background: #3b2413d9; color: #fff; }
+  body:not(.peut-plein) .plein { display: none; }
   h1 { font-family: "Darumadrop One", Fredoka, sans-serif; font-weight: 400; font-size: clamp(36px, 11vmin, 72px); margin: 0 0 16px; color: #ffe14d; text-shadow: 0 4px 0 #3b2413; line-height: 1; }
   .choix { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 16px; }
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
@@ -94,8 +96,9 @@
   dl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; justify-content: center; font-size: 17px; margin: 0 0 18px; }
   dt { text-align: right; font-weight: 700; color: #ffe14d; }
   dd { margin: 0; text-align: left; }
+  @media (max-width: 820px) { #circuits canvas { width: 84px; height: 66px; } #full span { display: none; } }
   @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again, #review { font-size: 20px; padding: 10px 20px; } }
-  @media (max-height: 520px) { h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again, #review { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
+  @media (max-height: 520px) { #full { font-size: 14px; padding: 6px 10px; } h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again, #review { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
 </style>
 </head>
 <body>
@@ -114,7 +117,7 @@
   <input id="rseek" type="range" min="1" value="1" aria-label="Moment de la course">
   <button id="rplay">Pause</button><button id="rspeed"></button><button id="rview"></button><button id="rkart"></button><button id="rclose">Fermer</button>
 </div>
-<div id="menu"><div>
+<div id="menu"><button id="full" hidden>⛶<span> Plein écran</span></button><div>
   <h1 id="title">Super Pom Kart</h1>
   <p id="result"></p>
   <ol id="board" hidden></ol>
@@ -127,17 +130,19 @@
       <button data-circuit="jungle" aria-pressed="true" disabled><canvas width="240" height="192"></canvas>Jungle</button>
       <button data-circuit="foret" aria-pressed="false" disabled><canvas width="240" height="192"></canvas>Forêt</button>
       <button data-circuit="charleroi" aria-pressed="false" disabled><canvas width="240" height="192"></canvas>Charleroi</button>
+      <button data-circuit="chamonix" aria-pressed="false" disabled><canvas width="240" height="192"></canvas>Chamonix</button>
     </div>
   </div>
   <div id="help">
   <dl class="souris">
-    <dt>ZQSD ou flèches</dt><dd>conduire</dd>
+    <dt>Flèches</dt><dd>conduire</dd>
     <dt>Espace</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo</dd>
-    <dt>F ou clic gauche</dt><dd class="pour-pom">banane explosive (en freinant : derrière toi)</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
-    <dt>E ou clic droit</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt>C</dt><dd class="pour-pom">banane explosive</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
+    <dt><span class="pour-pom">V</span><span class="pour-riri">V ou B</span></dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt class="pour-pom">B</dt><dd class="pour-pom">banane posée derrière toi</dd>
     <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
     <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
-    <dt>Échap</dt><dd>pause</dd>
+    <dt><span class="plein">F, </span>Échap</dt><dd><span class="plein">plein écran, </span>pause</dd>
   </dl>
   <dl class="a-manette">
     <dt>Stick ou croix</dt><dd>tourner</dd>

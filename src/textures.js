@@ -230,6 +230,25 @@ export function asphaltRoad(seed = 22, { ring = false } = {}) {
   for (const x0 of [0, 0.95]) setts(t, r, { x0, x1: x0 + 0.05, size: 40 * k, colors: [[150, 148, 144], [134, 132, 130]], joint: [60, 58, 55] });
   return finish(t, { relief: 2, clampU: true });
 }
+// Glace : bleue, veinée de fissures blanches. road : bords fondus dans la neige
+export function ice(a = [92, 158, 204], b = [196, 228, 242], { seed = 24, road = false } = {}) {
+  const t = canvas(), r = rng(seed), k = SIZE / 512;
+  pixels(t, (u, v) => {
+    const warp = 0.1 * fbm(u, v, 4, 4, 3, seed + 3), n = fbm(u, v + warp, 3, 12, 5, seed), frost = fbm(u, v, 7, 7, 5, seed + 6); // couches de glace, puis givre
+    return mixRgb(mixRgb(a, b, clamp(n * 1.7 - 0.35)), [240, 247, 253], 0.7 * smooth(0.5, 0.78, frost)).map((c) => c * (0.93 + 0.14 * fbm(u, v, 64, 64, 1, seed)));
+  });
+  for (let i = 0; i < 15 * k; i++) { // fractures : lignes brisées, fines
+    let x = 0, y = 0, d = r() * 6.28; const line = [[0, 0]], thick = (0.6 + r() * 1.1) * k, light = 0.35 + r() * 0.4;
+    for (let j = 0; j < 7; j++) { d += (r() - 0.5) * 1.1; x += Math.cos(d) * 22 * k; y += Math.sin(d) * 22 * k; line.push([x, y]); }
+    tiled(t, r() * SIZE, r() * SIZE, 160 * k, (g) => { g.lineJoin = 'round'; for (const [o, c, wd] of [[1.6 * k, `rgba(40,95,145,${light * 0.6})`, thick * 2], [0, `rgba(246,251,255,${light})`, thick]]) { g.strokeStyle = c; g.lineWidth = wd; g.beginPath(); line.forEach((p) => g.lineTo(p[0] + o, p[1] + o)); g.stroke(); } });
+  }
+  for (let i = 0; i < 26 * k; i++) { // bulles et givre
+    const s = (6 + r() * 26) * k;
+    tiled(t, r() * SIZE, r() * SIZE, 34, (g) => { const c = g.createRadialGradient(0, 0, 0, 0, 0, s); c.addColorStop(0, 'rgba(250,253,255,.5)'); c.addColorStop(1, 'rgba(250,253,255,0)'); g.fillStyle = c; g.beginPath(); g.arc(0, 0, s, 0, 7); g.fill(); });
+  }
+  if (road) fadeEdges(t, seed, 0.03, 0.12, 0.13);
+  return finish(t, { relief: 1.6, clampU: road });
+}
 export function planks(a, b, seed = 23, count = 14) {
   const t = canvas(), r = rng(seed), tone = Array.from({ length: count }, () => 0.75 + r() * 0.45), { g } = t;
   pixels(t, (u, v) => {
@@ -360,7 +379,7 @@ export function frond(color, { seed = 42, pairs = 26, wide = 0.075, reach = 0.47
   g.strokeStyle = css(stem); g.lineWidth = 5; g.beginPath(); g.moveTo(128, 512); g.lineTo(128, 26); g.stroke();
   return finish(t, { cutout: color });
 }
-export function fir(color, seed = 43) {
+export function fir(color, seed = 43, snow = 0) {
   const t = canvas(256, 512), r = rng(seed), { g } = t;
   const needles = (x0, y0, x1, y1) => {
     const n = 24, a = Math.atan2(y1 - y0, x1 - x0);
@@ -375,6 +394,10 @@ export function fir(color, seed = 43) {
     for (const s of [-1, 1]) needles(128, y, 128 + s * l, y - l * 0.62);
   }
   needles(128, 508, 128, 20);
+  if (snow) for (let i = 0; i < 11; i++) { // neige posée sur les branches
+    const k = i / 11, y = 490 - k * 420, l = 112 * (1 - k * 0.75);
+    for (const s of [-1, 1]) for (let j = 0; j < 26 * snow; j++) { const q = r(); g.fillStyle = css([232, 240, 250], 0.9); g.beginPath(); g.ellipse(128 + s * l * q, y - l * 0.62 * q - 4, 5 + r() * 7, 3 + r() * 4, -s * 0.55, 0, 7); g.fill(); }
+  }
   return finish(t, { cutout: color });
 }
 export function bananaLeaf(color, seed = 44) {

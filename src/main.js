@@ -22,7 +22,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; // garde les couleurs des peluc
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
-const effects = createEffects(scene), input = createInput(renderer.domElement);
+const effects = createEffects(scene), input = createInput();
 const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0 };
@@ -327,6 +327,36 @@ ui.pause.addEventListener('click', pause);
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (replay && !replay.paused) act('rplay'); engine(false); } });
 addEventListener('keydown', (e) => { if (e.code === 'Escape') { if (game.state === 'pause') resume(); else pause(); } });
+
+// --- Plein écran : bouton des menus ou touche F. Absent sur iPhone, où le navigateur ne le permet pas
+const page = document.documentElement, full = document.getElementById('full'), isFull = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement);
+const askFull = page.requestFullscreen ?? page.webkitRequestFullscreen, canFull = !!askFull && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? false);
+let leaving = false;
+function labelFull() { // sur un petit écran, seul le symbole s'affiche
+  const text = isFull() ? 'Quitter le plein écran' : 'Plein écran';
+  full.innerHTML = `${isFull() ? '✕' : '⛶'}<span> ${text}</span>`;
+  full.setAttribute('aria-label', text);
+}
+async function toggleFull() {
+  if (!canFull) return;
+  leaving = isFull();
+  try { await (leaving ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : askFull.call(page, { navigationUI: 'hide' })); } catch { // refusé depuis une manette : il faut un clic ou une touche
+    leaving = false;
+    full.textContent = 'Clique ici ou touche F';
+    setTimeout(labelFull, 2500);
+  }
+}
+function fullChanged() {
+  if (!isFull() && !leaving) pause(); // sorti avec Échap, que le navigateur garde pour lui
+  leaving = false;
+  labelFull();
+}
+full.hidden = !canFull;
+labelFull();
+document.body.classList.toggle('peut-plein', canFull);
+full.addEventListener('click', (e) => { toggleFull(); if (e.detail) full.blur(); });
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, fullChanged);
+addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFull(); });
 
 // --- Menus à la manette : on déplace le bouton visé
 let opened = 0;

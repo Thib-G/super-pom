@@ -1,5 +1,7 @@
-// Tracés des trois circuits. points : [x, z, altitude] dans le sens de la course ; l'arrivée est au premier point.
+// Tracés des circuits. points : [x, z, altitude] dans le sens de la course ; l'arrivée est au premier point.
 // at, bridges, segments : position sur la boucle, de 0 à 1.
+// gaps : crevasses à sauter (at : bord de départ, len : largeur en mètres) ; un tremplin est ajouté juste avant. ice : tronçons glissants.
+// roof : épaisseur de glace au-dessus des tunnels ; ils traversent alors une butte au lieu de passer sous la ville.
 import { hills } from './textures.js';
 
 const bump = (x, z, cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) / r; return d < 1 ? h * (1 - d * d) ** 2 : 0; };
@@ -40,6 +42,20 @@ export const TRACES = {
       const cone = (cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) + 7 * (hills(x, z, 14, 4) - 0.5); return Math.max(0, h * (1 - d / r)) * (1 - 0.12 * bump(x, z, cx, cz, 9, 1)); };
       const river = toLine(x, z, TRACES.charleroi.river), bed = river < 11 ? -5.5 : river < 13.5 ? -5.5 + (river - 11) * 2.2 : 0;
       return bed + (bed < 0 ? 0 : 0.7 * (hills(x, z, 40, 6) - 0.5)) + Math.max(cone(-178, -108, 60, 46), cone(-232, -48, 44, 27), cone(-120, -238, 52, 34), cone(238, 40, 44, 32), cone(-118, 262, 50, 36));
+    },
+  },
+  // Haute montagne autour de la Mer de Glace. Les sommets de l'horizon sont dans leur vraie direction (voir montagne.js).
+  // Position des sommets : © contributeurs OpenStreetMap (licence ODbL).
+  chamonix: {
+    name: 'Chamonix', credit: 'Position des sommets : © contributeurs OpenStreetMap', half: 7.5, margin: 3.5, fall: 15, water: -60, roof: 9.5, dust: [0xffffff, 0xd9e8f8],
+    bridges: [[0.411, 0.474]], tunnels: [[0.155, 0.222], [0.672, 0.735]], gaps: [{ at: 0.0585, len: 10 }, { at: 0.262, len: 11 }, { at: 0.6045, len: 11 }], ice: [[0.15, 0.3], [0.585, 0.635]],
+    ramps: [{ at: 0.836, h: 1.9 }], pads: [{ at: 0.026, lat: 0 }, { at: 0.236, lat: 0 }, { at: 0.38, lat: -3 }, { at: 0.582, lat: 0 }, { at: 0.905, lat: 3 }], boxes: [0.1, 0.34, 0.5, 0.75, 0.88],
+    points: [[-120, -20, 2], [-122, 30, 2], [-128, 80, 4], [-108, 118, 7], [-66, 126, 10], [-30, 104, 12], [8, 96, 14], [48, 112, 16], [90, 122, 18], [130, 104, 20], [142, 64, 22], [124, 28, 24], [128, -14, 26], [146, -54, 27], [130, -96, 26], [92, -116, 23], [52, -100, 20], [30, -62, 17], [36, -22, 14], [14, 14, 11], [-28, 22, 8], [-52, -10, 6], [-44, -54, 4], [-64, -92, 3], [-102, -94, 2], [-120, -60, 2]],
+    glacier: [[35, 260], [30, 180], [40, 105], [62, 60], [70, 0], [66, -60], [72, -108], [60, -170], [30, -260]], // la Mer de Glace, qui descend vers le nord
+    natural: (x, z) => {
+      const g = toLine(x, z, TRACES.chamonix.glacier), ice = Math.max(0, 1 - g / 34), base = 1 + Math.max(0, Math.min(265, x + 125)) * 0.085;
+      const edge = Math.max(0, Math.max(Math.abs(x - 10) - 172, Math.abs(z) - 150)) / 45; // moraines au bord de la carte
+      return base + 9 * (hills(x, z, 46, 5) - 0.45) * (1 - 0.7 * ice) - 3 * Math.min(1, ice * 1.6) - bump(x, z, 124, 12, 44, 26) + (1 - Math.min(1, ice * 2)) * Math.min(1, edge) * (4 + 16 * hills(x, z, 30, 8));
     },
   },
 };
