@@ -1,0 +1,30 @@
+name: Mettre à jour super-pom.goelff.be
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Aucun droit sur le dépôt : GitHub demande seulement au VPS de lancer son script (serveur/deploy.sh)
+permissions: {}
+
+concurrency:
+  group: vps
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Lancer le déploiement sur le VPS
+        env:
+          CLE: ${{ secrets.VPS_DEPLOY_KEY }}
+          HOTE: '[super-pom.goelff.be]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID2pjSD0hjyUGSvJA4BBxHzU9st8Gvqqpcqlb7+3TeJe'
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploy
+          printf '%s\n' "$HOTE" > ~/.ssh/hotes
+          ssh -T -p 2222 -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/hotes thib@super-pom.goelff.be

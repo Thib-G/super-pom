@@ -13,7 +13,7 @@ Répondre en français.
 - **Circuit Chamonix** (demandé et mis en ligne le 28/12/2026) : crevasses à sauter, tunnels de glace, sommets du massif du Mont-Blanc à l'horizon, petit train du Montenvers. À faire valider par l'utilisateur.
 - **Replay** (demandé et mis en ligne le 28/12/2026) : « Revoir la course » sur l'écran d'arrivée. Pas encore essayé avec une vraie manette ni sur un vrai téléphone.
 - **Jouer à deux en ligne** (demandé le 28/12/2026) : mis en ligne le 28/12/2026, testé entre Edge et Firefox sur ce PC. Relais coturn installé le 28/12/2026 sur le VPS de l'utilisateur ; le jeu s'en sert (essayé en forçant le relais, sur les deux ports). Essayé par l'utilisateur le 28/12/2026 : PC contre iPhone en 5G, en connexion directe, ça marche. Reste à essayer : Mac, et un vrai réseau qui bloque la connexion directe.
-- **Passage au VPS** (demandé le 28/12/2026, plan approuvé, l'utilisateur veut dire oui à chaque étape et lance lui-même les commandes `sudo`) : le site répond sur https://super-pom.goelff.be. Reste à faire : déploiement automatique sur le VPS, puis redirection depuis thib.goelff.be/super-pom/.
+- **Passage au VPS** (demandé le 28/12/2026, plan approuvé, l'utilisateur veut dire oui à chaque étape et lance lui-même les commandes `sudo`) : le site répond sur https://super-pom.goelff.be. Déploiement automatique en place. Reste à faire : redirection depuis thib.goelff.be/super-pom/.
 - Pistes pour la suite : avis de l'utilisateur sur la conduite et la difficulté, musique, mini-championnat.
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
@@ -49,6 +49,7 @@ Mettre cette section à jour à chaque étape terminée.
 ## Publication
 
 - Dépôt : `Thib-G/super-pom` (public), jeu sur https://thib.goelff.be/super-pom/. Chaque push sur `main` publie via `.github/workflows/pages.yml` (dans les réglages du dépôt, Pages doit avoir « GitHub Actions » comme source).
+- Le même push met à jour https://super-pom.goelff.be : `.github/workflows/vps.yml` se connecte au VPS avec une clé SSH qui ne peut lancer que `serveur/deploy.sh` (compile dans `~/dev/super-pom`, copie dans `/var/www/super-pom.goelff.be/public_html`). Mode d'emploi : `serveur/README.md`. Ne rien modifier à la main dans `~/dev/super-pom` sur le VPS : le déploiement s'arrêterait.
 - Le site est servi sous `/super-pom/` : aucun chemin absolu, passer par `import.meta.env.BASE_URL`.
 - Partage du lien : balises `og:` dans `index.html` et image `public/partage.jpg` (1200 x 630), fabriquée par `outils/image_partage.js` dans la page de développement. Leurs adresses sont complètes, à changer si le site déménage.
 - `photos/` et les rendus sont exclus par `.gitignore` : ne jamais les envoyer sur GitHub sans accord explicite.
