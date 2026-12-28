@@ -23,7 +23,7 @@ export function createEffects(scene) {
   const rings = [], sphereGeo = new THREE.SphereGeometry(1, 20, 14), ringGeo = new THREE.TorusGeometry(1, 0.07, 6, 40);
   ringGeo.rotateX(Math.PI / 2);
   let next = 0;
-  const m4 = new THREE.Matrix4();
+  const m4 = new THREE.Matrix4(), stretch = new THREE.Vector3();
 
   function burst(pos, colors, count, speed, size, up = 1) {
     for (let i = 0; i < count; i++) {
@@ -33,7 +33,7 @@ export function createEffects(scene) {
       q.v.randomDirection().multiplyScalar(speed * (0.4 + Math.random() * 0.6));
       q.v.y = Math.abs(q.v.y) * up;
       q.life = q.max = 0.4 + Math.random() * 0.5;
-      q.size = size * (0.5 + Math.random());
+      q.size = size * (0.5 + Math.random()); q.long = 0;
       mesh.setColorAt(id, color.set(colors[i % colors.length]));
     }
     mesh.instanceColor.needsUpdate = true;
@@ -47,8 +47,18 @@ export function createEffects(scene) {
     rings.push({ m, radius, duration, t: 0 });
   }
 
+  // Trait de vent, dans le sens de vel
+  function wind(pos, vel) {
+    const id = next++ % MAX, q = parts[id];
+    q.p.copy(pos); q.floor = -1e9;
+    q.v.copy(vel).multiplyScalar(0.45);
+    q.life = q.max = 0.3; q.size = 0.035; q.long = 34; q.turn = Math.atan2(vel.x, vel.z);
+    mesh.setColorAt(id, color.set(0xffffff));
+    mesh.instanceColor.needsUpdate = true;
+  }
+
   return {
-    burst,
+    burst, wind,
     explosion(pos, radius) {
       burst(pos, [0xffe14d, 0xff9a2e, 0xffffff, 0xf2c200], 46, 13, 0.2);
       burst(pos, [0x6b5a4a, 0x8f8070], 14, 5, 0.4);
@@ -69,11 +79,12 @@ export function createEffects(scene) {
       parts.forEach((q, i) => {
         if (q.life <= 0) return;
         q.life -= dt;
-        q.v.y -= 20 * dt;
+        if (!q.long) q.v.y -= 20 * dt;
         q.p.addScaledVector(q.v, dt);
         if (q.p.y < q.floor) { q.p.y = q.floor; q.v.multiplyScalar(0.6); q.v.y = Math.abs(q.v.y) * 0.4; }
         const s = q.size * Math.max(0, q.life / q.max);
-        mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(q.p));
+        if (q.long) m4.makeRotationY(q.turn).scale(stretch.set(s, s, s * q.long)); else m4.makeScale(s, s, s);
+        mesh.setMatrixAt(i, m4.setPosition(q.p));
       });
       mesh.instanceMatrix.needsUpdate = true;
       for (let i = rings.length - 1; i >= 0; i--) {

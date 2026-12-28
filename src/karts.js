@@ -6,8 +6,13 @@ import { bark, panel, rough } from './textures.js';
 
 export const D = {
   speed: 26, accel: 1.15, brake: 34, reverse: -8, turn: 1.75, grip: 7.5, driftGrip: 2.6, ice: 0.5, gravity: 28, jump: 9,
-  boostGain: 1.36, offroad: 0.56, driftMin: 11, spark1: 0.75, spark2: 1.7, // secondes de dérapage pour chaque turbo
+  boostGain: 1.36, offroad: 0.56, driftMin: 11, driftLate: 0.3, // on peut encore commencer à tourner juste après le saut
+  sparks: [[0.7, 0.7], [1.6, 1.3], [2.8, 2]], // paliers du dérapage : [secondes de dérapage, secondes de turbo]
+  trickTime: 0.5,
 };
+
+// Palier atteint par le dérapage en cours : 0 (rien) à 3
+export const sparkOf = (k) => (k.drift ? D.sparks.filter(([t]) => k.driftTime > t).length : 0);
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.15, envMapIntensity: 1.8, ...o });
@@ -71,7 +76,7 @@ export function buildKart(style, color = 0xffffff, second = false) {
 }
 
 // Avance un kart. c : { steer (droite = 1), gas, brake, jump (appui), hold (maintenu) }
-// Renvoie ce qui vient de se passer : { land, jump, boost, wall }
+// Renvoie ce qui vient de se passer : { land, jump, boost, wall, spark : palier de dérapage atteint }
 export function drive(k, c, dt, track) {
   const ev = {}, stunned = k.spin > 0, p = k.proj;
   const off = Math.abs(p.lat) > track.half + 0.7 && k.grounded;
@@ -81,10 +86,19 @@ export function drive(k, c, dt, track) {
   let fx = Math.sin(k.heading), fz = Math.cos(k.heading), v = k.vel.x * fx + k.vel.z * fz;
   // Dérapage : sauter en tournant, puis garder la touche
   if (k.drift && (!c.hold || v < D.driftMin * 0.7 || stunned)) {
-    if (!stunned && k.driftTime > D.spark1) { k.boost = Math.max(k.boost, k.driftTime > D.spark2 ? 1.3 : 0.7); ev.boost = true; }
+    const spark = sparkOf(k);
+    if (!stunned && spark) { k.boost = Math.max(k.boost, D.sparks[spark - 1][1]); ev.boost = true; }
     k.drift = 0; k.driftTime = 0;
   }
-  if (k.drift && k.grounded) k.driftTime += dt * (0.75 + 0.5 * Math.max(0, k.steer * k.drift));
+  const startDrift = () => { k.drift = Math.sign(c.steer); k.driftTime = k.late = 0; };
+  const canDrift = c.hold && Math.abs(c.steer) > 0.25 && v > D.driftMin && !stunned;
+  k.late = c.hold ? Math.max(0, k.late - dt) : 0;
+  if (k.late > 0 && k.grounded && !k.drift && canDrift) startDrift();
+  if (k.drift && k.grounded) {
+    const spark = sparkOf(k);
+    k.driftTime += dt * (0.75 + 0.5 * Math.max(0, k.steer * k.drift));
+    if (sparkOf(k) > spark) ev.spark = spark + 1;
+  }
   const grip = Math.min(1, Math.abs(v) / 8) * Math.sign(v || 1), turn = k.drift ? k.drift * (1.5 + 0.95 * k.steer * k.drift) : k.steer * D.turn * (k.turn ?? 1);
   k.heading -= turn * grip * dt * (k.grounded ? 1 : 0.55);
   fx = Math.sin(k.heading); fz = Math.cos(k.heading);
@@ -128,7 +142,7 @@ export function drive(k, c, dt, track) {
     k.pos.y = g;
     if (!k.grounded) {
       ev.land = -fall;
-      if (c.hold && Math.abs(c.steer) > 0.25 && k.speed > D.driftMin && !stunned) { k.drift = Math.sign(c.steer); k.driftTime = 0; }
+      if (canDrift) startDrift(); else if (c.hold) k.late = D.driftLate;
     }
     k.vel.y = Math.abs(rise) < 14 ? Math.max(-6, rise) : 0; // garde l'élan de la pente : c'est ce qui fait décoller des tremplins
     k.grounded = true;
@@ -152,7 +166,8 @@ export function pose(k, dt, track, time) {
   k.roll += (roll + k.steer * 0.06 * Math.min(1, Math.abs(k.speed) / 20) - k.roll) * a;
   k.yaw += ((k.drift ? -k.drift * 0.42 : 0) - k.yaw) * (1 - Math.exp(-9 * dt));
   const spin = k.spin > 0 ? (1 - (k.spin * k.spin) / (k.spinTime * k.spinTime)) * Math.PI * 4 : 0;
-  tilt.rotation.set(k.pitch, k.yaw + spin, k.roll);
+  const t = k.trick > 0 ? Math.min(1, k.trick / D.trickTime) : 0, flip = t * t * (3 - 2 * t) * Math.PI * 2 * k.trickSide; // figure : un tour complet en l'air
+  tilt.rotation.set(k.pitch, k.yaw + spin + flip, k.roll);
   k.press += ((k.spin > 0 && k.squashed ? 0.45 : 1) - k.press) * a;
   tilt.scale.set(1 + (1 - k.press) * 0.4, k.press, 1 + (1 - k.press) * 0.4);
   tilt.position.y = k.grounded ? Math.abs(Math.sin(time * 31 + k.pos.x)) * 0.02 * Math.min(1, Math.abs(k.speed) / 15) : 0;

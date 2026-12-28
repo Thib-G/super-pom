@@ -14,7 +14,8 @@ Répondre en français.
 - **Replay** (demandé et mis en ligne le 28/12/2026) : « Revoir la course » sur l'écran d'arrivée. Pas encore essayé avec une vraie manette ni sur un vrai téléphone.
 - **Jouer à deux en ligne** (demandé le 28/12/2026) : mis en ligne le 28/12/2026, testé entre Edge et Firefox sur ce PC. Relais coturn installé le 28/12/2026 sur le VPS de l'utilisateur ; le jeu s'en sert (essayé en forçant le relais, sur les deux ports). Essayé par l'utilisateur le 28/12/2026 : PC contre iPhone en 5G, en connexion directe, ça marche. Reste à essayer : Mac, et un vrai réseau qui bloque la connexion directe.
 - **Passage au VPS** (demandé le 28/12/2026, plan approuvé, l'utilisateur veut dire oui à chaque étape et lance lui-même les commandes `sudo`) : le site répond sur https://super-pom.goelff.be. Déploiement automatique en place, ancienne adresse redirigée par une page HTML (choix de l'utilisateur).
-- Pistes pour la suite : avis de l'utilisateur sur la conduite et la difficulté, musique, mini-championnat.
+- **Grand chantier** (plan approuvé le 28/12/2026), une étape à la fois, publiée après accord : 1. conduite (en ligne depuis le 28/12/2026, avis de l’utilisateur attendu), 2. objets à garder (touche N), 3. championnat, 4. voix enregistrées par la famille, 5. fiches de héros (`heros.js`), 6. nouvelles peluches. Photos et enregistrements viendront plus tard : gameplay d'abord.
+- Autre piste : musique.
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
 Mettre cette section à jour à chaque étape terminée.
@@ -40,6 +41,7 @@ Mettre cette section à jour à chaque étape terminée.
 - `monsters.js` : `TYPES` rond, sauteur, épineux (piquants sortis 2 s, rentrés 2 s ; `m.spiky`), limace (`harmless`, sur la piste seulement avec Riri). Ils traversent la piste ; ils servent aussi de pilotes adverses.
 - Plein écran (`toggleFull` dans `main.js`) : bouton des menus ou touche F ; en sortir avec Échap met la course en pause. Bouton caché si le navigateur ne le permet pas (iPhone).
 - Visite (`visit`, `watchIdle` dans `main.js`) : au menu principal, 10 s sans rien toucher effacent le menu et laissent voir le survol du circuit choisi (`flyover`). Le geste qui réveille le menu n'active aucun bouton ; F garde la visite.
+- Conduite façon Mario Kart (`karts.js`, réglages `D` et `T`) : dérapage à trois paliers (`sparks`), départ canon (saut pile sur « Partez ! »), aspiration (`draft`), figures après un tremplin (`trick`). Équilibre à contrôler avec `outils/mesure_courses.js` : un pilote « expert » doit faire mieux que « simple », sans que « simple » finisse toujours dernier.
 - Clavier (choix de l'utilisateur) : flèches pour conduire, Espace saut, C banane ou manger, V gros pieds ou posto, B banane derrière soi (noisette avec Riri), F plein écran. Ni ZQSD ni souris.
 - `input.js` : clavier et tactile (accélération automatique au doigt). `manette.js` : manette (Xbox, PlayStation, Switch ; `input.poll` à chaque image, `input.onPad` pour les menus). Le dernier appareil utilisé prend la main. `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `PERSOS`.
 - `polices.js` : Darumadrop One pour le titre, Fredoka pour tout le reste, textures comprises (choix de l'utilisateur, qui n'aimait pas Crimson Text) ; `taille` réduit un texte peint trop large ; paquets `@fontsource`, aucun appel à Google.

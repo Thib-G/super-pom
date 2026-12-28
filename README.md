@@ -12,7 +12,10 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 
 ### Sur la piste
 
-- **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Plus le dérapage est long, plus le turbo dure.
+- **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Un arc sous le kart et la couleur des étincelles montrent la charge : bleu, orange, violet. Plus elle est haute, plus le turbo dure.
+- **Départ canon :** appuyer sur saut pile au moment de « Partez ! ». Trop tôt, le kart patine.
+- **Aspiration :** rester juste derrière un kart pendant un peu plus d'une seconde donne un petit turbo.
+- **Figures :** après un tremplin, appuyer sur saut en l'air ; le turbo vient à l'atterrissage.
 - **Caisses :** un turbo, un cœur, 3 bananes ou noisettes, ou un posto pour Riri.
 - **Cœurs :** on part avec 1, et on en garde 3 au plus. Un cœur encaisse un coup ; sans cœur, c'est le tête-à-queue.
 - **Accélérateurs** au sol : un turbo. **Hors de la route :** on ralentit. **Crevasses :** il faut les sauter ; si on tombe, on ressort de l'autre côté, presque arrêté.

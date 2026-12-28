@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TEXTE } from './polices.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createBananas } from './bananas.js';
-import { D, buildKart, drive, pose } from './karts.js';
+import { D, buildKart, drive, pose, sparkOf } from './karts.js';
 import { buildMesh, createMonsters, updateSpikes } from './monsters.js';
 import { sounds } from './audio.js';
 import { hasard } from './hasard.js';
@@ -20,6 +20,11 @@ export const T = {
   eatBite: 0.18, eatSafe: 0.3, eatEnd: 0.42, eatRest: 0.12, eatReach: 6, eatMax: 3,
   postos: 3, postoTime: 3, // postos par tour, et leur durée
   crushBoost: 0.8, eatBoost: 0.5, padBoost: 1.1, boxBoost: 1.4,
+  // Départ canon : saut appuyé entre 0,35 s avant et 0,25 s après « Partez ! » ; dans la seconde d'avant, c'est trop tôt
+  startEarly: 1, startBefore: 0.35, startAfter: 0.25, startBoost: 1.2, startStall: 0.9,
+  // Aspiration : rester dans le sillage d'un kart, entre near et far mètres derrière lui
+  draftNear: 2.5, draftFar: 13, draftWide: 1.7, draftSpeed: 14, draftTime: 1.2, draftBoost: 0.9, draftRest: 2.5,
+  trickAir: 0.12, trickBoost: 0.8, // figure en l'air après un tremplin
   boxBack: 5, monsterBack: 7,
 };
 const RACERS = {
@@ -47,6 +52,27 @@ function makeCrate() {
   return { geo: new RoundedBoxGeometry(1.35, 1.35, 1.35, 4, 0.22), mat: new THREE.MeshStandardMaterial({ map: face, roughness: 0.2, transparent: true, opacity: 0.86, envMapIntensity: 2 }) };
 }
 const makeBubble = () => new THREE.Mesh(new THREE.SphereGeometry(2.25, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.28, depthWrite: false }));
+
+// Arc de charge du dérapage, au sol autour du kart du joueur
+const TINTS = [0xffffff, 0x4fc3ff, 0xff9a1f, 0xc46bff], ARC = 48;
+let arc;
+function gauge() {
+  if (!arc) {
+    arc = new THREE.Mesh(new THREE.RingGeometry(1.95, 2.25, ARC, 1, -Math.PI * 0.8, Math.PI * 1.6).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    arc.position.y = 0.24;
+    arc.renderOrder = 2; // après la route, dont les bords sont transparents
+  }
+  arc.visible = false;
+  return arc;
+}
+function showGauge(k) {
+  const spark = sparkOf(k), from = spark ? D.sparks[spark - 1][0] : 0, to = D.sparks[spark]?.[0];
+  k.gauge.visible = !!k.drift && k.air < 0.15;
+  if (!k.gauge.visible) return;
+  const half = Math.ceil(ARC / 2 * (to ? Math.min(1, (k.driftTime - from) / (to - from)) : 1)); // s'ouvre depuis l'arrière, vers la caméra
+  k.gauge.geometry.setDrawRange(6 * (ARC / 2 - half), 12 * half);
+  k.gauge.material.color.setHex(TINTS[Math.min(3, spark + 1)]);
+}
 
 // Le prénom, au-dessus du kart de l'autre joueur
 function label(name) {
@@ -86,8 +112,9 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       spin: 0, spinTime: 1, squashed: false, safe: 0, press: 1, pitch: 0, roll: 0, yaw: 0,
       hearts: human ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
       stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: id === 'riri' ? T.postos : 0,
+      late: 0, stall: 0, launch: 0, draft: 0, draftRest: 0, flight: false, trick: 0, trickSide: 1,
       dist: s, lap: 1, place: i + 1, finished: 0, auto: !human,
-      ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, nut: 8 + hasard() * 6, stuck: 0 },
+      ai: { lane: (hasard() - 0.5) * 6, timer: 1 + hasard() * 2, fire: 6 + hasard() * 6, nut: 8 + hasard() * 6, stuck: 0, trick: false },
       spikes: id === 'epineux' ? { spikeTime: 1, spikeOut: 1, age: 0, object: rider } : null,
     };
     if (id === 'riri') {
@@ -95,7 +122,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       k.bubble.position.y = 1.3; k.bubble.visible = false; object.add(k.bubble);
     }
     race.karts.push(k);
-    if (human && seat === me) race.player = k;
+    if (human && seat === me) { race.player = k; k.gauge = gauge(); tilt.add(k.gauge); }
     else if (human) { const tag = label(k.name); tag.position.y = def.height + 0.7; object.add(tag); race.tags.push(tag); }
   });
   const { player, karts } = race, humans = karts.filter((k) => k.human);
@@ -153,7 +180,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   function hit(k, { squashed = false, by = null } = {}) {
     if (k.posto > 0 || k.safe > 0 || k.finished) return false;
     effects.burst(lift(k.pos, 1), [0xffffff, 0xffe14d], 14, 7, 0.16);
-    k.stomp = k.eat = k.pound = k.throwTimer = 0;
+    k.stomp = k.eat = k.pound = k.throwTimer = k.trick = k.draft = 0; k.flight = false;
     if (isPlayer(k)) shake(0.6);
     if (k.hearts > 0) {
       k.hearts--; k.safe = 1.4;
@@ -176,7 +203,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     k.pos.copy(track.point(s)).y += 2.2; k.proj = track.project(k.pos.x, k.pos.z); k.heading = track.heading(s);
     k.vel.set(Math.sin(k.heading) * 7, 0, Math.cos(k.heading) * 7);
     k.dist += ahead(s0, k.proj.s);
-    k.ground = k.proj.y; k.grounded = false; k.pound = k.stomp = k.drift = k.driftTime = k.boost = k.spin = 0; k.safe = Math.max(k.safe, 1.4);
+    k.ground = k.proj.y; k.grounded = false; k.flight = false; k.pound = k.trick = k.stomp = k.drift = k.driftTime = k.boost = k.spin = 0; k.safe = Math.max(k.safe, 1.4);
   }
   const spiky = (m) => m.spiky || m.spikes?.spiky;
   // Peut-il écraser ça ? Piquants sortis, il faut dépenser le Super Gros Pied (une fois par attaque)
@@ -396,6 +423,40 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     }
   }
 
+  // Aspiration : dans le sillage d'un kart, l'élan monte ; au bout, un petit turbo
+  function draft(k, dt) {
+    k.draftRest = Math.max(0, k.draftRest - dt);
+    const inWake = !k.draftRest && !k.boost && !k.spin && !k.finished && k.speed > T.draftSpeed && karts.some((o) => {
+      if (o === k || o.speed < T.draftSpeed || Math.abs(o.proj.lat - k.proj.lat) > T.draftWide || Math.abs(o.pos.y - k.pos.y) > 2) return false;
+      const d = ahead(k.proj.s, o.proj.s);
+      return d > T.draftNear && d < T.draftFar;
+    });
+    k.draft = inWake ? k.draft + dt : Math.max(0, k.draft - 2 * dt);
+    if (k.draft > T.draftTime) { k.draft = 0; k.draftRest = T.draftRest; turbo(k, T.draftBoost, isPlayer(k) && 'Aspiration !'); }
+  }
+  // Figure : Saut en l'air, après un tremplin. Le turbo vient à l'atterrissage.
+  const onRamp = (k) => track.ramps.some((r) => { const d = ahead(r.s, k.proj.s); return d > r.len * 0.4 && d < r.len + 5 && Math.abs(k.proj.lat - r.lat) < r.w / 2 + 1; });
+  function trick(k, c, dt) {
+    if (k.trick) k.trick += dt;
+    else if (k.flight && c.jump && k.air > T.trickAir && !k.pound && !k.spin) {
+      k.trick = 1e-6; k.trickSide = c.steer < 0 ? 1 : -1;
+      k.hero?.jump(); loud(k, 'trick');
+    }
+  }
+  // Départ canon : seul le premier appui compte
+  function launch(k, c) {
+    if (k.launch || !c.jump) return false;
+    const t = race.started ? -race.time : race.countdown;
+    if (t > T.startEarly || t < -T.startAfter) return false;
+    k.launch = t > T.startBefore ? -1 : 1;
+    if (race.started) liftOff(k);
+    return true;
+  }
+  function liftOff(k) {
+    if (k.launch > 0) turbo(k, T.startBoost, isPlayer(k) && 'Départ canon !');
+    else if (k.launch < 0) { k.stall = T.startStall; if (isPlayer(k)) { say('Trop tôt, ça patine !'); sounds.skid(); } }
+  }
+
   // --- Pilotage automatique
   let lead = 0; // le joueur le mieux placé
   function pilot(k, dt) {
@@ -415,12 +476,13 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     for (let d = 4; d < 26; d += 4) sharp = Math.max(sharp, Math.abs(track.curvature(s + d)));
     const vmax = sharp > 0 ? (D.turn * 0.98) / sharp : 99;
     // L'écart avec le joueur se resserre un peu, dans les deux sens
-    k.pace = k.human ? 0.96 : k.skill + clamp((lead - k.dist) / 500, -0.07, 0.06);
+    k.pace = k.human ? 0.96 : k.skill + clamp((lead - k.dist) / 500, -0.1, 0.06);
     ai.stuck = race.started && k.speed < 2 && k.spin <= 0 ? ai.stuck + dt : 0;
     if (ai.stuck > 1.6) { ai.stuck = 0; k.pos.copy(track.point(s, 0)); k.heading = track.heading(s); k.vel.set(0, 0, 0); k.proj = track.project(k.pos.x, k.pos.z); }
 
     const c = { steer: clamp(-diff * 2.8, -1, 1), gas: k.speed < vmax, brake: k.speed > vmax + 4 };
     if (k.finished) return c;
+    if (k.flight && ai.trick && k.air > 0.25) { ai.trick = false; c.jump = true; }
     ai.fire -= dt;
     if (k.id === 'pom') {
       if (ai.fire <= 0 && k.ammo > 0) { const m = aim(k); if (m?.kart) { c.fire = true; ai.fire = 6 + hasard() * 7; } }
@@ -439,9 +501,12 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     const back = (x, y, z) => new THREE.Vector3(x, y, z).applyEuler(new THREE.Euler(0, k.heading + k.yaw, 0)).add(k.pos);
     if (k.boost > 0) for (const e of k.kart.exhaust) if (Math.random() < 34 * dt) effects.burst(back(e.x, e.y, e.z - 0.25), [0xffe14d, 0xff8a1f, 0xff5722], 1, 3, 0.24, 0.4);
     if (k.drift && k.grounded && Math.random() < 50 * dt) {
-      const c = k.driftTime > D.spark2 ? [0xff8a1f, 0xffe14d] : k.driftTime > D.spark1 ? [0x5fc8ff, 0xffffff] : [0xd8cbb4];
-      for (const s of [-1, 1]) effects.burst(back(s * 1.05, 0.12, -1.15), c, 1, 4, 0.13);
+      const spark = sparkOf(k), c = [[0xd8cbb4], [0x4fc3ff, 0xffffff], [0xff8a1f, 0xffe14d], [0xb44dff, 0xff8df2]][spark];
+      for (const s of [-1, 1]) effects.burst(back(s * 1.05, 0.12, -1.15), c, 1, 4 + spark, 0.11 + 0.025 * spark);
     }
+    if (k.stall > 0 && race.started) for (const s of [-1, 1]) effects.burst(back(s, 0.15, -1.3), [0xd8cbb4, 0xb8ab94], 1, 4, 0.3);
+    if (k.trick && Math.random() < 40 * dt) effects.burst(lift(k.pos, 0.8), [0xffe14d, 0xff8df2, 0x7fe0ff], 1, 4, 0.14);
+    if (k.draft > 0.25 && Math.random() < 90 * dt) effects.wind(back((Math.random() - 0.5) * 3.4, 0.4 + Math.random() * 2, 2.5 + Math.random() * 2), k.vel);
     if (k.grounded && Math.abs(k.proj.lat) > track.half && Math.abs(k.speed) > 6 && Math.random() < 26 * dt) effects.burst(back((Math.random() - 0.5) * 1.8, 0.1, -1.2), track.def.dust ?? [0x8a7350, 0x6f8a45], 1, 4, 0.2);
   }
 
@@ -451,7 +516,12 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     if (!race.started) {
       const before = Math.ceil(race.countdown);
       race.countdown -= dt;
-      if (race.countdown <= 0) { race.started = true; sounds.go(); say('Partez !'); } else if (Math.ceil(race.countdown) < before && race.countdown < 3) { sounds.beep(); say(String(Math.ceil(race.countdown))); }
+      if (race.countdown <= 0) { race.started = true; sounds.go(); say('Partez !');
+        for (const k of karts) {
+          if (k.auto) k.launch = hasard() < 0.25 ? 1 : 0; // l'ordinateur en réussit parfois un
+          liftOff(k);
+        }
+      } else if (Math.ceil(race.countdown) < before && race.countdown < 3) { sounds.beep(); say(String(Math.ceil(race.countdown))); }
     } else race.time += dt;
 
     lead = Math.max(...humans.map((k) => k.dist));
@@ -459,12 +529,21 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       k.spin = Math.max(0, k.spin - dt); k.safe = Math.max(0, k.safe - dt);
       const control = controls[k.seat] ?? REST;
       let c = k.auto || k.finished || control.auto ? pilot(k, dt) : control;
+      if (!k.auto && !control.auto && launch(k, c)) c = { ...c, jump: false };
       if (!race.started) c = { steer: c.steer, gas: false };
+      else if (k.stall > 0) { k.stall -= dt; c = { ...c, gas: false, jump: false }; }
+      trick(k, c, dt);
+      const flying = !k.grounded;
       attack(k, race.started ? c : {}, dt);
       const s0 = k.proj.s, ev = drive(k, race.started ? c : { steer: 0, brake: Math.abs(k.speed) > 0.1 }, dt, track);
       k.dist += ahead(s0, k.proj.s);
       k.air = k.grounded ? 0 : k.air + dt;
       if (track.gapAt(k.proj.s) && k.pos.y < k.proj.y - 1.4) rescue(k);
+      if (k.grounded) k.flight = false;
+      else if (!flying && onRamp(k)) { k.flight = true; k.ai.trick = k.auto && hasard() < 0.45; }
+      if (ev.land !== undefined && k.trick) { k.trick = 0; if (!k.pound && !k.spin) turbo(k, T.trickBoost, isPlayer(k) && 'Belle figure !'); }
+      if (ev.spark && isPlayer(k)) sounds.spark(ev.spark);
+      draft(k, dt);
       if (ev.jump) { k.hero?.jump(); if (isPlayer(k)) sounds.jump(); }
       if (ev.boost && isPlayer(k)) sounds.boost();
       if (ev.wall && isPlayer(k)) { sounds.bump(); shake(Math.min(0.4, ev.wall / 25)); }
@@ -509,6 +588,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     for (const k of karts) {
       pose(k, dt, track, clock);
       k.object.visible = k.safe <= 0 || k.spin > 0 || Math.floor(k.safe * 14) % 2 === 0;
+      if (k.gauge) showGauge(k);
       if (k.bubble) k.bubble.visible = k.posto > 0 && (k.posto > 0.7 || Math.floor(k.posto * 12) % 2 === 0); // clignote avant la fin
       k.hero?.update(dt, { moving: false, grounded: k.air < 0.12, vy: k.vel.y, pounding: k.pound > 0, stomping: k.stomp > 0, eating: k.eat > 0, posto: k.posto > 0, superFoot: superReady(k) || (k.pound > 0 && k.strike.super) });
       if (!k.hero) { const b = 1 + 0.05 * Math.sin(clock * 9 + k.radius * 40); k.rider.scale.set(1.12 / b, 1.12 * b, 1.12 / b); k.rider.rotation.z = -k.steer * 0.2; }
