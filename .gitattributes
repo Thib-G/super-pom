@@ -1,0 +1,2 @@
+# Lancés sous Linux : jamais de fins de ligne Windows
+*.sh text eol=lf
