@@ -1,8 +1,10 @@
-name: Publier sur GitHub Pages
+# L'ancienne adresse, thib.goelff.be/super-pom/, ne sert plus qu'à renvoyer vers super-pom.goelff.be
+name: Rediriger l'ancienne adresse
 
 on:
   push:
     branches: [main]
+    paths: ['ancienne-adresse/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,15 +24,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: ancienne-adresse
       - id: deploy
         uses: actions/deploy-pages@v5

@@ -16,7 +16,7 @@ export default defineConfig({
   plugins: [memeCalcul],
   // En ligne, les deux joueurs doivent avoir exactement la même version
   define: { __VERSION__: JSON.stringify(process.env.NODE_ENV === 'development' ? 'dev' : process.env.GITHUB_SHA ?? String(Date.now())) },
-  base: './', // chemins relatifs : GitHub Pages sert le jeu sous /super-pom/
+  base: './', // chemins relatifs : le jeu marche dans n'importe quel dossier
   build: {
     rolldownOptions: { input: ['index.html', 'singe.html'] },
     chunkSizeWarningLimit: 900, // Three.js
