@@ -1,8 +1,66 @@
-# Super Pom
+# Super Pom Kart
 
-Un petit jeu 3D dont le héros est Pom, un singe en peluche. Il avance par bonds, lance des bananes explosives et écrase les monstres avec ses gros pieds.
+Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et Riri le hérisson.
 
-**Jouer : https://super-pom.goelff.be/**
+**Jouer : https://super-pom.goelff.be/** (gratuit, dans le navigateur, sur ordinateur ou téléphone)
 
-En local : `npm install`, puis `npm run dev`.
-Pom est modélisé, texturé et animé dans Blender par `modele/build_pom.py`.
+## Règles du jeu
+
+**Le but :** finir premier après 3 tours, contre 5 autres karts. Quatre circuits : jungle, forêt, Charleroi (le petit ring R9) et Chamonix, avec sa glace et ses crevasses. Le meilleur temps est gardé pour chaque circuit et chaque personnage, et on peut revoir la course à l'arrivée.
+
+**Seul ou à deux :** en ligne, l'un crée une partie et envoie le code de 5 lettres ou le lien à l'autre. L'ordinateur conduit les 4 karts restants. Ces temps-là ne comptent pas dans les records.
+
+### Sur la piste
+
+- **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Plus le dérapage est long, plus le turbo dure.
+- **Caisses :** un turbo, un cœur, 3 bananes ou noisettes, ou un posto pour Riri.
+- **Cœurs :** on part avec 1, et on en garde 3 au plus. Un cœur encaisse un coup ; sans cœur, c'est le tête-à-queue.
+- **Accélérateurs** au sol : un turbo. **Hors de la route :** on ralentit. **Crevasses :** il faut les sauter ; si on tombe, on ressort de l'autre côté, presque arrêté.
+- **Monstres :** les toucher fait mal, sauf en plein turbo ; seules les limaces, présentes avec Riri, sont inoffensives. Les épineux sortent leurs piquants 2 secondes, puis les rentrent 2 secondes : piquants sortis, même le turbo ne protège pas.
+
+### Pom
+
+- **Bananes :** 3 au départ, 6 au plus. Elles explosent, et peuvent se poser derrière soi.
+- **Gros pieds :** il écrase ce qui est devant lui, ou tout autour s'il attaque en l'air. Écraser donne un petit turbo.
+- **Super Gros Pied :** après 3 sauts + écrasements réussis, il peut écraser une fois un épineux aux piquants sortis. Sinon, c'est lui qui se pique.
+
+### Riri
+
+- **Gloup ! :** il mange jusqu'à 3 monstres d'un coup et mord les karts, ce qui donne un petit turbo. Manger une limace lui donne un cœur. Les épineux ne se mangent que piquants rentrés.
+- **Posto :** sa place, où il est invincible pendant 3 secondes. Les monstres qu'il touche sont éjectés et les karts partent en tête-à-queue. Il en a 3, rendus à chaque tour.
+- **Noisettes :** comme les bananes de Pom, 3 au départ et 6 au plus.
+
+### Commandes
+
+| | Clavier | Manette (Xbox) | Téléphone |
+|---|---|---|---|
+| Conduire | flèches | stick, RT et LT | pouce gauche, accélération automatique |
+| Sauter, déraper | Espace | A | Saut |
+| Banane (Pom), manger (Riri) | C | X | 🍌 ou 😋 |
+| Gros pieds (Pom), posto (Riri) | V | B | Pieds ou Posto |
+| Banane derrière soi (Pom), noisette (Riri) | B | en freinant : X (Pom) ; Y (Riri) | 🌰 (Riri) |
+| Pause | Échap | Menu | bouton pause |
+| Plein écran | F | | |
+
+En freinant, la banane ou la noisette part derrière soi, quelle que soit la commande.
+
+## Où sont les circuits ?
+
+Nulle part sous forme de fichiers 3D ou d'images : le jeu les fabrique au chargement. Un circuit est une liste de points avec quelques réglages (relief, ponts, tremplins, tunnels), et le code en tire la route, le terrain, les arbres, les bâtiments et les montagnes. Même les textures (herbe, écorce, glace) sont peintes par le code.
+
+Les quatre circuits et tout le code du jeu tiennent ainsi dans environ 72 Ko compressés. Les deux peluches pèsent presque tout le reste : environ 10 Mo de modèles, car chaque tache et chaque mèche ont été refaites dans Blender d'après des photos.
+
+| Fichier | Contenu |
+|---|---|
+| `src/traces.js` | le tracé et les réglages de chaque circuit |
+| `src/track.js` | la route et le terrain |
+| `src/monde.js`, `nature.js`, `ville.js`, `montagne.js` | les décors |
+| `src/textures.js` | les textures |
+| `src/race.js` | les règles de la course |
+| `modele/build_pom.py`, `modele/build_riri.py` | les peluches |
+
+## Lancer le jeu chez soi
+
+`npm install`, puis `npm run dev`. L'installation du serveur est décrite dans `serveur/README.md`.
+
+Tracé du ring de Charleroi et position des sommets : © contributeurs OpenStreetMap.
