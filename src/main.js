@@ -14,6 +14,7 @@ import { CODE, cleanCode, cleanName } from './reseau.js';
 import { createSalon } from './salon.js';
 import { LOW } from './textures.js';
 import { TRACES } from './traces.js';
+import { OBJETS } from './objets.js';
 
 const STEP = 1 / 60, CIRCUITS = Object.keys(TRACES);
 const CAMERA = { pom: { back: 7.2, up: 3.5, look: 1.5 }, riri: { back: 8.6, up: 4.4, look: 1.9 } };
@@ -26,7 +27,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0 };
 let world = null, race = null, heroes = {}, busy = true;
@@ -79,6 +80,12 @@ function showHud() {
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
   const items = k.id === 'pom' ? row('🍌', k.ammo, T.ammo) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('🌰', k.ammo, T.ammo) + row('💤', k.postos, T.postos);
+  if (shown.objet !== k.item) {
+    shown.objet = k.item;
+    const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]');
+    ui.objet.hidden = pad.hidden = !o;
+    if (o) { ui.objet.querySelector('b').textContent = pad.querySelector('b').textContent = o.icon; ui.objet.querySelector('span').textContent = o.nom; pad.setAttribute('aria-label', o.nom); }
+  }
   if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', k.id === 'pom' && k.charge >= T.superHits); }
 }
 

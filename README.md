@@ -16,7 +16,7 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 - **Départ canon :** appuyer sur saut pile au moment de « Partez ! ». Trop tôt, le kart patine.
 - **Aspiration :** rester juste derrière un kart pendant un peu plus d'une seconde donne un petit turbo.
 - **Figures :** après un tremplin, appuyer sur saut en l'air ; le turbo vient à l'atterrissage.
-- **Caisses :** un turbo, un cœur, 3 bananes ou noisettes, ou un posto pour Riri.
+- **Caisses :** une banane ou une noisette, et un objet que l'on garde pour s'en servir au bon moment. On n'en porte qu'un ; les derniers reçoivent les plus forts.
 - **Cœurs :** on part avec 1, et on en garde 3 au plus. Un cœur encaisse un coup ; sans cœur, c'est le tête-à-queue.
 - **Accélérateurs** au sol : un turbo. **Hors de la route :** on ralentit. **Crevasses :** il faut les sauter ; si on tombe, on ressort de l'autre côté, presque arrêté.
 - **Monstres :** les toucher fait mal, sauf en plein turbo ; seules les limaces, présentes avec Riri, sont inoffensives. Les épineux sortent leurs piquants 2 secondes, puis les rentrent 2 secondes : piquants sortis, même le turbo ne protège pas.
@@ -33,6 +33,17 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 - **Posto :** sa place, où il est invincible pendant 3 secondes. Les monstres qu'il touche sont éjectés et les karts partent en tête-à-queue. Il en a 3, rendus à chaque tour.
 - **Noisettes :** comme les bananes de Pom, 3 au départ et 6 au plus.
 
+### Objets
+
+| Objet | Effet |
+|---|---|
+| 🌶️ Piment | un gros turbo |
+| ❤️ Cœur | protège d'un coup |
+| 🍯 Miel | une flaque derrière soi, qui ralentit et fait glisser |
+| 🐝 Abeille | poursuit le kart juste devant ; un cœur, le posto ou la grosse voix en protègent |
+| 📢 Grosse voix | repousse les karts et les monstres proches, chasse les abeilles, les projectiles et le miel |
+| ⛈️ Orage | ralentit tous ceux qui sont devant ; seulement pour les derniers |
+
 ### Commandes
 
 | | Clavier | Manette (Xbox) | Téléphone |
@@ -42,6 +53,7 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 | Banane (Pom), manger (Riri) | C | X | 🍌 ou 😋 |
 | Gros pieds (Pom), posto (Riri) | V | B | Pieds ou Posto |
 | Banane derrière soi (Pom), noisette (Riri) | B | en freinant : X (Pom) ; Y (Riri) | 🌰 (Riri) |
+| Objet | N | LB | bouton jaune |
 | Pause | Échap | Menu | bouton pause |
 | Plein écran | F | | |
 

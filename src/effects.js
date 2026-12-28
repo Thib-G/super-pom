@@ -22,6 +22,7 @@ export function createEffects(scene) {
 
   const rings = [], sphereGeo = new THREE.SphereGeometry(1, 20, 14), ringGeo = new THREE.TorusGeometry(1, 0.07, 6, 40);
   ringGeo.rotateX(Math.PI / 2);
+  const zig = new THREE.CatmullRomCurve3([[0, 5], [0.9, 2.6], [-0.7, 1.4], [0.6, -1.2], [-0.5, -2.4], [0.1, -5]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.05), boltGeo = new THREE.TubeGeometry(zig, 30, 0.14, 6);
   let next = 0;
   const m4 = new THREE.Matrix4(), stretch = new THREE.Vector3();
 
@@ -66,6 +67,13 @@ export function createEffects(scene) {
       expand(ringGeo, pos, radius, 0.35, 0xffb52e);
       light.position.copy(pos).y += 1;
       light.intensity = 220;
+    },
+    // Éclair : une colonne claire et mince, sans éblouir tout l'écran
+    bolt(pos) {
+      const p = pos.clone();
+      p.y += 5;
+      expand(boltGeo, p, 1, 0.45, 0xe8f4ff);
+      burst(pos, [0xffffff, 0x9fd0ff], 16, 7, 0.16);
     },
     shockwave(pos, radius) {
       const p = pos.clone();

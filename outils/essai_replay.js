@@ -5,7 +5,7 @@ export function conduire(g) { // commandes d'un joueur imaginaire : virages, dé
   g.input.control = () => {
     const k = g.race.player, t = g.race.track; n++;
     const to = t.point(k.proj.s + 8 + Math.max(0, k.speed) * 0.5, Math.sin(n / 300) * 4), d = Math.atan2(to.x - k.pos.x, to.z - k.pos.z) - k.heading;
-    return { steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(d), Math.cos(d)) * 2.8 + Math.random() * 0.05)), gas: true, brake: false, back: n % 700 > 500, jump: n % 400 === 301 || (!g.race.started && g.race.countdown < 0.2) || (k.flight && k.air > 0.2), hold: n % 400 > 300, fire: n % 130 === 0, power: n % 210 === 0, drop: n % 170 === 0 };
+    return { steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(d), Math.cos(d)) * 2.8 + Math.random() * 0.05)), gas: true, brake: false, back: n % 700 > 500, jump: n % 400 === 301 || (!g.race.started && g.race.countdown < 0.2) || (k.flight && k.air > 0.2), hold: n % 400 > 300, fire: n % 130 === 0, power: n % 210 === 0, drop: n % 170 === 0, item: n % 90 === 0 };
   };
 }
 export async function essai(circuit, hero) {

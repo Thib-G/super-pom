@@ -16,7 +16,7 @@ const NETWORK = { config: { iceServers: [
 ] } };
 
 // --- Une commande tient sur 16 bits : volant de -127 à 127, puis les boutons
-const FLAGS = ['gas', 'brake', 'jump', 'hold', 'fire', 'power', 'drop'];
+const FLAGS = ['gas', 'brake', 'jump', 'hold', 'fire', 'power', 'drop', 'item'];
 export function encode(c) {
   let v = Math.round(Math.max(-1, Math.min(1, c.steer || 0)) * 127) + 128;
   FLAGS.forEach((f, i) => { if (c[f]) v |= 256 << i; });

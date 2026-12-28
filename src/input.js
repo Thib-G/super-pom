@@ -1,5 +1,5 @@
 // Clavier, tactile et manette.
-// e.code désigne la position physique ; C, V, B et F sont au même endroit en AZERTY et en QWERTY.
+// e.code désigne la position physique ; C, V, B, N et F sont au même endroit en AZERTY et en QWERTY.
 import { createPad } from './manette.js';
 
 const STICK_RADIUS = 56, DEAD_ZONE = 0.14;
@@ -9,7 +9,7 @@ export function createInput() {
   const input = { enabled: false, touch: false, pad: false };
   const map = {
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    Space: 'jump', KeyC: 'throw', KeyV: 'pound', KeyB: 'drop',
+    Space: 'jump', KeyC: 'throw', KeyV: 'pound', KeyB: 'drop', KeyN: 'item',
   };
   const down = (a) => { held.add(a); pressed.add(a); };
 
@@ -116,7 +116,7 @@ export function createInput() {
       steer: Math.max(-1, Math.min(1, (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + move.x + pad.steer)),
       gas: !brake && (input.touch || pad.gas || y > 0.2), brake, back: brake,
       jump: input.take('jump'), hold: held.has('jump'),
-      fire: input.take('throw'), power: input.take('pound') || (alt && !riri), drop: input.take('drop') || (alt && riri),
+      fire: input.take('throw'), power: input.take('pound') || (alt && !riri), drop: input.take('drop') || (alt && riri), item: input.take('item'),
     };
   };
   input.take = (a) => pressed.delete(a); // vrai une seule fois par appui

@@ -45,6 +45,14 @@ export function createBananas(scene, track) {
   const add = (b, from) => { b.object = (b.owner.id === 'riri' ? nutMesh : bananaMesh)(1.5); b.object.position.copy(from); b.age = 0; b.hint = track.project(from.x, from.z).i; scene.add(b.object); list.push(b); };
   return {
     list,
+    // Balaie tout ce qui est près de pos, sauf ce qui vient de keep
+    sweep(pos, radius, keep, onGone) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const b = list[i], p = b.object.position;
+        if (b.owner === keep || Math.hypot(p.x - pos.x, p.z - pos.z) > radius) continue;
+        scene.remove(b.object); list.splice(i, 1); onGone(p.clone());
+      }
+    },
     clear() { for (const b of list) scene.remove(b.object); list.length = 0; },
     // Lance en cloche pour retomber sur target au bout de T secondes ; mine : attend sur la piste
     launch(owner, from, target, T, mine = false) {

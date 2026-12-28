@@ -35,6 +35,10 @@
   #items i { font-style: normal; opacity: .4; filter: grayscale(1); }
   #items b { color: #ffe14d; }
   #hearts { color: #ff4d5e; font-size: 30px; line-height: 1; }
+  #objet { justify-self: start; display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 4px 12px 4px 8px; border-radius: 14px; border: 3px solid #ffe14d; background: #3b2413a6; font-size: 20px; }
+  #objet b { font-size: 34px; line-height: 1.1; text-shadow: none; }
+  #objet kbd { font: inherit; font-size: 16px; padding: 0 8px; border-radius: 6px; background: #ffe14d; color: #3b2413; text-shadow: none; }
+  .touch #objet { display: none; }
   #map { position: absolute; top: 12px; right: 16px; width: 170px; height: 170px; }
   #banner { position: absolute; top: 24%; width: 100%; text-align: center; font-size: clamp(48px, 11vw, 104px); opacity: 0; color: #ffe14d; text-shadow: 0 5px 0 #3b2413; }
   #toast { position: absolute; top: 16%; width: 100%; text-align: center; font-size: clamp(20px, 3.4vw, 32px); opacity: 0; }
@@ -51,7 +55,9 @@
   .pad[data-action=jump] { width: 96px; height: 96px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
   .pad[data-action=throw] { right: calc(124px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
   .pad[data-action=drop] { right: calc(118px + env(safe-area-inset-right)); bottom: calc(112px + env(safe-area-inset-bottom)); }
-  .pad[data-action=throw] b, .pad[data-action=drop] b { font-size: 34px; }
+  .pad[data-action=item] { right: calc(26px + env(safe-area-inset-right)); bottom: calc(222px + env(safe-area-inset-bottom)); border-color: #ffe14d; }
+  .pad[data-action=throw] b, .pad[data-action=drop] b, .pad[data-action=item] b { font-size: 34px; }
+  @media (max-height: 520px) { .pad[data-action=item] { right: calc(212px + env(safe-area-inset-right)); bottom: calc(66px + env(safe-area-inset-bottom)); } }
   .pad[data-action=pound] { right: calc(26px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
   #pause { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; width: 48px; height: 40px; margin-left: -24px; padding: 0; border-radius: 12px; font-size: 16px; background: #3b2413a6; color: #fff; }
   .touch #info { font-size: 17px; top: 10px; left: 14px; }
@@ -64,7 +70,7 @@
   #replay input { flex: 1 0 100%; margin: 0; height: 24px; accent-color: #ffe14d; cursor: pointer; }
   #replay button { font-size: 17px; padding: 8px 14px; background: #3b2413d9; color: #fff; }
   #replay #rplay { background: #ffe14d; color: #3b2413; min-width: 92px; }
-  .replay :is(#items, #hearts) { display: none; }
+  .replay :is(#items, #hearts, #objet) { display: none; }
   body.replay:not(.touch) #place { bottom: auto; top: 84px; font-size: 64px; }
   @media (max-width: 480px) { #replay button { font-size: 15px; padding: 8px 10px; } }
   /* Menus */
@@ -130,7 +136,7 @@
 </head>
 <body>
 <div id="hud" hidden>
-  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div></div>
+  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div><div id="objet" hidden><b></b><span></span><kbd class="souris">N</kbd><kbd class="a-manette" data-touche="item">LB</kbd></div></div>
   <div id="place"></div><canvas id="map" width="340" height="340"></canvas><div id="banner"></div><div id="toast" role="status"></div>
 </div>
 <div id="touch">
@@ -139,6 +145,7 @@
   <button class="pad" data-action="pound"><b class="pour-pom">🦶</b><b class="pour-riri">💤</b><span class="pour-pom">Pieds</span><span class="pour-riri">Posto</span></button>
   <button class="pad" data-action="throw" aria-label="Lancer une banane"><b class="pour-pom">🍌</b><b class="pour-riri">😋</b></button>
   <button class="pad pour-riri" data-action="drop" aria-label="Lancer une noisette"><b>🌰</b></button>
+  <button class="pad" data-action="item" hidden><b></b></button>
   <button id="pause" aria-label="Pause">❚❚</button>
 </div>
 <div id="replay" role="group" aria-label="Replay" hidden>
@@ -180,6 +187,7 @@
     <dt>C</dt><dd class="pour-pom">banane explosive</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
     <dt>V</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
     <dt>B</dt><dd class="pour-pom">banane posée derrière toi</dd><dd class="pour-riri">noisette explosive (en freinant : derrière toi)</dd>
+    <dt>N</dt><dd>l'objet trouvé dans une caisse</dd>
     <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
     <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
     <dt>Astuces</dt><dd>saut pile sur « Partez ! » : départ canon ; saut en l'air après un tremplin : figure</dd>
@@ -193,12 +201,14 @@
     <dt data-touche="throw">X</dt><dd class="pour-pom">banane explosive (en freinant : derrière toi)</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
     <dt data-touche="pound">B</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
     <dt class="pour-riri" data-touche="alt">Y</dt><dd class="pour-riri">noisette explosive (en freinant : derrière toi)</dd>
+    <dt data-touche="item">LB</dt><dd>l'objet trouvé dans une caisse</dd>
     <dt>Astuces</dt><dd>saut pile sur « Partez ! » : départ canon ; saut en l'air après un tremplin : figure</dd>
     <dt data-touche="start">Menu</dt><dd>pause</dd>
   </dl>
   <dl class="doigts">
     <dt>Pouce gauche</dt><dd>tourner ; vers le bas : freiner</dd>
     <dt>Saut</dt><dd>maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
+    <dt>Bouton jaune</dt><dd>l'objet trouvé dans une caisse</dd>
     <dt class="pour-pom">🍌</dt><dd class="pour-pom">banane explosive</dd>
     <dt class="pour-riri">😋</dt><dd class="pour-riri">mange les monstres, mord les karts</dd>
     <dt class="pour-riri">🌰</dt><dd class="pour-riri">noisette explosive</dd>
