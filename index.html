@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Super Pom Kart</title>
+<meta name="description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt et Charleroi ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
+<!-- Aperçu quand on partage le lien : adresses complètes obligatoires -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Super Pom Kart">
+<meta property="og:title" content="Super Pom Kart">
+<meta property="og:description" content="Fonce avec Pom le singe et Riri le hérisson dans la jungle, la forêt et Charleroi ! Un jeu de kart gratuit, au clavier, au doigt ou à la manette.">
+<meta property="og:url" content="https://thib.goelff.be/super-pom/">
+<meta property="og:locale" content="fr_BE">
+<meta property="og:image" content="https://thib.goelff.be/super-pom/partage.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pom le singe dans son kart banane et Riri le hérisson dans son kart rondin, en course dans la jungle">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd8ef; font-family: "Crimson Text", Georgia, serif; font-size-adjust: .5; color: #fff; }
   html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -51,6 +65,8 @@
   .choix { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 16px; }
   button { font: inherit; font-size: 24px; font-weight: 700; padding: 12px 32px; border: 0; border-radius: 12px; background: #ffe14d; color: #3b2413; cursor: pointer; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #astuce { font-size: 17px; margin: 16px 0 0; }
+  .manette #astuce { display: none; }
   .manette #menu button.cible { outline: 4px solid #fff; outline-offset: 3px; }
   button:disabled { opacity: .6; cursor: wait; }
   .choix button { font-size: 20px; padding: 8px 20px; background: #3b2413d9; color: #fff; border: 3px solid #ffffff66; }
@@ -68,8 +84,8 @@
   dl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; justify-content: center; font-size: 17px; margin: 0 0 18px; }
   dt { text-align: right; font-weight: 700; color: #ffe14d; }
   dd { margin: 0; text-align: left; }
-  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #play, #quit, #again { font-size: 20px; padding: 10px 20px; } }
-  @media (max-height: 520px) { h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #play, #quit, #again { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
+  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again { font-size: 20px; padding: 10px 20px; } }
+  @media (max-height: 520px) { h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again { font-size: 18px; padding: 8px 24px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
 </style>
 </head>
 <body>
@@ -108,7 +124,6 @@
     <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
     <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
     <dt>Échap</dt><dd>pause</dd>
-    <dt>Manette</dt><dd>branche-la, puis appuie sur un bouton</dd>
   </dl>
   <dl class="a-manette">
     <dt>Stick ou croix</dt><dd>tourner</dd>
@@ -129,6 +144,7 @@
   </dl>
   </div>
   <button id="play" disabled>Chargement…</button><button id="again" hidden>Recommencer</button><button id="quit" hidden>Menu</button>
+  <p id="astuce">🎮 Tu peux aussi jouer à la manette : branche-la et appuie sur un bouton.</p>
 </div></div>
 <script type="module" src="/src/main.js"></script>
 </body>

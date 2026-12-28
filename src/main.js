@@ -21,7 +21,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput(renderer.domElement);
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'play', 'again', 'quit', 'pause', 'hud'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'play', 'again', 'quit', 'pause', 'hud'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0 };
 let world = null, race = null, heroes = {}, busy = true;
@@ -149,7 +149,7 @@ function showMenu(state) {
   document.body.classList.remove('course');
   const paused = state === 'pause', over = state === 'over';
   ui.menu.classList.toggle('over', over);
-  ui.choices.hidden = ui.help.hidden = paused || over;
+  ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = paused || over;
   ui.board.hidden = !over;
   ui.quit.hidden = state === 'menu';
   ui.again.hidden = state === 'menu';
