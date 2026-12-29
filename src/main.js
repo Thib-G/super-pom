@@ -30,7 +30,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'ou', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore', 'libre', 'voler'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'ou', 'source', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore', 'libre', 'voler'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: PREMIER, circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, libre: false, tour: 0, penche: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
 const heroes = {}; // exemplaires chargés : { pom: [un, deux], … }
@@ -237,7 +237,7 @@ function showMenu(state) {
   const paused = state === 'pause', over = state === 'over', duo = state === 'duo';
   ui.menu.classList.toggle('over', over);
   ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over || duo;
-  ui.adeux.hidden = ui.coupe.hidden = ui.libre.hidden = state !== 'menu';
+  ui.adeux.hidden = ui.coupe.hidden = ui.libre.hidden = ui.source.hidden = state !== 'menu';
   document.body.classList.toggle('podium', state === 'podium');
   ui.play.hidden = false;
   ui.play.disabled = busy; ui.again.disabled = ui.review.disabled = false;
