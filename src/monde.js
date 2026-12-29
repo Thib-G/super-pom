@@ -6,6 +6,7 @@ import * as N from './nature.js';
 import * as X from './textures.js';
 import * as C from './ville.js';
 import { chamonix } from './montagne.js';
+import { abbaye } from './abbaye.js';
 import { TRACES, toLine } from './traces.js';
 import { createTrack, ribbon, smooth, terrainGeometry } from './track.js';
 
@@ -17,6 +18,7 @@ const AMBIANCE = {
   foret: { top: 0x5b93c9, horizon: 0xffe3b8, fog: 0xecd6b2, near: 55, far: 270, sun: 0xffdca0, power: 3.3, dir: [-60, 52, 45], sky: 0xffeed8, ground: 0x7a5f3c, ambient: 1.35, clouds: 0.45 },
   charleroi: { top: 0x6d86a3, horizon: 0xffd0a0, fog: 0xd9c0a8, near: 110, far: 390, sun: 0xffcf98, power: 3, dir: [65, 46, 50], sky: 0xeae6ee, ground: 0x71655c, ambient: 1.45, clouds: 0.72 },
   chamonix: { top: 0x1c5cb4, horizon: 0xc4dcf2, fog: 0xcfdfee, near: 170, far: 640, view: 1300, sun: 0xffe9c8, power: 2.7, dir: [-70, 56, -34], sky: 0xdfecff, ground: 0x9fb2c8, ambient: 1.15, clouds: 0.3 },
+  abbaye: { top: 0x4a8fd0, horizon: 0xffe9c4, fog: 0xe6dfc0, near: 95, far: 360, sun: 0xffe2ac, power: 3.2, dir: [-48, 58, 56], sky: 0xf4f0ea, ground: 0x8a7f52, ambient: 1.35, clouds: 0.45 },
 };
 
 function createSky(a) {
@@ -148,8 +150,9 @@ export function createWorld(id, scene, renderer) {
 
   // --- Sol et route
   function ground(a, b, shade) { mesh(terrainGeometry(track, shade), groundMaterial(a, b), { cast: false }); }
-  function road(tex, f0 = 0, f1 = 1, tile = 15) {
+  function road(tex, f0 = 0, f1 = 1, tile = 15, tint = null) {
     const m = new THREE.MeshStandardMaterial({ ...tex, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    if (tint) m.color.setRGB(...tint);
     const w = half + 1, profile = [];
     for (let i = 0; i <= 8; i++) { const u = i / 8; profile.push([(u - 0.5) * 2 * w, i === 0 || i === 8 ? -0.22 : 0.02, u]); }
     // La route s'interrompt sur les ponts, qui ont leur propre plancher
@@ -290,8 +293,8 @@ export function createWorld(id, scene, renderer) {
       }
       if (track.tunnels.length) { // il fait plus sombre sous la ville
         shade += ((track.tunnelAt(track.project(focus.x, focus.z).s) ? 1 : 0) - shade) * (1 - Math.exp(-5 * dt));
-        hemi.intensity = amb.ambient * (1 - (def.roof ? 0.15 : 0.5) * shade);
-        scene.environmentIntensity = 0.35 * (1 - (def.roof ? 0 : 0.6) * shade);
+        hemi.intensity = amb.ambient * (1 - (def.roof && !def.dark ? 0.15 : 0.5) * shade);
+        scene.environmentIntensity = 0.35 * (1 - (def.roof && !def.dark ? 0 : 0.6) * shade);
       }
       // L'ombre suit le joueur, calée sur sa grille pour ne pas scintiller
       const texel = (reach * 2) / sun.shadow.mapSize.x * 4;
@@ -341,6 +344,7 @@ function ropeRails({ mesh, track, N, THREE: T }, postMat, ropeMat, tall = 1.25) 
 
 const DECOR = {
   chamonix: (q) => chamonix(q, { std, shader, ropeRails }),
+  abbaye: (q) => abbaye(q, { std, shader }),
   jungle(q) {
     const { N, X, mesh, scatter, spots, deal, many, edge, half, THREE: T } = q;
     const earth = X.rough([92, 62, 38], [150, 106, 66], { freq: 7, seed: 12 }), green = X.grass([44, 82, 26], [128, 168, 62], 3);

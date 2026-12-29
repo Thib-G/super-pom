@@ -1,7 +1,7 @@
 // Tracés des circuits. points : [x, z, altitude] dans le sens de la course ; l'arrivée est au premier point.
 // at, bridges, segments : position sur la boucle, de 0 à 1.
 // gaps : crevasses à sauter (at : bord de départ, len : largeur en mètres) ; un tremplin est ajouté juste avant. ice : tronçons glissants.
-// roof : épaisseur de glace au-dessus des tunnels ; ils traversent alors une butte au lieu de passer sous la ville.
+// roof : épaisseur au-dessus des tunnels ; ils traversent alors une butte au lieu de passer sous la ville. dark : il y fait sombre.
 import { hills } from './textures.js';
 
 const bump = (x, z, cx, cz, r, h) => { const d = Math.hypot(x - cx, z - cz) / r, e = 1 - d * d; return d < 1 ? h * e * e : 0; };
@@ -56,6 +56,20 @@ export const TRACES = {
       const g = toLine(x, z, TRACES.chamonix.glacier), ice = Math.max(0, 1 - g / 34), base = 1 + Math.max(0, Math.min(265, x + 125)) * 0.085;
       const edge = Math.max(0, Math.max(Math.abs(x - 10) - 172, Math.abs(z) - 150)) / 45; // moraines au bord de la carte
       return base + 9 * (hills(x, z, 46, 5) - 0.45) * (1 - 0.7 * ice) - 3 * Math.min(1, ice * 1.6) - bump(x, z, 124, 12, 44, 26) + (1 - Math.min(1, ice * 2)) * Math.min(1, edge) * (4 + 16 * hills(x, z, 30, 8));
+    },
+  },
+  // Ruines d'une abbaye de Gaume, d'après celles d'Orval : nef, rosace du transept nord, étang, caves voûtées, cloître.
+  // x va vers l'est, z vers le sud ; la nef est sur l'axe z = 0. Bâtiments dans abbaye.js, aux mêmes coordonnées.
+  abbaye: {
+    name: 'Abbaye d’Orva', half: 7.5, margin: 3, fall: 13, water: -3.4, roof: 9.5, dark: true,
+    bridges: [[0.448, 0.486]], tunnels: [[0.516, 0.578]], gaps: [{ at: 0.357, len: 11 }],
+    ramps: [{ at: 0.232, h: 1.9 }], pads: [{ at: 0.022, lat: 0 }, { at: 0.17, lat: -3 }, { at: 0.334, lat: 0 }, { at: 0.55, lat: 0 }, { at: 0.8, lat: -3 }], boxes: [0.105, 0.3, 0.495, 0.695, 0.845],
+    points: [[-22, 0, 1.5], [6, 0, 1.5], [32, -1, 1.5], [50, -12, 1.6], [56, -34, 1.8], [56, -60, 2.5], [66, -92, 4.5], [98, -114, 8], [134, -110, 11], [156, -82, 12], [148, -48, 11], [126, -22, 9], [130, 10, 7], [146, 38, 5], [146, 72, 4], [132, 106, 3], [100, 124, 1.8], [64, 118, 1.6], [32, 112, 1.5], [0, 114, 1.5], [-40, 114, 1.5], [-84, 114, 1.5], [-98, 108, 1.5], [-104, 94, 1.5], [-98, 80, 1.5], [-84, 74, 1.5], [-40, 74, 1.5], [6, 74, 1.5], [20, 68.5, 1.5], [26, 55, 1.5], [20, 41.5, 1.5], [6, 36, 1.5], [-40, 36, 1.5], [-102, 36, 1.5], [-115, 31, 1.5], [-120.5, 18, 1.5], [-115, 5, 1.5], [-102, 0, 1.5], [-60, 0, 1.5]],
+    stream: [[210, 40], [150, 57], [104, 66], [84, 88], [72, 120], [60, 160], [40, 230]],
+    natural: (x, z) => {
+      const f = Math.hypot(Math.max(0, Math.abs(x + 20) - 120), Math.max(0, Math.abs(z - 40) - 85)) / 60, far = Math.min(1, f * f); // fond de vallée plat, coteaux autour
+      const pond = bump(x, z, 78, 104, 46, 8), bed = Math.max(0, 1 - toLine(x, z, TRACES.abbaye.stream) / 11);
+      return 1.2 + 1.2 * (hills(x, z, 34, 9) - 0.5) + far * (5 + 24 * (hills(x, z, 60, 12) - 0.25)) + bump(x, z, 112, -66, 56, 13) - pond - 5.5 * bed * (1 - far);
     },
   },
 };
