@@ -31,7 +31,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
 const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0, departs: 0 };
+const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
 let world = null, race = null, heroes = {}, busy = true;
 let cup = null, podium = null, souhait = null; // souhait : le héros choisi au menu, pour repartir de zéro ; championnat en cours (championnat.js), et son podium
 let salon = null; // partie en ligne en cours (salon.js)
@@ -121,7 +121,6 @@ function startRace({ seed, players, me }) {
   race = createRace({ scene, world, heroes, players, me, effects, say, shake });
   Object.assign(game, { shake: 0, hold: 0, stalled: 0, endTimer: 0, endTimer2: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
   focus.copy(race.player.pos);
-  if (game.departs++ < 3) { ui.toast.textContent = `${input.touch ? 'Garde Saut appuyé' : 'Accélère'} juste après le « 2 » : départ canon !`; game.toastTimer = 3; }
 }
 
 // --- Caméra
