@@ -30,7 +30,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore', 'libre', 'voler'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'ou', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore', 'libre', 'voler'].map((id) => [id, document.getElementById(id)]));
 
 const game = { state: 'menu', hero: PREMIER, circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, libre: false, tour: 0, penche: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
 const heroes = {}; // exemplaires chargés : { pom: [un, deux], … }
@@ -53,7 +53,7 @@ function say(text) {
 const shake = (v) => { if (replay && (replay.goal || viewed() !== race.player)) return; game.shake = Math.max(game.shake, v); };
 const clockText = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 
-// --- Plan du circuit, au menu et pendant la course
+// --- Plan du circuit, pendant la course
 function drawTrack(canvas, points, { color = '#fff', width = 5, dots = [] } = {}) {
   const g = canvas.getContext('2d'), xs = points.map((p) => p[0]), zs = points.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), pad = 14, k = Math.min((canvas.width - pad * 2) / (x1 - x0), (canvas.height - pad * 2) / (z1 - z0));
@@ -374,7 +374,7 @@ function mark() {
   for (const b of ui.heroes.querySelectorAll('[data-hero]')) {
     const metal = championnat.meilleure(b.dataset.hero);
     b.setAttribute('aria-pressed', b.dataset.hero === game.hero);
-    b.textContent = `${RACERS[b.dataset.hero].name}${metal ? ` ${championnat.COUPES[metal].icon}` : ''}`;
+    b.lastChild.textContent = `${RACERS[b.dataset.hero].name}${metal ? ` ${championnat.COUPES[metal].icon}` : ''}`;
   }
   ui.dore.hidden = championnat.meilleure(game.hero) !== 'or';
   ui.dore.setAttribute('aria-pressed', championnat.dore(game.hero));
@@ -445,6 +445,7 @@ function showDuo() {
   ui.duo.hidden = !inDuo;
   ui.etat.textContent = '';
   for (const b of ui.circuits.children) b.classList.toggle('fixe', inDuo && !salon.host);
+  ui.ou.textContent = inDuo && !salon.host ? 'Le circuit, choisi par l’autre joueur' : 'Choisis ton circuit';
   if (!salon) return;
   const { stage, other } = salon, name = salon.otherName(), together = stage === 'salon';
   let status = salon.note;
@@ -795,8 +796,12 @@ renderer.setAnimationLoop((now) => {
 });
 
 for (const el of document.querySelectorAll('.objets')) el.textContent = Object.values(OBJETS).map((o) => o.icon).join(' ');
-ui.dore.before(...IDS.map((id) => { const b = Object.assign(document.createElement('button'), { textContent: HEROS[id].name, disabled: true }); b.dataset.hero = id; b.setAttribute('aria-pressed', id === game.hero); return b; }));
-for (const id of CIRCUITS) drawTrack(ui.circuits.querySelector(`[data-circuit=${id}] canvas`), outlines[id], { width: 7 });
+ui.dore.before(...IDS.map((id) => { const b = Object.assign(document.createElement('button'), { disabled: true }); b.append(Object.assign(document.createElement('span'), { textContent: HEROS[id].name })); b.dataset.hero = id; b.setAttribute('aria-pressed', id === game.hero); return b; }));
+// Images des cartes, fabriquées par outils/vignettes.js
+for (const b of ui.choices.querySelectorAll('[data-hero], [data-circuit]')) {
+  b.classList.add('carte');
+  b.prepend(Object.assign(new Image(400, 260), { alt: '', draggable: false, src: `${import.meta.env.BASE_URL}vignettes/${b.dataset.hero ?? b.dataset.circuit}.webp` }));
+}
 try {
   await loadHeroes(besoin(game.hero)); // un deuxième exemplaire s'ajoute si deux joueurs prennent le même
 } catch (e) {

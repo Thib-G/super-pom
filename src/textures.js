@@ -342,6 +342,21 @@ export function stone(base, seed = 35) {
   }
   return finish(t, { relief: 2 });
 }
+// Pierres irrégulières jointoyées : moellons d'un mur, dalles d'un sol. fx, fy : nombre de pierres ; gap : largeur du joint
+export function cells(colors, mortar, { fx = 8, fy = 14, gap = 0.08, seed = 39, relief = 2.6 } = {}) {
+  const t = canvas(), r = rng(seed), pts = Array.from({ length: fx * fy }, () => [0.12 + r() * 0.76, 0.12 + r() * 0.76, vary(colors[Math.floor(r() * colors.length)], r, 0.22)]);
+  pixels(t, (u, v) => {
+    const x = u * fx, y = v * fy, ix = Math.floor(x), iy = Math.floor(y);
+    let a = 9, b = 9, best = null;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const p = pts[wrap(iy + j, fy) * fx + wrap(ix + i, fx)], d = Math.hypot(ix + i + p[0] - x, iy + j + p[1] - y);
+      if (d < a) { b = a; a = d; best = p; } else if (d < b) b = d;
+    }
+    const n = 0.8 + 0.4 * fbm(u, v, 12, 12, 4, seed), k = smooth(gap * 0.4, gap * 1.6, b - a) * n;
+    return mixRgb(mortar.map((c) => c * 0.72 * n), best[2].map((c) => c * n), Math.min(1, k * 1.15));
+  });
+  return finish(t, { relief });
+}
 export function rust(seed = 36, a = [74, 48, 38], b = [156, 84, 46]) {
   const t = canvas();
   pixels(t, (u, v) => {

@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noise } from './textures.js';
 import { TRACES } from './traces.js';
 import { ribbon, smooth } from './track.js';
+import { fontaine } from './fontaine.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 
@@ -130,7 +131,7 @@ export function abbaye(q, { std, shader }) {
     put(weather(wall(a, b, (x) => Math.max(top(x), windows.some((o) => x > o[0][0] - 1.6 && x < o.at(-1)[0] + 1.6) ? 6 : 0), 1.1, { holes: windows, seed })), 0, k * 21, 0, gold, floor - 0.1);
   }
   // Façade ouest, par où l'on entre dans la nef
-  put(weather(wall(-15.4, 23, (x) => 21 - Math.abs(x) * 0.62 - (x < -9 ? (-9 - x) * 1.5 : 0), 2, { doors: [ogive(11.6, 6.5, 13.8, -1.5)], holes: [ogive(1.3, 5.2, 7, 1.5, 17.4), circle(0, 16.9, 1.7, 24)], seed: 6 })), x0 - 4, 0, Math.PI / 2, gold, floor);
+  put(weather(wall(-12.2, 23, (x) => 21 - Math.abs(x) * 0.62 - (x < -9 ? (-9 - x) * 1.5 : 0), 2, { doors: [ogive(11.6, 6.5, 13.8, -1.5)], holes: [ogive(1.3, 5.2, 7, 1.5, 17.4), circle(0, 16.9, 1.7, 24)], seed: 6 })), x0 - 4, 0, Math.PI / 2, gold, floor);
   put(join([rib(11.7, 6.5, 13.9, 0.42)]), x0 - 5.2, 0, Math.PI / 2, pale, floor);
   // Transept nord : la rosace, au-dessus de la porte par où sort la route
   { const x = 56, z = -46, R = 6.2, y = 1.7, cy = 21.2;
@@ -152,22 +153,8 @@ export function abbaye(q, { std, shader }) {
   reserve(64, 97, -17, 21); reserve(-100, 34, -23, 23);
 
   // --- La fontaine Mathilde : la route en fait le tour avant d'entrer dans la nef
-  { const x = -104.5, z = 18, y = at(x, z) - 0.05, g = new T.Group(); g.position.set(x, y, z); g.scale.set(1.15, 1.6, 1.15); group.add(g); reserve(x - 6.6, x + 6.6, z - 6.6, z + 6.6);
-    const oct = (R, h, y0) => new T.CylinderGeometry(R, R * 1.04, h, 8).translate(0, y0 + h / 2, 0), ring = lathe([[3.7, -0.5], [4.5, -0.5], [4.5, 0.95], [4.72, 1], [4.72, 1.25], [3.62, 1.25], [3.62, 1], [3.7, 0.95], [3.7, -0.5]], 8).toNonIndexed();
-    ring.computeVertexNormals();
-    mesh(join([oct(5.7, 0.35, -0.2), ring, lathe([[1.1, -0.2], [0.75, 0.5], [0.5, 1.3], [0.46, 2.5], [0.8, 2.75], [1.9, 3.05], [2.05, 3.35], [1.85, 3.35], [1.6, 3.15], [0.4, 3.05], [0.34, 4.1], [0.55, 4.3], [1.02, 4.5], [1.1, 4.72], [0.95, 4.7], [0.2, 4.55], [0.24, 5.2], [0, 5.3]], 20)], { moss: 0.55 }), pale, { parent: g });
-    const n = X.waterNormals(); n.repeat.set(3, 3);
-    const water = new T.MeshStandardMaterial({ color: 0x5fb4c4, roughness: 0.08, normalMap: n, normalScale: new T.Vector2(0.7, 0.7), transparent: true, opacity: 0.9, envMapIntensity: 2.6 });
-    for (const [R, h] of [[3.8, 0.98], [1.88, 3.27], [0.96, 4.66]]) { const m = mesh(new T.CircleGeometry(R, 24).rotateX(-Math.PI / 2), water, { parent: g, cast: false }); m.position.y = h; }
-    // Filets d'eau : ils tombent de vasque en vasque, la texture défile
-    const flow = X.panel(64, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { c.fillStyle = `rgba(${225 + r() * 30},250,255,${0.25 + r() * 0.6})`; c.fillRect(r() * w, r() * h, 1.5 + r() * 4, 14 + r() * 34); } });
-    flow.wrapS = flow.wrapT = T.RepeatWrapping; flow.repeat.set(1, 1);
-    const jet = new T.MeshBasicMaterial({ map: flow, transparent: true, depthWrite: false, side: T.DoubleSide, opacity: 0.85 }), falls = [];
-    const arc = (a, r0, h0, r1, h1, w) => { const pos = [], uv = [], ix = [], c = Math.cos(a), s = Math.sin(a); for (let i = 0; i <= 8; i++) { const t = i / 8, d = r0 + (r1 - r0) * t, h = h0 + 0.18 * Math.sin(t * Math.PI) * (h0 - h1) * 0.4 + (h1 - h0) * t * t; for (const k of [-1, 1]) { pos.push(c * d - s * k * w, h, s * d + c * k * w); uv.push((k + 1) / 2, 1 - t); } if (i) ix.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); } const f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); f.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); f.setIndex(ix); return f; };
-    for (let i = 0; i < 8; i++) falls.push(arc(i / 8 * 6.2832, 1.98, 3.36, 3, 1, 0.24));
-    for (let i = 0; i < 6; i++) falls.push(arc(i / 6 * 6.2832 + 0.3, 1.05, 4.72, 1.55, 3.3, 0.16), arc(i / 6 * 6.2832, 0, 5.9, 0.75, 4.68, 0.13), arc(i / 6 * 6.2832, 0, 5.9, 0.02, 5.2, 0.13));
-    const m = mesh(mergeGeometries(falls), jet, { parent: g, cast: false, receive: false }); m.renderOrder = 4;
-    movers.push((t) => { flow.offset.y = (t * 1.5) % 1; n.offset.set(t * 0.08, t * 0.11); });
+  { const x = -99.8, z = 18.8; reserve(x - 7.4, x + 8, z - 7.6, z + 7);
+    fontaine(q, { std, weather, join, lathe, box, wall, ogive, cx: x, cz: z });
     // Panneau, tourné vers les karts qui sortent du cloître
     const plate = X.panel(512, 128, (c, w, h) => { c.fillStyle = '#5a4a8c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f0dfae'; c.lineWidth = 9; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#ffe9a8'; c.font = '600 54px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Fontaine Mathilde', w / 2, h / 2 + 4, w - 50); });
     const sign = new T.Group(), p = track.point(0.87 * L, -half - def.margin - 1.6); sign.position.set(p.x, at(p.x, p.z), p.z); sign.rotation.y = Math.PI / 2 + 0.3; group.add(sign);
@@ -285,7 +272,7 @@ export function abbaye(q, { std, shader }) {
   // --- Lierre sur les murs, puis la forêt de Gaume
   const ivyT = X.leafCluster([[52, 92, 36], [78, 118, 44], [104, 128, 52]], { seed: 116, len: 34, count: 130 }), ivy = N.foliage(ivyT, { sway: 0.01 }), climb = [];
   const hang = (x, z, y0, y1, nx, nz, n) => { for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * r() ** 0.8, spread = 2.6 * (1.1 - (y - y0) / (y1 - y0 + 4)); climb.push({ x: x + nz * (r() - 0.5) * spread * 2 + nx * 0.2, y, z: z + nx * (r() - 0.5) * spread * 2 + nz * 0.2, ry: Math.atan2(nx, nz) + (r() - 0.5) * 0.5, rx: (r() - 0.5) * 0.4, rz: r() * 6, s: 1.1 + r() * 0.9 }); } };
-  hang(-95, -17, 1, 11, -1, 0, 26); hang(-97.2, 13.6, 1, 8, -1, 0, 16); hang(40.5, -44.4, 2, 19, 0, 1, 40); hang(72.5, -44.4, 2, 13, 0, 1, 26); hang(41, -47.6, 2, 17, 0, -1, 26); hang(72, -47.6, 2, 13, 0, -1, 20);
+  hang(-95, -17, 1, 11, -1, 0, 26); hang(40.5, -44.4, 2, 19, 0, 1, 40); hang(72.5, -44.4, 2, 13, 0, 1, 26); hang(41, -47.6, 2, 17, 0, -1, 26); hang(72, -47.6, 2, 13, 0, -1, 20);
   for (const o of whole.filter((_, i) => i % 4 === 1)) hang(o.x, o.z - Math.sign(o.z) * 1.1, 1, 8, 0, -Math.sign(o.z), 9);
   for (const [s, dir] of [[s0, -1], [s1, 1]]) { const h = track.heading(s) + (dir > 0 ? 0 : Math.PI); for (const k of [-1, 1]) { const p = track.point(s + dir * 1.3, k * 13); hang(p.x, p.z, 2, 11, Math.sin(h), Math.cos(h), 22); } }
   const sprig = new T.PlaneGeometry(1.5, 1.5); sprig.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(12).fill(0.85), 3));
