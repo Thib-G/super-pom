@@ -63,7 +63,7 @@ Mettre cette section à jour à chaque étape terminée.
 - Dépôt : `Thib-G/super-pom` (public), jeu sur https://super-pom.goelff.be. L'ancienne adresse, https://thib.goelff.be/super-pom/, ne contient plus que `ancienne-adresse/` : des pages qui renvoient vers la nouvelle en gardant la fin du lien (`?partie=CODE`), publiées par `.github/workflows/pages.yml` seulement quand ce dossier change (Pages doit avoir « GitHub Actions » comme source, et aucun domaine personnalisé).
 - Chaque push sur `main` met à jour https://super-pom.goelff.be : `.github/workflows/vps.yml` se connecte au VPS avec une clé SSH qui ne peut lancer que `serveur/deploy.sh` (compile dans `~/dev/super-pom`, copie dans `/var/www/super-pom.goelff.be/public_html`). Mode d'emploi : `serveur/README.md`. Ne rien modifier à la main dans `~/dev/super-pom` sur le VPS : le déploiement s'arrêterait.
 - Chemins relatifs seulement : aucun chemin absolu, passer par `import.meta.env.BASE_URL`.
-- Partage du lien : balises `og:` dans `index.html` et image `public/partage.jpg` (1200 x 630), fabriquée par `outils/image_partage.js` dans la page de développement. Leurs adresses sont complètes, à changer si le site déménage.
+- Partage du lien : balises `og:` dans `index.html` et image `public/partage.jpg` (1200 x 630), fabriquée par `outils/image_partage.js` dans la page de développement. Quand l'image change, augmenter le numéro `?v=` de son adresse (ici et dans `ancienne-adresse/`), sinon les messageries gardent l'ancienne. Leurs adresses sont complètes, à changer si le site déménage.
 - `photos/` et les rendus sont exclus par `.gitignore` : ne jamais les envoyer sur GitHub sans accord explicite.
 
 ## Contraintes

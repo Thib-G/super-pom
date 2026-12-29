@@ -2,7 +2,7 @@
 // Dans la page de développement : (await import('/outils/image_partage.js')).image() renvoie un Blob JPEG.
 const W = 1200, H = 630;
 
-export async function image({ s = 900, cam = [8.4, 0.2, 2.5], look = [0.4, 0, 2.05], fov = 39, light = 1.3, quality = 0.86 } = {}) {
+export async function image({ s = 900, cam = [9.4, 0.1, 2.7], look = [0.4, 0.1, 2.15], fov = 42, light = 1.3, quality = 0.86 } = {}) {
   const g = window.__pom, { THREE } = g;
   g.renderer.setAnimationLoop(null);
   g.chooseHero('pom');
@@ -12,8 +12,8 @@ export async function image({ s = 900, cam = [8.4, 0.2, 2.5], look = [0.4, 0, 2.
   race.countdown = 0.01;
   g.step(1 / 60);
   race.monsters.clear();
-  // Les deux héros devant, les monstres derrière, tous tournés un peu vers le milieu
-  const places = { pom: [s + 1.1, 1.75, 0.12], riri: [s - 0.6, -1.9, -0.2], rond: [s - 7.5, -0.75, 0], epineux: [s - 8, 5.6, -0.1], limace: [s - 15, 3.3, 0], sauteur: [s - 17, 1.3, 0] };
+  // Les trois héros devant, les monstres derrière, tous tournés un peu vers le milieu
+  const places = { pom: [s + 1.1, 3.1, 0.2], riri: [s - 0.9, 0, 0], orva: [s + 0.8, -3, -0.25], rond: [s - 9, 0.1, 0], epineux: [s - 7, 6.2, -0.1], sauteur: [s - 5, -3.6, 0] };
   for (const k of race.karts) {
     const [at, lat, turn] = places[k.id];
     k.pos.copy(track.point(at, lat));
