@@ -1,6 +1,6 @@
 # Super Pom
 
-Jeu de course 3D, style kart, dont les héros sont les peluches de l'utilisateur, modélisées d'après photos : Pom le singe et Riri le hérisson.
+Jeu de course 3D, style kart, dont les héros sont les peluches de l'utilisateur, modélisées d'après photos : Pom le singe et Riri le hérisson ; et Orva, un verre de bière, qui n'est pas une peluche.
 Pom lance des bananes qui explosent et écrase avec ses gros pieds ; Riri mange les monstres et fait « posto ».
 
 Répondre en français.
@@ -16,6 +16,7 @@ Répondre en français.
 - **Passage au VPS** (demandé le 28/12/2026, plan approuvé, l'utilisateur veut dire oui à chaque étape et lance lui-même les commandes `sudo`) : le site répond sur https://super-pom.goelff.be. Déploiement automatique en place, ancienne adresse redirigée par une page HTML (choix de l'utilisateur).
 - **Grand chantier** (plan approuvé le 28/12/2026), une étape à la fois, publiée après accord : 1. conduite (en ligne depuis le 28/12/2026, avis de l’utilisateur attendu), 2. objets à garder (en ligne depuis le 28/12/2026, avis attendu), 3. championnat (en ligne depuis le 28/12/2026, solo ; avis attendu), 4. voix enregistrées par la famille, 5. fiches de héros (`heros.js` ; faites le 29/12/2026, le jeu se comporte exactement comme avant), 6. nouvelles peluches. Photos et enregistrements viendront plus tard : gameplay d'abord.
 - Autre piste : musique.
+- **Orva (troisième personnage, elle)**, un verre de bière avec des yeux : demandée et ajoutée au jeu le 29/12/2026, modèle version 4. En ligne depuis le 29/12/2026 (règles plus bas).
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
 Mettre cette section à jour à chaque étape terminée.
@@ -25,7 +26,7 @@ Mettre cette section à jour à chaque étape terminée.
 - `main.js` : boucle, menus, caméra, affichage, records (localStorage `super-pom-course-<circuit>-<héros>`).
 - `race.js` : une course (karts, attaques, monstres sur la piste, caisses, tours, classement, pilotage automatique dans `pilot`). Réglages des attaques : objet `T` ; pilotes : `RACERS` (les monstres ; les héros viennent de `heros.js`).
 - `heros.js` : une fiche par héros (nom, taille, kart, caméra, munition, pouvoirs), et les tables `MUNITIONS` et `POUVOIRS`. **Jamais de test sur « pom » ou « riri » ailleurs** : dans `race.js`, `k.pieds`, `k.gloup`, `k.sieste` (posto) ; l'aide, les boutons du menu et ceux au doigt sont écrits d'après la fiche (`showHero` dans `main.js`). `grille` : seul, les autres héros prennent la place de monstres (quatre héros au plus) ; à deux, seulement des monstres. Ajouter un héros : `public/models/<id>.glb`, sa fiche, son kart dans `karts.js`. Un nouveau pouvoir se programme dans `attack` et `pilot` (`race.js`), sans changer l'ordre des `hasard()` existants.
-- `karts.js` : carrosseries (`buildKart` : banane pour Pom, rondin pour Riri, wagonnet pour les monstres) et conduite (`drive`, réglages dans `D`).
+- `karts.js` : carrosseries (`buildKart` : banane pour Pom, rondin pour Riri, bouteille pour Orva, wagonnet pour les monstres) et conduite (`drive`, réglages dans `D`).
 - `track.js` : la piste. Un point se repère par `s` (mètres depuis l'arrivée) et `lat` (mètres à droite du milieu) ; `project`, `point`, `ground`. Le terrain rejoint la route tout seul.
 - `traces.js` : tracés, relief, ponts, tremplins, accélérateurs et caisses de chaque circuit (positions de 0 à 1). Deux tronçons doivent rester à plus de 30 m l'un de l'autre. `tunnels` : parties couvertes ; la route y passe sous -0,8 m, en tranchée (`cutAt`), et la caméra reste sous le plafond (`tunnelAt`). `river` : l'eau suit cette ligne au lieu de couvrir toute la carte. `record` : clé des records, à changer si le tracé change.
 - `monde.js` : ciel, lumière, route et décor de chaque circuit (`DECOR`). `nature.js` : plantes et rochers. `ville.js` : bâtiments de Charleroi. `textures.js` : toutes les textures, peintes par le code au chargement (aucun fichier image) ; `LOW` allège tout sur téléphone.
@@ -48,7 +49,7 @@ Mettre cette section à jour à chaque étape terminée.
 - Championnat : `championnat.js` (points, coupes, sauvegarde dans localStorage `super-pom-championnat`, `super-pom-coupes`, `super-pom-dore`), `podium.js` (scène de fin), écrans dans `main.js` (`openCup`, `showCup`, `playCup`, `openPodium`). `cup` vaut null hors championnat. Kart doré (`gold`) : apparence seulement, jamais en ligne.
 - Commandes (manette choisie par l'utilisateur le 29/12/2026, après deux essais façon Mario Kart avec l'accélérateur sous le pouce, refusés : **RT accélère, LT freine**, ne pas y revenir). Par **position** des boutons, noms affichés selon la marque. Manette Xbox : A ou RB saute, dérape et fait les figures, X banane ou manger, B gros pieds ou posto, Y noisette (gros pieds pour Pom), LB l'objet, stick gauche vers le bas : lancer derrière, stick droit : tourner la caméra autour du kart (affichage seulement, revient en place quand on lâche), enfoncé : regarder derrière, Vue : voler, en visite libre. Clavier : flèches, Espace saut, C attaque, V gros pieds ou manger, B banane ou noisette, N posto, X regarder derrière, F plein écran. Ni ZQSD ni souris. Tout est traduit dans `input.control`.
 - Attaques lisibles (`effects.js`) : `word` (mots de bande dessinée), `puff` (fumée, flammes), `fly` (traînées), viseur dans `race.js` (`showAim`, coupé pendant le replay). Un bruit par attaque dans `audio.js`. Ce qui est transparent et près du sol a besoin d'un `renderOrder`, sinon la route le cache.
-- `input.js` : clavier et tactile (accélération automatique au doigt). `manette.js` : manette (Xbox, PlayStation, Switch ; `input.poll` à chaque image, `input.onPad` pour les menus). Le dernier appareil utilisé prend la main. `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri) ; personnages décrits dans `heros.js`.
+- `input.js` : clavier et tactile (accélération automatique au doigt). `manette.js` : manette (Xbox, PlayStation, Switch ; `input.poll` à chaque image, `input.onPad` pour les menus). Le dernier appareil utilisé prend la main. `bananas.js`, `effects.js`, `audio.js` (bruitages et moteur synthétisés). `visionneuse.js` : page `singe.html` (Pom), `singe.html?perso=riri` (Riri), `singe.html?perso=orva` (Orva, avec le niveau de bière) ; personnages décrits dans `heros.js`.
 - `polices.js` : Darumadrop One pour le titre, Fredoka pour tout le reste, textures comprises (choix de l'utilisateur, qui n'aimait pas Crimson Text) ; `taille` réduit un texte peint trop large ; paquets `@fontsource`, aucun appel à Google.
 - Style voulu par l'utilisateur : décor peu géométrique et texturé. Pas de cônes ni de boules nues.
 - `outils/planche.js` : planche d'images d'un circuit (caméra de course ou libre), pour vérifier le décor.
@@ -118,3 +119,12 @@ Après chaque modification, regarder les rendus et les comparer aux photos avant
 - Le pelage est fait de vraies mèches (5 600 cônes fins), pas seulement d'une texture.
 - Animations : Idle, Run (bond, hauteur comprise), Jump, Fall, Land, Eat (bouchée à la frame 7, soit 0,23 s), Posto (boucle, yeux clos). Bouche ouverte et paupières sont des pièces cachées, agrandies par les os `mouth`, `lidR` et `lidL`.
 - Son identité, à garder : pointe de poils au milieu du front, petit bout beige dans l'oreille gauche, étiquette à l'arrière, ventre ivoire d'une main à l'autre, qui s'arrête à l'arrière des pieds (tout le reste du dessous est en poils). Les fils sombres sous le nez et à la main droite, visibles sur les photos, ont été enlevés à la demande de l'utilisateur : ne pas les remettre.
+
+## Orva, le verre de bière
+
+- Voulu par l'utilisateur : « elle », un verre avec des yeux, kart en bouteille couchée ; elle lance sa **capsule** (mêmes règles que la banane) et **verse sa bière tout autour d'elle, 3 fois par tour** : les karts touchés collent, et elle reçoit un turbo. **Le niveau dans le verre montre ce qui reste.**
+- **Étiquette inventée « ORVA »** (choix de l'utilisateur) : jamais le nom ni le logo d'Orval (poisson à l'anneau), le jeu est public. Le reste suit sa photo, à sa demande (29/12/2026) : bouteille brun très foncé en quille, losange mauve à liseré blanc et lettres dorées avec un épi d'orge (`orvaLabel` dans `karts.js`), capsule argentée ; sur le verre, nom bleu nuit, pied à deux anneaux de métal, filet sombre au bord.
+- Choix faits sans lui, à confirmer : portée 6 m, collé 1,5 s, turbo seulement si elle touche au moins un kart, monstres assommés, posto et kart qui vient d'être touché protégés. Réglages : `T.biere…` dans `race.js`, `splash`.
+- Source : `modele/build_orva.py`. Historique : `build_orva_v1.py`, `patch_orva_v2.py`, `build_orva_v2.py`, `patch_orva_v3.py`, `build_orva_v3.py`, `patch_orva_v4.py`. Sorties : `modele/orva.blend`, `modele/textures/orva_*`, `modele/rendus_orva/`, `public/models/orva.glb` (3 Mo).
+- Niveau : os `beer` (réduit en hauteur, et au rayon du verre en largeur) et `foam` (descend) ; `createVerre` dans `monkey.js`, dont la table `VERRE` reprend le profil du verre. Si le profil change dans Blender, la changer aussi. Les coulures sont une pièce à part, qui reste au bord.
+- Animations : Idle, Run, Jump, Fall, Land, Throw, Pour (un tour penchée ; la bière gicle à 0,2 s).

@@ -21,6 +21,7 @@ export const T = {
   poundHover: 0.14, poundSpeed: 30, poundKill: 3.4, poundRadius: 6.5, bounce: 8, superHits: 3,
   eatBite: 0.18, eatSafe: 0.3, eatEnd: 0.42, eatRest: 0.12, eatReach: 6, eatMax: 3,
   postos: 3, postoTime: 3, // postos par tour, et leur durée
+  bieres: 3, biereSplash: 0.2, biereEnd: 0.68, biereRadius: 6, biereSlow: 1.5, biereBoost: 1.1, // bières par tour ; elle gicle, puis fin du geste ; portée ; effets
   crushBoost: 0.8, eatBoost: 0.5, padBoost: 1.1,
   // Départ canon, comme dans Mario Kart : accélérer juste après l'apparition du « 2 » et garder appuyé. Avant, le moteur explose.
   // En secondes avant « Partez ! » : startTwo, le « 2 » (un cheveu de marge) ; jusqu'à startFull, turbo complet ; jusqu'à startLate, petit turbo
@@ -123,12 +124,12 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     tilt.add(rider); group.add(object);
     const pos = track.point(s, i % 2 ? 2.8 : -2.8);
     const k = {
-      id, pieds: peut(id, 'pieds'), gloup: peut(id, 'gloup'), sieste: peut(id, 'posto'), munition: MUNITIONS[def.munition], // ses pouvoirs
+      id, pieds: peut(id, 'pieds'), gloup: peut(id, 'gloup'), sieste: peut(id, 'posto'), biere: peut(id, 'biere'), munition: MUNITIONS[def.munition], // ses pouvoirs
       seat, human, name: (human && players[seat].name) || def.name, hero, rider, kart, object, tilt, pos, vel: new THREE.Vector3(), heading: track.heading(s), proj: track.project(pos.x, pos.z),
       radius: def.radius, height: def.height, skill: def.skill, pace: 1, grounded: true, ground: pos.y, air: 0, steer: 0, speed: 0, boost: 0, drift: 0, driftTime: 0,
       spin: 0, spinTime: 1, squashed: false, safe: 0, press: 1, pitch: 0, roll: 0, yaw: 0,
       hearts: human ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
-      stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: peut(id, 'posto') ? T.postos : 0,
+      stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: peut(id, 'posto') ? T.postos : 0, bieres: peut(id, 'biere') ? T.bieres : 0, verse: 0, verseRest: 0,
       item: null, slow: 0, slip: 0, // objet gardé ; ralenti par le miel ou l'orage ; qui glisse
       late: 0, stall: 0, rev: 0, early: 0, hot: 0, draft: 0, draftRest: 0, flight: false, trick: 0, trickSide: 1,
       dist: s, lap: 1, place: i + 1, finished: 0, auto: !human,
@@ -199,7 +200,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   function hit(k, { squashed = false, by = null, what = null } = {}) {
     if (k.posto > 0 || k.safe > 0 || k.finished) return false;
     effects.burst(lift(k.pos, 1), [0xffffff, 0xffe14d], 14, 7, 0.16);
-    k.stomp = k.eat = k.pound = k.throwTimer = k.trick = k.draft = 0; k.flight = false;
+    k.stomp = k.eat = k.verse = k.pound = k.throwTimer = k.trick = k.draft = 0; k.flight = false;
     if (isPlayer(k)) shake(0.6);
     if (k.hearts > 0) {
       k.hearts--; k.safe = 1.4;
@@ -353,6 +354,30 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     if (k.ammo > 0) { k.ammo--; k.cooldown = T.throwCooldown; k.throwTimer = T.throwDelay; k.throwBack = back; k.hero.toss(); }
     else if (k.human) { k.cooldown = 0.6; if (!isPlayer(k)) return; sounds.miss(); say(`Plus de ${k.munition.pluriel} : vise une caisse !`); }
   }
+  // La bière gicle tout autour : les karts touchés collent, les monstres sont assommés. Turbo si au moins un kart est touché
+  function splash(k) {
+    let n = 0;
+    effects.shockwave(k.pos, T.biereRadius);
+    effects.ring(k.pos, T.biereRadius, 0.6, 0xffb03d, 0.06);
+    effects.word(lift(k.pos, 3.8), 'SPLASH !', '#ffb03d', 1.3);
+    for (let i = 0; i < 12; i++) { // gerbes de bière et de mousse
+      const a = (i / 12) * Math.PI * 2, at = (d, y) => new THREE.Vector3(k.pos.x + Math.sin(a) * d, k.pos.y + y, k.pos.z + Math.cos(a) * d);
+      effects.fly(at(1, 2.4), at(T.biereRadius * 0.55, 2.2), i % 3 ? 0xf08a1e : 0xfff3d6, 0.34, 0.4);
+      effects.burst(at(T.biereRadius * 0.7, 0.8), i % 2 ? [0xf08a1e, 0xffc04d] : [0xfff3d6, 0xffffff], 5, 5, 0.2);
+      effects.puff(at(T.biereRadius * 0.6, 0.3), 0xfff3d6, 1, 1.2, 0.6, 1);
+    }
+    loud(k, 'splash');
+    for (const m of monsters.list) if (monsters.isAlive(m) && Math.hypot(m.pos.x - k.pos.x, m.pos.z - k.pos.z) < T.biereRadius) monsters.fling(m, k.pos, 6, false);
+    for (const o of karts) {
+      if (o === k || Math.hypot(o.pos.x - k.pos.x, o.pos.z - k.pos.z) > T.biereRadius || Math.abs(o.pos.y - k.pos.y) > 4 || !objets.slow(o, T.biereSlow, T.biereSlow)) continue;
+      n++;
+      effects.word(lift(o.pos, 2.8), 'ÇA COLLE !', '#ffd98a');
+      effects.burst(lift(o.pos, 1.6), [0xf08a1e, 0xfff3d6], 18, 6, 0.2);
+      if (isPlayer(o)) { say(`${k.name} t’a arrosé, ça colle !`); shake(0.3); }
+    }
+    if (n) turbo(k, T.biereBoost);
+    if (isPlayer(k)) { say(n > 1 ? `${n} karts arrosés !` : n ? 'Arrosé !' : 'Personne à arroser !'); if (n) sounds.hit(); }
+  }
   // c.fire, c.power, c.drop : ce qu'elles font dépend du héros (gestes dans heros.js) ; c.back : lance vers l'arrière
   const veut = (k, c, geste) => !!c[commande(k.id, geste)];
   function attack(k, c, dt) {
@@ -392,6 +417,19 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
         }
         if (before < T.eatBite && k.eat >= T.eatBite) bite(k);
         if (k.eat > T.eatEnd) { k.eat = 0; k.eatRest = T.eatRest; }
+      }
+    }
+    if (k.biere) {
+      k.verseRest -= dt;
+      if (veut(k, c, 'biere') && !k.verse && k.verseRest <= 0 && !stunned) {
+        if (k.bieres > 0) { k.bieres--; k.verse = 1e-6; loud(k, 'pour'); }
+        else { k.verseRest = 0.6; if (isPlayer(k)) { sounds.miss(); say('Verre vide ! Il se remplit au prochain tour'); } }
+      }
+      if (k.verse) {
+        const before = k.verse;
+        k.verse += dt;
+        if (before < T.biereSplash && k.verse >= T.biereSplash) splash(k);
+        if (k.verse > T.biereEnd) { k.verse = 0; k.verseRest = 0.3; }
       }
     }
     if (k.sieste) {
@@ -523,6 +561,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       const fait = (geste, oui = true) => { c[commande(k.id, geste)] = oui; };
       if (k.gloup) fait('gloup', k.eatRest < -0.8 && monsters.list.some((m) => monsters.isAlive(m) && !m.spiky && m.pos.distanceTo(front(k, 3)) < 2.6));
       if (k.sieste && ai.fire <= 0 && karts.some((o) => o !== k && o.pos.distanceTo(k.pos) < 5)) { fait('posto'); ai.fire = 12 + hasard() * 10; }
+      if (k.biere && (ai.nut -= dt) <= 0 && k.bieres > 0 && karts.some((o) => o !== k && !o.safe && !objets.immune(o) && o.pos.distanceTo(k.pos) < T.biereRadius - 1)) { fait('biere'); ai.nut = 5 + hasard() * 7; }
       // Avec un posto, le lancer a son propre minuteur
       if (k.sieste) ai.nut -= dt;
       if ((k.sieste ? ai.nut : ai.fire) <= 0 && k.ammo > 0 && aim(k)?.kart) { fait('lancer'); if (k.sieste) ai.nut = 7 + hasard() * 8; else ai.fire = 6 + hasard() * 7; }
@@ -555,7 +594,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   function trail(k, dt) {
     if (k.pos.distanceTo(player.pos) > 60) return;
     const back = (x, y, z) => new THREE.Vector3(x, y, z).applyEuler(new THREE.Euler(0, k.heading + k.yaw, 0)).add(k.pos);
-    if (k.boost > 0) for (const e of k.kart.exhaust) if (Math.random() < 20 * dt) effects.puff(back(e.x, e.y + 0.05, e.z - 0.35), [0xffe14d, 0xff8a1f, 0xff5722][Math.floor(Math.random() * 3)], 1, 1.1, 0.8, 1, 0.45);
+    if (k.boost > 0) for (const e of k.kart.exhaust) if (Math.random() < 20 * dt) effects.puff(back(e.x, e.y + 0.05, e.z - 0.35), (k.biere ? [0xffffff, 0xfff3d6, 0xf5b04a] : [0xffe14d, 0xff8a1f, 0xff5722])[Math.floor(Math.random() * 3)], 1, 1.1, 0.8, 1, 0.45);
     if (k.drift && k.grounded && Math.random() < 50 * dt) {
       const spark = sparkOf(k), c = [[0xd8cbb4], [0x4fc3ff, 0xffffff], [0xff8a1f, 0xffe14d], [0xb44dff, 0xff8df2]][spark];
       for (const s of [-1, 1]) effects.burst(back(s * 1.05, 0.12, -1.15), c, 1, 4 + spark, 0.11 + 0.025 * spark);
@@ -627,11 +666,12 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       }
       touchMonsters(k);
 
-      // Tours : les postos reviennent à chaque passage de la ligne
+      // Tours : les postos et les bières reviennent à chaque passage de la ligne
       const lap = Math.floor(k.dist / L) + 1;
       if (lap > k.lap && !k.finished) {
         k.lap = lap;
         if (k.sieste) k.postos = T.postos;
+        if (k.biere) k.bieres = T.bieres;
         if (libre) { /* on tourne tant qu'on veut */ } else if (lap > T.laps) {
           k.finished = race.time;
           k.posto = 0;
@@ -662,7 +702,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       if (k.gauge) showGauge(k);
       if (k.bubble) k.bubble.material.uniforms.time.value = clock;
       if (k.bubble) k.bubble.visible = k.posto > 0 && (k.posto > 0.7 || Math.floor(k.posto * 12) % 2 === 0); // clignote avant la fin
-      k.hero?.update(dt, { moving: false, grounded: k.air < 0.12, vy: k.vel.y, pounding: k.pound > 0, stomping: k.stomp > 0, eating: k.eat > 0, posto: k.posto > 0, superFoot: superReady(k) || (k.pound > 0 && k.strike.super) });
+      k.hero?.update(dt, { moving: false, grounded: k.air < 0.12, vy: k.vel.y, pounding: k.pound > 0, stomping: k.stomp > 0, eating: k.eat > 0, posto: k.posto > 0, pouring: k.verse > 0, fill: k.biere ? k.bieres / T.bieres : 1, superFoot: superReady(k) || (k.pound > 0 && k.strike.super) });
       if (!k.hero) { const b = 1 + 0.05 * Math.sin(clock * 9 + k.radius * 40); k.rider.scale.set(1.12 / b, 1.12 * b, 1.12 / b); k.rider.rotation.z = -k.steer * 0.2; }
       if (superReady(k) && Math.random() < 10 * dt) effects.burst(lift(k.pos, 1), [0xffe14d, 0xfff3b0], 1, 3, 0.1);
     }
@@ -691,7 +731,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   race.digest = () => {
     let h = 2166136261;
     const add = (v) => { number[0] = v; h = Math.imul(h ^ words[0], 16777619); h = Math.imul(h ^ words[1], 16777619); };
-    for (const k of karts) { add(k.pos.x); add(k.pos.y); add(k.pos.z); add(k.heading); add(k.speed); add(k.hearts * 64 + k.ammo * 8 + k.place); add(k.spin); add(NOMS.indexOf(k.item)); add(k.slow); }
+    for (const k of karts) { add(k.pos.x); add(k.pos.y); add(k.pos.z); add(k.heading); add(k.speed); add(k.hearts * 64 + k.ammo * 8 + k.place); add(k.spin); add(NOMS.indexOf(k.item)); add(k.slow); if (k.biere) add(k.bieres + k.verse); }
     for (const b of objets.bees) add(b.s);
     for (const p of objets.puddles) add(p.s);
     for (const m of monsters.list) { add(m.pos.x); add(m.pos.z); }

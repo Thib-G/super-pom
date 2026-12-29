@@ -161,7 +161,7 @@ export function createObjets({ group, track, effects, karts, monsters, bananas, 
   }
 
   return {
-    bees, puddles, target,
+    bees, puddles, target, slow, immune,
     // Tire un objet au sort, selon la place
     draw(k) {
       const rank = k.place === 1 ? 0 : k.place < 4 ? 1 : k.place < 6 ? 2 : 3, all = NOMS.map((id) => (id === 'coeur' && k.hearts >= heartsMax ? 0 : OBJETS[id].chances[rank]));

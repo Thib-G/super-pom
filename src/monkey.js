@@ -4,11 +4,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
-const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat'];
-const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3 };
+const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat', 'Pour'];
+const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3, Pour: 1.2 };
 const THROW_SPEED = 1.3;
 const SUPER_FOOT = 1.5; // Super Gros Pied : taille des pieds en l'air et pendant l'écrasement
-const THROW_BONES = /^(chest|head|armR|armL|forearmR|forearmL)\./;
+const THROW_BONES = { orva: /^(handR|body)\./ }, ARMS = /^(chest|head|armR|armL|forearmR|forearmL)\./;
+// Le verre d'Orva (modele/build_orva.py) : rayon du verre selon le niveau de la bière, de 0 (fond) à 1 (plein)
+const VERRE = [[0, 0.17], [0.065, 0.43], [0.22, 0.62], [0.44, 0.74], [0.7, 0.81], [1, 0.848]];
+const VIDE = 0.1; // il reste toujours un fond de mousse
+const rayon = (n) => { const i = Math.max(1, VERRE.findIndex(([t]) => t >= n)), [a, p] = VERRE[i - 1], [b, q] = VERRE[i]; return (p + (q - p) * (n - a) / (b - a)) / VERRE.at(-1)[1]; };
 
 // Riri n'a pas de lancer dans son modèle : la patte droite s'arme en arrière, puis part en avant (temps multipliés par THROW_SPEED)
 function pawThrow() {
@@ -20,12 +24,31 @@ function pawThrow() {
   ], THREE.AdditiveAnimationBlendMode);
 }
 
+// Le niveau de la bière : à appliquer après chaque mise à jour des animations. Renvoie null si ce modèle n'est pas un verre
+export function createVerre(object) {
+  const beer = object.getObjectByName('beer'), foam = object.getObjectByName('foam');
+  if (!foam) return null;
+  const rest = { beer: beer.scale.clone(), foam: foam.scale.clone(), y: foam.position.y };
+  let level = 1;
+  return {
+    reset() { level = 1; },
+    // fill : ce qui reste, de 0 à 1. La bière garde la forme du verre et la mousse descend avec elle, sans à-coup
+    update(dt, fill) {
+      level += (VIDE + (1 - VIDE) * fill - level) * (1 - Math.exp(-(fill < level ? 5 : 3) * dt));
+      const q = rayon(level);
+      beer.scale.set(rest.beer.x * q, rest.beer.y * level, rest.beer.z * q);
+      foam.scale.set(rest.foam.x * q, rest.foam.y * (0.45 + 0.55 * level), rest.foam.z * q);
+      foam.position.y = rest.y - (1 - level);
+    },
+  };
+}
+
 const models = {};
 async function load(id) {
   const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`);
   for (const clip of gltf.animations) if (clip.name === 'Throw') {
     // Le lancer s'ajoute par-dessus les autres animations : Pom peut lancer en plein bond
-    clip.tracks = clip.tracks.filter((t) => THROW_BONES.test(t.name) && t.name.endsWith('.quaternion'));
+    clip.tracks = clip.tracks.filter((t) => (THROW_BONES[id] ?? ARMS).test(t.name) && t.name.endsWith('.quaternion'));
     THREE.AnimationUtils.makeClipAdditive(clip);
   }
   return gltf;
@@ -52,6 +75,7 @@ export async function createHero(id) {
   actions.Throw.timeScale = THROW_SPEED;
 
   const feet = ['footL', 'footR'].map((n) => object.getObjectByName(n)).filter(Boolean).map((bone) => ({ bone, base: bone.scale.clone() }));
+  const verre = createVerre(object);
   let current = 'Idle', landing = 0, footSize = 1;
   actions.Idle.play();
 
@@ -76,11 +100,12 @@ export async function createHero(id) {
     jump() { play('Jump', 0.05, true); },
     land() { landing = 0.2; },
     // Repart exactement du même état : le replay en dépend, car le projectile part de la main
-    reset() { mixer.stopAllAction(); mixer.time = 0; for (const f of feet) f.base.copy(f.bone.scale); landing = 0; footSize = 1; current = 'Idle'; actions.Idle.reset().play(); },
-    update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto }) {
+    reset() { mixer.stopAllAction(); mixer.time = 0; for (const f of feet) f.base.copy(f.bone.scale); landing = 0; footSize = 1; verre?.reset(); current = 'Idle'; actions.Idle.reset().play(); },
+    update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto, pouring, fill = 1 }) { // fill : ce qui reste dans le verre, de 0 à 1
       landing -= dt;
       if (posto) play('Posto', 0.12);
       else if (eating) play('Eat', 0.04);
+      else if (pouring) play('Pour', 0.05);
       else if (pounding) play('Pound', 0.05);
       else if (stomping) play('Stomp', 0.05);
       else if (!grounded) play(vy > 0 ? 'Jump' : 'Fall', 0.12);
@@ -91,6 +116,7 @@ export async function createHero(id) {
       // Agrandit les pieds par-dessus l'animation, qui ne réécrit l'échelle que lorsqu'elle change
       for (const f of feet) f.bone.scale.copy(f.base);
       mixer.update(dt);
+      verre?.update(dt, fill);
       footSize += ((superFoot && (!grounded || stomping) ? SUPER_FOOT : 1) - footSize) * (1 - Math.exp(-18 * dt));
       for (const f of feet) { f.base.copy(f.bone.scale); f.bone.scale.multiplyScalar(footSize); }
     },

@@ -1,7 +1,8 @@
-// Projectiles qui explosent : bananes, noisettes (MUNITIONS dans heros.js)
+// Projectiles qui explosent : bananes, noisettes, capsules (MUNITIONS dans heros.js)
 import * as THREE from 'three';
 import { Shape } from './nature.js';
 import { HEROS, MUNITIONS } from './heros.js';
+import { TEXTE } from './polices.js';
 import { panel } from './textures.js';
 
 const GRAVITY = 24, LINGER = 14;
@@ -42,8 +43,38 @@ export function nutMesh(scale = 1) {
   return m;
 }
 
+// Capsule : dessus bombé au nom d'Orva, bord cranté. cap : la forme seule, pour les roues de son kart
+let cap, capMat;
+export function capGeometry() {
+  if (cap) return cap;
+  const seg = 126, rows = [[0, 0.07], [0.16, 0.068], [0.27, 0.05], [0.305, 0.015], [0.325, -0.04], [0.35, -0.085], [0.335, -0.09], [0.29, 0], [0, 0.03]];
+  cap = new THREE.LatheGeometry(rows.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const p = cap.attributes.position, uv = cap.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const row = i % rows.length, a = Math.floor(i / rows.length) / seg * Math.PI * 2, k = 1 + [0, 0, 0, 0.02, 0.05, 0.075, 0.075, 0, 0][row] * Math.cos(a * 21);
+    p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k);
+    uv.setXY(i, 0.5 + p.getX(i) / 0.76, 0.5 - p.getZ(i) / 0.76);
+  }
+  cap.computeVertexNormals();
+  return cap;
+}
+export function capMaterial() {
+  return capMat ??= new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, metalness: 0.45, roughness: 0.32, envMapIntensity: 1.5, emissive: 0x15161a, map: panel(256, 256, (g) => {
+    g.fillStyle = '#c9cdd4'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#f4f5f7'; g.beginPath(); g.arc(128, 128, 82, 0, 7); g.fill();
+    g.strokeStyle = '#8d83a8'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 72, 0, 7); g.stroke();
+    g.fillStyle = '#1b2568'; g.font = `700 46px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ORVA', 128, 131);
+  }) });
+}
+export function capMesh(scale = 1) {
+  const m = new THREE.Mesh(capGeometry(), capMaterial());
+  m.castShadow = true;
+  m.scale.setScalar(scale);
+  return m;
+}
+
 // Halo autour du projectile, pour le suivre des yeux ; posé sur la route, il palpite
-const FORMES = { banane: bananaMesh, noisette: nutMesh }, glow = {};
+const FORMES = { banane: bananaMesh, noisette: nutMesh, capsule: capMesh }, glow = {};
 const halo = (color) => {
   glow[color] ??= new THREE.SpriteMaterial({ map: panel(64, 64, (g) => { g.clearRect(0, 0, 64, 64); const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.45, 'rgba(255,255,255,.4)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); }), color, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
   const m = new THREE.Sprite(glow[color]);

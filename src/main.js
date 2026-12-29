@@ -86,7 +86,7 @@ function showHud() {
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
   const pied = k.pieds && k.charge >= T.superHits;
-  const items = (k.munition ? row(k.munition.icone, k.ammo, T.ammo) : '') + (pied ? '<b>🦶 Super Gros Pied !</b>' : k.pieds ? row('🦶', k.charge, T.superHits) : '') + (k.sieste ? row('💤', k.postos, T.postos) : '');
+  const items = (k.munition ? row(k.munition.icone, k.ammo, T.ammo) : '') + (pied ? '<b>🦶 Super Gros Pied !</b>' : k.pieds ? row('🦶', k.charge, T.superHits) : '') + (k.sieste ? row('💤', k.postos, T.postos) : '') + (k.biere ? row('🍺', k.bieres, T.bieres) : '');
   if (shown.objet !== k.item) { // sans objet, l'emplacement reste visible, avec un « ? »
     shown.objet = k.item;
     const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]'), name = o?.nom ?? 'Pas d’objet';

@@ -17,6 +17,6 @@ export async function trace(circuit, hero, seed = 12345) {
 }
 export async function tout() {
   const out = [];
-  for (const c of ['jungle', 'foret', 'charleroi', 'chamonix']) for (const h of ['pom', 'riri']) out.push(await trace(c, h));
+  for (const c of ['jungle', 'foret', 'charleroi', 'chamonix']) for (const h of ['pom', 'riri', 'orva']) out.push(await trace(c, h));
   return out;
 }

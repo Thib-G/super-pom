@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Shape, solid } from './nature.js';
 import { bark, panel, rough } from './textures.js';
+import { capGeometry, capMaterial } from './bananas.js';
+import { TEXTE } from './polices.js';
 
 export const D = {
   speed: 26, accel: 1.15, brake: 34, reverse: -8, turn: 1.75, grip: 7.5, driftGrip: 2.6, ice: 0.5, slowed: 0.6, gravity: 28, jump: 9,
@@ -25,7 +27,25 @@ function parts() {
   return shared = { tread, hub, rubber: new THREE.MeshStandardMaterial({ ...rough([26, 26, 28], [48, 47, 46], { freq: 12, seed: 91 }), roughness: 0.95 }), steel: paint(0xb9bcc2, { metalness: 0.8, roughness: 0.3 }) };
 }
 
-// style : banane (Pom), rondin (Riri), wagonnet (monstres)
+// L'étiquette d'Orva, centrée sur (0, 0), 600 x 470 : losange mauve bordé de blanc, nom doré, épi d'orge. Dessin à nous : pas le logo d'une vraie bière
+function orvaLabel(g) {
+  const shape = (k) => { g.beginPath(); for (const [i, [x, y]] of [[-300, -42], [-60, -222], [0, -236], [60, -222], [300, -42], [300, 42], [60, 222], [0, 236], [-60, 222], [-300, 42]].entries()) g[i ? 'lineTo' : 'moveTo'](x * k + (x > 0 ? k - 1 : 1 - k) * 20, y * k); g.closePath(); };
+  g.lineJoin = 'round';
+  shape(1); g.fillStyle = '#f7f4ee'; g.fill();
+  shape(0.86); g.fillStyle = '#17141f'; g.fill();
+  shape(0.835); const c = g.createLinearGradient(0, -200, 0, 200); c.addColorStop(0, '#a79fc4'); c.addColorStop(1, '#7d739f'); g.fillStyle = c; g.fill();
+  g.beginPath(); g.moveTo(0, -178); g.lineTo(112, 0); g.lineTo(0, 178); g.lineTo(-112, 0); g.closePath(); g.fillStyle = '#c9c4dc'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 9; g.stroke();
+  g.fillStyle = '#6a4d12'; g.fillRect(-4, -96, 8, 236); // l'épi d'orge
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { if (i > 2 && i < 6) continue; g.save(); g.translate(s * 17, -118 + i * 27); g.rotate(s * 0.5); g.beginPath(); g.ellipse(0, 0, 10, 20, 0, 0, 7); g.fillStyle = '#d9a02c'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#6a4d12'; g.stroke(); g.restore(); }
+  g.font = `700 158px ${TEXTE}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [i, l] of ['O', 'R', 'V', 'A'].entries()) { // le nom, en arc
+    const t = i - 1.5, x = t * 118; g.save(); g.translate(x, 10 + t * t * 9); g.rotate(t * 0.055);
+    g.lineWidth = 24; g.strokeStyle = '#1d1826'; g.strokeText(l, 0, 0);
+    const o = g.createLinearGradient(0, -60, 0, 60); o.addColorStop(0, '#fff0b0'); o.addColorStop(0.5, '#e8b63c'); o.addColorStop(1, '#a8741a'); g.fillStyle = o; g.fillText(l, 0, 0); g.restore();
+  }
+}
+
+// style : banane (Pom), rondin (Riri), bouteille (Orva), wagonnet (monstres)
 // second : kart du deuxième joueur qui a pris le même personnage, d'une autre couleur
 // gold : kart doré, gagné au championnat
 export function buildKart(style, color = 0xffffff, second = false, gold = false) {
@@ -53,6 +73,24 @@ export function buildKart(style, color = 0xffffff, second = false, gold = false)
     for (const s of [-1, 1]) { const m = add(new THREE.CircleGeometry(0.55, 24).scale(1.6, 1, 1), cut, s * 0.02, 0.55, s * 1.905); if (s < 0) m.rotation.y = Math.PI; }
     const cushion = add(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshStandardMaterial({ color: gold ? 0x9c1f3c : second ? 0x2f7fd0 : 0x3e7d4c, roughness: 1 }), 0, 1.02, -0.1); // sa place : un coussin de mousse
     cushion.scale.set(0.98, 0.16, 1.05);
+  } else if (style === 'bouteille') {
+    width = 0.95; axle = 1.05; seat = 0.98;
+    // La bouteille, couchée : fond à l'arrière, goulot devant. Forme de quille, verre presque noir au fond, brun au goulot
+    const line = new THREE.SplineCurve([[0.01, -1.86], [0.38, -1.9], [0.47, -1.82], [0.525, -1.35], [0.56, -0.6], [0.545, -0.15], [0.47, 0.35], [0.36, 0.78], [0.27, 1.15], [0.235, 1.5], [0.225, 1.78]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(90);
+    const turn = (pts, mat, seg = 48) => add(new THREE.LatheGeometry(pts, seg).rotateX(Math.PI / 2).scale(1.14, 1, 1), mat, 0, 0.61, -0.1);
+    const tint = second ? [[0.012, 0.05, 0.02], [0.05, 0.2, 0.07]] : [[0.032, 0.009, 0.003], [0.12, 0.03, 0.008]]; // du fond au goulot
+    const glass = gold ? gilt() : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 0.7, emissive: second ? 0x020a03 : 0x0a0300 });
+    const shaded = (m) => { const p = m.geometry.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const t = THREE.MathUtils.smoothstep(p.getZ(i), -0.4, 1.7); for (let j = 0; j < 3; j++) c.push(tint[0][j] + (tint[1][j] - tint[0][j]) * t); } m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); };
+    shaded(turn(line, glass));
+    shaded(turn([[0.22, 1.7], [0.262, 1.735], [0.268, 1.8], [0.262, 1.87], [0.22, 1.9]].map(([x, y]) => new THREE.Vector2(x, y)), glass, 32)); // bague du goulot
+    const tip = add(capGeometry(), capMaterial(), 0, 0.61, 1.84);
+    tip.scale.set(0.84, 1.15, 0.8); tip.rotation.x = Math.PI / 2;
+    // Les étiquettes : une dessus, lue de derrière, et une de chaque côté
+    const stick = (from, to, labels) => turn(line.filter((p) => p.y > from && p.y < to).map((p) => new THREE.Vector2(p.x + 0.012, p.y)), new THREE.MeshStandardMaterial({ map: panel(1536, 512, (g, w, h) => { g.clearRect(0, 0, w, h); for (const [u, a, k] of labels) { g.save(); g.translate(u * w, h / 2); g.rotate(a); g.scale(k, k); orvaLabel(g); g.restore(); } }), alphaTest: 0.5, roughness: 0.55, envMapIntensity: 1.1 }));
+    stick(-1.78, -0.6, [[0.5, 0, 1]]);
+    stick(-0.66, 0.62, [[0.25, Math.PI / 2, 0.86], [0.75, -Math.PI / 2, 0.86]]);
+    const ring = add(new THREE.TorusGeometry(0.5, 0.075, 10, 36).rotateX(Math.PI / 2), gold ? gilt() : new THREE.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.9 }), 0, 1.06, -0.1); // sa place : un anneau de mousse
+    ring.scale.set(1, 1.3, 1);
   } else {
     width = 0.92; axle = 0.85; seat = 0.62;
     const tex = rough([170, 165, 160], [255, 250, 245], { freq: 5, seed: 93, relief: 1.4 });
@@ -68,7 +106,9 @@ export function buildKart(style, color = 0xffffff, second = false, gold = false)
     const t = new THREE.Mesh(tread, rubber), h = new THREE.Mesh(hub, gold ? shine : steel);
     t.castShadow = true;
     if (x < 0) h.rotation.y = Math.PI;
-    roll.add(t, h); w.add(roll); body.add(w);
+    roll.add(t, h);
+    if (style === 'bouteille') { const c = new THREE.Mesh(capGeometry(), capMaterial()); c.rotation.z = -x * Math.PI / 2; c.position.x = x * 0.13; c.scale.set(0.82, 1, 0.82); h.visible = false; roll.add(c); } // roues en capsules
+    w.add(roll); body.add(w);
     wheels.push(roll);
     if (z > 0) fronts.push(w);
   }

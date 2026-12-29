@@ -5,12 +5,14 @@
 export const MUNITIONS = {
   banane: { nom: 'banane', pluriel: 'bananes', icone: '🍌', forme: 'banane', couleur: 0xffe14d, lance: 'throw', eclate: 'explode', mot: ['BOUM !', '#ffd426'], eclats: [[0xffe14d, 0xfff3b0], 22, 10, 0.24] },
   noisette: { nom: 'noisette', pluriel: 'noisettes', icone: '🌰', forme: 'noisette', couleur: 0xff9a4d, lance: 'nut', eclate: 'crack', mot: ['CRAC !', '#ff9a4d'], eclats: [[0x8a4a1c, 0xe0b070], 26, 11, 0.24] },
+  capsule: { nom: 'capsule', pluriel: 'capsules', icone: '🪙', forme: 'capsule', couleur: 0xffd98a, lance: 'cap', eclate: 'pop', mot: ['POP !', '#ffc23d'], eclats: [[0xffc23d, 0xfff3d6], 26, 11, 0.22] },
 };
 
 // Les attaques possibles. type : coup (LB, V) ou special (RB, N) ; aide : clavier et manette ; doigt : aide au doigt ; plus : ligne d'aide en plus
 export const POUVOIRS = {
   pieds: { type: 'coup', icone: '🦶', nom: 'Pieds', aide: 'gros pieds, au sol ou en l’air', doigt: 'écrase, au sol ou en l’air', plus: ['Super Gros Pied', 'après 3 sauts + écrasements : écrase même les piquants'] },
   gloup: { type: 'coup', icone: '😋', nom: 'Manger', aide: 'Gloup ! manger les monstres, mordre les karts', doigt: 'mange les monstres, mord les karts', plus: ['Limace', 'un cœur, qui protège d’un coup'] },
+  biere: { type: 'coup', icone: '🍺', nom: 'Bière', aide: 'verser sa bière tout autour : ça colle les karts, et turbo si elle en touche un', doigt: 'colle les karts autour, turbo si elle touche', plus: ['Verre', '3 bières ; il se vide à vue et se remplit à chaque tour'] },
   posto: { type: 'special', icone: '💤', nom: 'Posto', aide: 'posto : invincible, 3 fois par tour', doigt: 'invincible, 3 fois par tour' },
 };
 
@@ -29,6 +31,11 @@ export const HEROS = {
     name: 'Riri', style: 'rondin', scale: 0.78, radius: 1.45, height: 2.5, skill: 0.965,
     munition: 'noisette', gestes: { fire: 'gloup', power: 'posto', drop: 'lancer' },
     camera: { back: 8.6, up: 4.4, look: 1.9 }, point: '#c79a6b', vue: [3.4, 2.7, 6.6], centre: 1.1,
+  },
+  orva: {
+    name: 'Orva', style: 'bouteille', scale: 0.8, radius: 1.25, height: 2.4, skill: 0.975,
+    munition: 'capsule', gestes: { fire: 'lancer', power: 'biere', drop: 'derriere' },
+    camera: { back: 8, up: 4.1, look: 1.8 }, point: '#ff8a2e', vue: [2.6, 2.3, 5.6], centre: 1.05,
   },
 };
 export const IDS = Object.keys(HEROS), PREMIER = IDS[0];

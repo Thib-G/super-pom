@@ -51,6 +51,10 @@ export const sounds = {
   // Chaque attaque a son bruit
   throw: () => { tone('sine', 480, 1250, 0.16, 0.16); tone('sine', 1250, 700, 0.2, 0.12, 0.16); hiss(3000, 900, 0.18, 0.14); }, // banane : « fiou »
   nut: () => { tone('square', 900, 620, 0.05, 0.1); tone('triangle', 1300, 850, 0.06, 0.2, 0.05); hiss(2500, 900, 0.16, 0.14, 0.05); }, // noisette : « toc »
+  cap: () => { tone('sine', 300, 1100, 0.05, 0.3); hiss(7000, 2600, 0.28, 0.26, 0.03, 'highpass'); tone('triangle', 1900, 2300, 0.18, 0.08, 0.05); }, // capsule : « pop, pchhh »
+  pop: () => { tone('sine', 190, 760, 0.09, 0.5); hiss(4200, 300, 0.45, 0.4, 0.04); tone('sine', 150, 40, 0.35, 0.4, 0.05); for (let i = 0; i < 3; i++) tone('triangle', 2300 - i * 260, 2000 - i * 260, 0.09, 0.09, 0.16 + i * 0.09); }, // elle éclate et tinte
+  pour: () => { for (let i = 0; i < 5; i++) tone('sine', 230 + i * 45, 420 + i * 60, 0.07, 0.26, i * 0.075); hiss(900, 3200, 0.5, 0.2, 0.05); }, // glou glou
+  splash: () => { hiss(3000, 350, 0.45, 0.45); tone('sine', 260, 90, 0.2, 0.3); hiss(6500, 4500, 0.9, 0.09, 0.15, 'highpass'); }, // la bière gicle, puis pétille
   drop: () => { tone('sine', 520, 160, 0.12, 0.28); tone('sine', 300, 420, 0.07, 0.16, 0.12); }, // posée derrière : « plop »
   explode: () => { hiss(2400, 80, 0.7, 0.55); tone('sine', 150, 32, 0.55, 0.5); tone('square', 90, 40, 0.18, 0.12); },
   crack: () => { for (let i = 0; i < 4; i++) hiss(5200 - i * 700, 1800, 0.045, 0.4, i * 0.045, 'bandpass', 2.5); hiss(1800, 90, 0.5, 0.45, 0.05); tone('sine', 190, 45, 0.35, 0.4, 0.05); }, // coque qui éclate

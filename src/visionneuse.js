@@ -1,9 +1,10 @@
 import './polices.js';
-// Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri.
+// Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri, ?perso=orva Orva.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HEROS, PREMIER, existe } from './heros.js';
+import { createVerre } from './monkey.js';
 
 const wanted = new URLSearchParams(location.search).get('perso');
 const id = existe(wanted) ? wanted : PREMIER, perso = HEROS[id];
@@ -14,7 +15,7 @@ for (const [k, p] of Object.entries(HEROS)) {
   document.getElementById('persos').append(a);
 }
 
-const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air', Eat: 'Gloup !', Posto: 'Posto' };
+const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air', Eat: 'Gloup !', Posto: 'Posto', Pour: 'Verser' };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -66,6 +67,23 @@ for (const [name, label] of Object.entries(LABELS)) {
 }
 play('Idle');
 
+// Orva : un bouton par bière qui reste, pour voir le verre se vider et se remplir
+const verre = createVerre(gltf.scene);
+let fill = 1;
+if (verre) {
+  const levels = [3, 2, 1, 0].map((n) => {
+    const b = document.createElement('button');
+    b.textContent = n ? '🍺'.repeat(n) : 'Vide';
+    b.setAttribute('aria-label', n ? `Il reste ${n} bière${n > 1 ? 's' : ''}` : 'Verre vide');
+    b.onclick = () => { fill = n / 3; for (const o of levels) o.setAttribute('aria-pressed', o === b); };
+    b.setAttribute('aria-pressed', n === 3);
+    return b;
+  });
+  const row = document.createElement('div');
+  row.id = 'niveau'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Niveau de bière'); row.append(...levels);
+  bar.after(row);
+}
+
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -76,7 +94,9 @@ addEventListener('resize', resize);
 resize();
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
-  mixer.update(Math.min(0.1, (now - last) / 1000));
+  const dt = Math.min(0.1, (now - last) / 1000);
+  mixer.update(dt);
+  verre?.update(dt, fill);
   last = now;
   controls.update();
   renderer.render(scene, camera);
