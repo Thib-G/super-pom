@@ -32,7 +32,7 @@ export const TRACES = {
   // Le petit ring (R9), dans son vrai sens, réduit à 0,22 et aux virages accentués.
   // Tracé et position des lieux : © contributeurs OpenStreetMap (licence ODbL).
   charleroi: {
-    name: 'Charleroi', record: 'charleroi-r9', credit: 'Tracé du ring : © contributeurs OpenStreetMap', half: 8.5, margin: 3, fall: 9, water: -2.6,
+    name: 'Pays Noir', record: 'charleroi-r9', credit: 'Tracé du ring : © contributeurs OpenStreetMap', half: 8.5, margin: 3, fall: 9, water: -2.6,
     bridges: [[0.066, 0.624]], tunnels: [[0.677, 0.716], [0.862, 0.93]],
     ramps: [{ at: 0.257, h: 1.8 }, { at: 0.446, h: 2 }, { at: 0.758, h: 1.8 }], pads: [{ at: 0.024, lat: 3 }, { at: 0.17, lat: -3 }, { at: 0.42, lat: 0 }, { at: 0.64, lat: 0 }, { at: 0.94, lat: -3 }], boxes: [0.045, 0.205, 0.395, 0.56, 0.795],
     points: [[0, -184, 0], [-36, -187, 0], [-58, -169, 1.5], [-61, -142, 4], [-83, -116, 6.5], [-84, -83, 8], [-110, -58, 8.5], [-133, -32, 8], [-130, 2, 7], [-150, 34, 8], [-171, 66, 8.5], [-161, 100, 7], [-174, 132, 7], [-160, 164, 7.5], [-128, 176, 8], [-92, 178, 9], [-56, 190, 7.5], [-22, 180, 9], [12, 188, 7.5], [38, 168, 7.5], [52, 136, 7.5], [82, 122, 5], [94, 92, 1], [104, 66, -4.5], [124, 44, -8.5], [134, 16, -8.5], [155, -5, -5.5], [158, -34, 0], [173, -60, 0.5], [168, -88, 0], [174, -112, -2], [162, -133, -6], [134, -139, -8.5], [116, -160, -8.5], [92, -182, -8.5], [62, -190, -5], [32, -184, 0]],
@@ -47,7 +47,7 @@ export const TRACES = {
   // Haute montagne autour de la Mer de Glace. Les sommets de l'horizon sont dans leur vraie direction (voir montagne.js).
   // Position des sommets : © contributeurs OpenStreetMap (licence ODbL).
   chamonix: {
-    name: 'Chamonix', credit: 'Position des sommets : © contributeurs OpenStreetMap', half: 7.5, margin: 3.5, fall: 15, water: -60, roof: 9.5, dust: [0xffffff, 0xd9e8f8],
+    name: 'Mont-Blanc', credit: 'Position des sommets : © contributeurs OpenStreetMap', half: 7.5, margin: 3.5, fall: 15, water: -60, roof: 9.5, dust: [0xffffff, 0xd9e8f8],
     bridges: [[0.411, 0.474]], tunnels: [[0.155, 0.222], [0.672, 0.735]], gaps: [{ at: 0.0585, len: 10 }, { at: 0.262, len: 11 }, { at: 0.6045, len: 11 }], ice: [[0.15, 0.3], [0.585, 0.635]],
     ramps: [{ at: 0.836, h: 1.9 }], pads: [{ at: 0.026, lat: 0 }, { at: 0.236, lat: 0 }, { at: 0.38, lat: -3 }, { at: 0.582, lat: 0 }, { at: 0.905, lat: 3 }], boxes: [0.1, 0.34, 0.5, 0.75, 0.88],
     points: [[-120, -20, 2], [-122, 30, 2], [-128, 80, 4], [-108, 118, 7], [-66, 126, 10], [-30, 104, 12], [8, 96, 14], [48, 112, 16], [90, 122, 18], [130, 104, 20], [142, 64, 22], [124, 28, 24], [128, -14, 26], [146, -54, 27], [130, -96, 26], [92, -116, 23], [52, -100, 20], [30, -62, 17], [36, -22, 14], [14, 14, 11], [-28, 22, 8], [-52, -10, 6], [-44, -54, 4], [-64, -92, 3], [-102, -94, 2], [-120, -60, 2]],

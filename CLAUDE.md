@@ -8,7 +8,7 @@ Répondre en français.
 ## État
 
 - **Modèle de Pom : version 7, assis**, squelette et 8 animations. Validé par l'utilisateur pour passer au jeu.
-- **Jeu de course « Super Pom Kart »** (demandé le 27/12/2026, remplace l'arène à vagues ; dernière version de l'arène : commit `f112d2f`) : cinq circuits (jungle, forêt, Charleroi, Chamonix, Ruines Orva), 3 tours, 6 karts, classement et records. Testé avec des touches, des doigts et une manette simulés ; pas encore avec une vraie manette ni sur un vrai téléphone.
+- **Jeu de course « Super Pom Kart »** (demandé le 27/12/2026, remplace l'arène à vagues ; dernière version de l'arène : commit `f112d2f`) : cinq circuits (jungle, forêt, Pays Noir, Mont-Blanc, Ruines Orva ; dans le code et plus bas : `charleroi`, `chamonix`, `abbaye`, à ne pas renommer, les records en dépendent), 3 tours, 6 karts, classement et records. Testé avec des touches, des doigts et une manette simulés ; pas encore avec une vraie manette ni sur un vrai téléphone.
 - **Circuit Charleroi : le petit ring R9**, demandé et mis en ligne le 28/12/2026 (boucle réelle réduite à 0,22, virages et relief accentués ; remplace l'ancien circuit). À faire valider par l'utilisateur, qui connaît la ville : façades évoquées de mémoire.
 - **Circuit Chamonix** (demandé et mis en ligne le 28/12/2026) : crevasses à sauter, tunnels de glace, sommets du massif du Mont-Blanc à l'horizon, petit train du Montenvers. À faire valider par l'utilisateur.
 - **Circuit Ruines Orva** (`abbaye` dans le code, demandé le 29/12/2026, avec la fontaine bien visible) : ruines inspirées d'Orval. En ligne depuis le 29/12/2026, avis de l'utilisateur attendu.

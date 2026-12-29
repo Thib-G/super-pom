@@ -6,7 +6,7 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 
 ## Règles du jeu
 
-**Le but :** finir premier après 3 tours, contre 5 autres karts. Cinq circuits : jungle, forêt, Charleroi (le petit ring R9), Chamonix, avec sa glace et ses crevasses, et Ruines Orva, dans une abbaye inspirée de celle d'Orval : nef, rosace, caves voûtées, cloître et fontaine Mathilde. Le meilleur temps est gardé pour chaque circuit et chaque personnage, et on peut revoir la course à l'arrivée. Au menu, sans rien toucher pendant 10 secondes, on visite le circuit choisi.
+**Le but :** finir premier après 3 tours, contre 5 autres karts. Cinq circuits : jungle, forêt, Pays Noir (le petit ring R9 de Charleroi), Mont-Blanc, avec sa glace et ses crevasses, et Ruines Orva, dans une abbaye inspirée de celle d'Orval : nef, rosace, caves voûtées, cloître et fontaine Mathilde. Le meilleur temps est gardé pour chaque circuit et chaque personnage, et on peut revoir la course à l'arrivée. Au menu, sans rien toucher pendant 10 secondes, on visite le circuit choisi.
 
 **Seul ou à deux :** en ligne, l'un crée une partie et envoie le code de 5 lettres ou le lien à l'autre. L'ordinateur conduit les 4 karts restants. Ces temps-là ne comptent pas dans les records.
 
