@@ -61,7 +61,7 @@ export const TRACES = {
   // Ruines d'une abbaye de Gaume, d'après celles d'Orval : nef, rosace du transept nord, étang, caves voûtées, cloître.
   // x va vers l'est, z vers le sud ; la nef est sur l'axe z = 0. Bâtiments dans abbaye.js, aux mêmes coordonnées.
   abbaye: {
-    name: 'Abbaye d’Orva', half: 7.5, margin: 3, fall: 13, water: -3.4, roof: 9.5, dark: true,
+    name: 'Ruines Orva', half: 7.5, margin: 3, fall: 13, water: -3.4, roof: 9.5, dark: true,
     bridges: [[0.448, 0.486]], tunnels: [[0.516, 0.578]], gaps: [{ at: 0.357, len: 11 }],
     ramps: [{ at: 0.232, h: 1.9 }], pads: [{ at: 0.022, lat: 0 }, { at: 0.17, lat: -3 }, { at: 0.334, lat: 0 }, { at: 0.55, lat: 0 }, { at: 0.8, lat: -3 }], boxes: [0.105, 0.3, 0.495, 0.695, 0.845],
     points: [[-22, 0, 1.5], [6, 0, 1.5], [32, -1, 1.5], [50, -12, 1.6], [56, -34, 1.8], [56, -60, 2.5], [66, -92, 4.5], [98, -114, 8], [134, -110, 11], [156, -82, 12], [148, -48, 11], [126, -22, 9], [130, 10, 7], [146, 38, 5], [146, 72, 4], [132, 106, 3], [100, 124, 1.8], [64, 118, 1.6], [32, 112, 1.5], [0, 114, 1.5], [-40, 114, 1.5], [-84, 114, 1.5], [-98, 108, 1.5], [-104, 94, 1.5], [-98, 80, 1.5], [-84, 74, 1.5], [-40, 74, 1.5], [6, 74, 1.5], [20, 68.5, 1.5], [26, 55, 1.5], [20, 41.5, 1.5], [6, 36, 1.5], [-40, 36, 1.5], [-102, 36, 1.5], [-115, 31, 1.5], [-120.5, 18, 1.5], [-115, 5, 1.5], [-102, 0, 1.5], [-60, 0, 1.5]],
