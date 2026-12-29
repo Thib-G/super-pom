@@ -16,6 +16,16 @@ Les quatre circuits à la suite, en solo. À chaque arrivée, les six karts marq
 
 On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appareil. Une course quittée en route est à refaire.
 
+### Visite libre
+
+Seul sur le circuit choisi, sans adversaires, monstres, tours ni chrono. On roule tant qu'on veut, et on peut décoller à tout moment (Entrée, le bouton Vue de la manette, ou le bouton à l'écran) pour voler avec la caméra, passer sous un pont ou dans un tunnel, puis revenir au kart.
+
+| En volant | Clavier | Manette (Xbox) | Téléphone |
+|---|---|---|---|
+| Avancer, tourner | flèches | stick gauche | pouce gauche |
+| Monter, descendre | Espace, C | RT, LT | Monter, Descendre |
+| Regarder autour | souris bouton enfoncé, V et B | stick droit | glisser le doigt à droite |
+
 ### Sur la piste
 
 - **Déraper :** garder le saut enfoncé en tournant, puis relâcher. Un arc sous le kart et la couleur des étincelles montrent la charge : bleu, orange, violet. Plus elle est haute, plus le turbo dure.
@@ -53,21 +63,35 @@ On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appar
 
 ### Commandes
 
-Sur manette, les boutons sont aux mêmes places que dans Mario Kart 8 Deluxe, quelle que soit la marque. Les attaques sont sur les gâchettes et les boutons de derrière, pour ne jamais lâcher l'accélérateur.
+Sur manette, les boutons gardent la même place quelle que soit la marque.
 
-| | Clavier | Xbox | Switch | PlayStation | Téléphone |
-|---|---|---|---|---|---|
-| Tourner | ← → | stick | stick | stick | pouce gauche |
-| Accélérer | ↑ | B | A | Rond | automatique |
-| Freiner, reculer | ↓ | A | B | Croix | pouce vers le bas |
-| Sauter, déraper, figure | Espace | RT | ZR | R2 | Saut |
-| Attaque : l'objet, sinon une banane ou une noisette | C | LT | ZL | L2 | bouton « ? » pour l'objet, 🍌 ou 🌰 |
-| Banane ou noisette, en gardant l'objet | B | X | Y | Carré | 🍌 ou 🌰 |
-| Gros pieds (Pom), manger (Riri) | V | LB | L | L1 | Pieds ou 😋 |
-| Posto (Riri) | N | RB | R | R1 | Posto |
-| Regarder derrière | X | Y | X | Triangle | |
-| Pause | Échap | Menu | + | Options | bouton pause |
-| Plein écran | F | | | | |
+| | Xbox | Switch | PlayStation |
+|---|---|---|---|
+| Tourner | stick gauche | stick gauche | stick gauche |
+| Accélérer | RT | ZR | R2 |
+| Freiner, reculer | LT | ZL | L2 |
+| Sauter, déraper, figure | A ou RB | B ou R | Croix ou R1 |
+| Banane (Pom), manger (Riri) | X | Y | Carré |
+| Gros pieds (Pom), posto (Riri) | B | A | Rond |
+| Noisette (Riri) | Y | X | Triangle |
+| Objet | LB | L | L1 |
+| Bouger la caméra | stick droit | stick droit | stick droit |
+| Regarder derrière | stick droit enfoncé | stick droit enfoncé | stick droit enfoncé |
+| Pause | Menu | + | Options |
+
+| | Clavier | Téléphone |
+|---|---|---|
+| Tourner | ← → | pouce gauche |
+| Accélérer | ↑ | automatique |
+| Freiner, reculer | ↓ | pouce vers le bas |
+| Sauter, déraper, figure | Espace | Saut |
+| Attaque : l'objet, sinon une banane ou une noisette | C | bouton « ? » pour l'objet, 🍌 ou 🌰 |
+| Banane ou noisette, en gardant l'objet | B | 🍌 ou 🌰 |
+| Gros pieds (Pom), manger (Riri) | V | Pieds ou 😋 |
+| Posto (Riri) | N | Posto |
+| Regarder derrière | X | |
+| Pause | Échap | bouton pause |
+| Plein écran | F | |
 
 Pour lancer derrière soi : stick vers le bas, ou en freinant.
 
@@ -83,6 +107,7 @@ Les quatre circuits et tout le code du jeu tiennent ainsi dans environ 72 Ko com
 | `src/track.js` | la route et le terrain |
 | `src/monde.js`, `nature.js`, `ville.js`, `montagne.js` | les décors |
 | `src/textures.js` | les textures |
+| `src/heros.js` | une fiche par héros : taille, kart, pouvoirs |
 | `src/race.js` | les règles de la course |
 | `modele/build_pom.py`, `modele/build_riri.py` | les peluches |
 

@@ -3,16 +3,13 @@ import './polices.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HEROS, PREMIER, existe } from './heros.js';
 
-const PERSOS = {
-  pom: { nom: 'Pom', vue: [2, 1.9, 4.6], centre: 0.9 },
-  riri: { nom: 'Riri', vue: [3.4, 2.7, 6.6], centre: 1.1 },
-};
 const wanted = new URLSearchParams(location.search).get('perso');
-const id = Object.hasOwn(PERSOS, wanted ?? '') ? wanted : 'pom', perso = PERSOS[id];
-document.title = `${perso.nom} en 3D`;
-for (const [k, p] of Object.entries(PERSOS)) {
-  const a = Object.assign(document.createElement('a'), { href: `?perso=${k}`, textContent: p.nom });
+const id = existe(wanted) ? wanted : PREMIER, perso = HEROS[id];
+document.title = `${perso.name} en 3D`;
+for (const [k, p] of Object.entries(HEROS)) {
+  const a = Object.assign(document.createElement('a'), { href: `?perso=${k}`, textContent: p.name });
   if (k === id) a.setAttribute('aria-current', 'page');
   document.getElementById('persos').append(a);
 }

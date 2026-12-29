@@ -1,6 +1,7 @@
-// Projectiles qui explosent : bananes de Pom, noisettes de Riri
+// Projectiles qui explosent : bananes, noisettes (MUNITIONS dans heros.js)
 import * as THREE from 'three';
 import { Shape } from './nature.js';
+import { HEROS, MUNITIONS } from './heros.js';
 import { panel } from './textures.js';
 
 const GRAVITY = 24, LINGER = 14;
@@ -42,10 +43,10 @@ export function nutMesh(scale = 1) {
 }
 
 // Halo autour du projectile, pour le suivre des yeux ; posé sur la route, il palpite
-let glow;
-const halo = (nut) => {
-  glow ??= [0xffe14d, 0xff9a4d].map((color) => new THREE.SpriteMaterial({ map: panel(64, 64, (g) => { g.clearRect(0, 0, 64, 64); const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.45, 'rgba(255,255,255,.4)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); }), color, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false }));
-  const m = new THREE.Sprite(glow[+nut]);
+const FORMES = { banane: bananaMesh, noisette: nutMesh }, glow = {};
+const halo = (color) => {
+  glow[color] ??= new THREE.SpriteMaterial({ map: panel(64, 64, (g) => { g.clearRect(0, 0, 64, 64); const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.45, 'rgba(255,255,255,.4)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); }), color, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+  const m = new THREE.Sprite(glow[color]);
   m.renderOrder = 4;
   return m;
 };
@@ -53,7 +54,7 @@ const halo = (nut) => {
 // effects : pour la traînée
 export function createBananas(scene, track, effects) {
   const list = [];
-  const add = (b, from) => { b.object = (b.owner.id === 'riri' ? nutMesh : bananaMesh)(2.1); b.halo = halo(b.owner.id === 'riri'); b.object.add(b.halo); b.object.position.copy(from); b.age = 0; b.hint = track.project(from.x, from.z).i; scene.add(b.object); list.push(b); };
+  const add = (b, from) => { b.kind = MUNITIONS[HEROS[b.owner.id].munition]; b.object = FORMES[b.kind.forme](2.1); b.halo = halo(b.kind.couleur); b.object.add(b.halo); b.object.position.copy(from); b.age = 0; b.hint = track.project(from.x, from.z).i; scene.add(b.object); list.push(b); };
   return {
     list,
     // Balaie tout ce qui est près de pos, sauf ce qui vient de keep
@@ -82,7 +83,7 @@ export function createBananas(scene, track, effects) {
           b.object.rotation.x += 14 * dt;
           b.object.rotation.z += 9 * dt;
           b.halo.scale.setScalar(1.3);
-          for (let j = 0; j < 4; j++) { const q = p.clone().addScaledVector(b.vel, -dt * j / 4); effects.fly(q, q, b.owner.id === 'riri' ? 0xff9a4d : 0xffe14d, 0.2, 0.3); }
+          for (let j = 0; j < 4; j++) { const q = p.clone().addScaledVector(b.vel, -dt * j / 4); effects.fly(q, q, b.kind.couleur, 0.2, 0.3); }
         } else { b.object.rotation.y += dt * 1.5; b.halo.scale.setScalar(1.35 + 0.35 * Math.sin(b.age * 7)); }
         const at = track.project(p.x, p.z, b.hint), g = track.ground(at, p.x, p.z);
         b.hint = at.i;

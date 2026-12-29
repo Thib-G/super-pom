@@ -7,6 +7,7 @@ import { semer } from './hasard.js';
 import { createInput } from './input.js';
 import { D } from './karts.js';
 import { createWorld } from './monde.js';
+import { HEROS, IDS, MUNITIONS, POUVOIRS, PREMIER, grille, peut, pouvoir } from './heros.js';
 import { createHero } from './monkey.js';
 import { policesPretes } from './polices.js';
 import { RACERS, T, createRace } from './race.js';
@@ -16,10 +17,10 @@ import { CODE, cleanCode, cleanName } from './reseau.js';
 import { createSalon } from './salon.js';
 import { LOW } from './textures.js';
 import { TRACES } from './traces.js';
+import { createVol } from './visite.js';
 import { OBJETS } from './objets.js';
 
 const STEP = 1 / 60, CIRCUITS = Object.keys(TRACES);
-const CAMERA = { pom: { back: 7.2, up: 3.5, look: 1.5 }, riri: { back: 8.6, up: 4.4, look: 1.9 } };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2)); // ménage les téléphones
@@ -29,10 +30,12 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 700);
 const effects = createEffects(scene), input = createInput();
-const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore'].map((id) => [id, document.getElementById(id)]));
+const ui = Object.fromEntries(['place', 'lap', 'time', 'items', 'hearts', 'map', 'banner', 'toast', 'menu', 'title', 'result', 'board', 'heroes', 'circuits', 'choices', 'help', 'astuce', 'credit', 'play', 'again', 'quit', 'pause', 'hud', 'review', 'replay', 'rseek', 'rplay', 'rspeed', 'rview', 'rkart', 'rclose', 'adeux', 'duo', 'entree', 'prenom', 'creer', 'code', 'rejoindre', 'appel', 'lecode', 'partager', 'etat', 'lieu', 'objet', 'coupe', 'dore', 'libre', 'voler'].map((id) => [id, document.getElementById(id)]));
 
-const game = { state: 'menu', hero: 'pom', circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
-let world = null, race = null, heroes = {}, busy = true;
+const game = { state: 'menu', hero: PREMIER, circuit: 'jungle', shake: 0, yaw: 0, fov: 62, fly: 0, libre: false, tour: 0, penche: 0, endTimer: 0, bannerTimer: 0, toastTimer: 0, wrong: 0, hold: 0, stalled: 0, idle: 0, hints: 0 };
+const heroes = {}; // exemplaires chargés : { pom: [un, deux], … }
+let world = null, race = null, busy = true;
+let vol = null; // visite libre : la caméra qui vole, ou null en kart
 let cup = null, podium = null, souhait = null; // souhait : le héros choisi au menu, pour repartir de zéro ; championnat en cours (championnat.js), et son podium
 let salon = null; // partie en ligne en cours (salon.js)
 let tape = null; // la dernière course : { seed, players, me, inputs }, les commandes de chaque joueur à chaque pas de temps
@@ -66,7 +69,7 @@ function drawTrack(canvas, points, { color = '#fff', width = 5, dots = [] } = {}
 }
 const outline = (def) => new THREE.CatmullRomCurve3(def.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal').getSpacedPoints(110).map((p) => [p.x, p.z]);
 const outlines = Object.fromEntries(CIRCUITS.map((id) => [id, outline(TRACES[id])]));
-const DOT = { pom: '#ffd426', riri: '#c79a6b', rond: '#e5567a', sauteur: '#2fb7a8', epineux: '#f08a24', limace: '#a8623a' };
+const DOT = { rond: '#e5567a', sauteur: '#2fb7a8', epineux: '#f08a24', limace: '#a8623a' };
 
 // --- Affichage pendant la course ; n'écrit que ce qui change
 const shown = {};
@@ -78,11 +81,12 @@ function showHud() {
   put('time', ui.time, clockText(k.finished || race.time));
   put('hearts', ui.hearts, '♥'.repeat(k.hearts));
   if (!replay) showItems(k);
-  drawTrack(ui.map, outlines[game.circuit], { dots: [...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: o.human && o !== race.player ? '#ff5fd2' : DOT[o.id], r: o === k ? 8 : o.human ? 7 : 5 })) });
+  drawTrack(ui.map, outlines[game.circuit], { dots: [...(vol ? [{ x: vol.pos.x, z: vol.pos.z, color: '#fff', r: 8 }] : []), ...[...race.karts].sort((a, b) => (a === k) - (b === k)).map((o) => ({ x: o.pos.x, z: o.pos.z, color: o.human && o !== race.player ? '#ff5fd2' : HEROS[o.id]?.point ?? DOT[o.id], r: o === k ? 8 : o.human ? 7 : 5 }))] });
 }
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
-  const items = k.id === 'pom' ? row('🍌', k.ammo, T.ammo) + (k.charge >= T.superHits ? '<b>🦶 Super Gros Pied !</b>' : row('🦶', k.charge, T.superHits)) : row('🌰', k.ammo, T.ammo) + row('💤', k.postos, T.postos);
+  const pied = k.pieds && k.charge >= T.superHits;
+  const items = (k.munition ? row(k.munition.icone, k.ammo, T.ammo) : '') + (pied ? '<b>🦶 Super Gros Pied !</b>' : k.pieds ? row('🦶', k.charge, T.superHits) : '') + (k.sieste ? row('💤', k.postos, T.postos) : '');
   if (shown.objet !== k.item) { // sans objet, l'emplacement reste visible, avec un « ? »
     shown.objet = k.item;
     const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]'), name = o?.nom ?? 'Pas d’objet';
@@ -94,7 +98,7 @@ function showItems(k) {
       ui.toast.textContent = `${o.icon} ${name} : ${key} !`; game.toastTimer = 2.5;
     }
   }
-  if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', k.id === 'pom' && k.charge >= T.superHits); }
+  if (shown.items !== items) { shown.items = items; ui.items.innerHTML = items; document.querySelector('.pad[data-action=pound]').classList.toggle('super', pied); }
 }
 
 // --- Records : meilleur temps par circuit et par personnage
@@ -114,19 +118,20 @@ async function loadWorld(id) {
   camera.far = world.far;
   game.circuit = id;
 }
-function startRace({ seed, players, me }) {
+function startRace({ seed, players, me, libre }) {
   race?.dispose();
   semer(seed);
   for (const h of Object.values(heroes).flat()) h.reset();
-  race = createRace({ scene, world, heroes, players, me, effects, say, shake });
-  Object.assign(game, { shake: 0, hold: 0, stalled: 0, endTimer: 0, endTimer2: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
+  race = createRace({ scene, world, heroes, players, me, effects, say, shake, libre });
+  setVol(false);
+  Object.assign(game, { tour: 0, penche: 0, shake: 0, hold: 0, stalled: 0, endTimer: 0, endTimer2: 0, wrong: 0, bannerTimer: 0, toastTimer: 0, yaw: race.player.heading, fov: 62 });
   focus.copy(race.player.pos);
 }
 
 // --- Caméra
 const focus = new THREE.Vector3(), want = new THREE.Vector3();
 function chase(dt) {
-  const k = viewed(), c = CAMERA[k.id] ?? CAMERA.pom, portrait = camera.aspect < 0.8;
+  const k = viewed(), c = (HEROS[k.id] ?? HEROS[PREMIER]).camera, portrait = camera.aspect < 0.8;
   if (k.finished) game.yaw += dt * 0.5; // tourne autour du vainqueur
   else {
     const goal = k.spin > 0 ? game.yaw : k.heading, diff = Math.atan2(Math.sin(goal - game.yaw), Math.cos(goal - game.yaw));
@@ -134,8 +139,12 @@ function chase(dt) {
   }
   focus.x = k.pos.x; focus.z = k.pos.z;
   focus.y += (k.pos.y - focus.y) * (1 - Math.exp(-(k.grounded ? 12 : 5) * dt));
-  const back = c.back * (portrait ? 1.15 : 1) + (k.boost > 0 ? 0.6 : 0), turned = !replay && !k.finished && input.looking() ? -1 : 1, dx = Math.sin(game.yaw) * turned, dz = Math.cos(game.yaw) * turned;
-  want.set(focus.x - dx * back, focus.y + c.up, focus.z - dz * back);
+  const back = c.back * (portrait ? 1.15 : 1) + (k.boost > 0 ? 0.6 : 0), stick = input.camera(), free = !replay && game.state === 'race' && !k.finished;
+  // Stick droit : tourne autour du kart, monte ou descend ; tout revient en place quand on le lâche
+  game.tour += ((free ? stick.rx * 2.7 : 0) - game.tour) * (1 - Math.exp(-7 * dt));
+  game.penche += ((free ? stick.ry : 0) - game.penche) * (1 - Math.exp(-7 * dt));
+  const angle = game.yaw - game.tour + (free && input.looking() ? Math.PI : 0), dx = Math.sin(angle), dz = Math.cos(angle), up = c.up - game.penche * (game.penche > 0 ? 2.2 : 4.5);
+  want.set(focus.x - dx * back, focus.y + up, focus.z - dz * back);
   want.y = Math.max(want.y, world.track.groundAt(want.x, want.z) + 1.2);
   { // Entre les murs d'une tranchée ou d'un tunnel, la caméra reste au-dessus de la route
     const { track } = world, p = track.project(want.x, want.z), max = track.half - 0.4;
@@ -149,6 +158,26 @@ function chase(dt) {
   camera.position.y += (Math.random() - 0.5) * s;
   const fov = (portrait ? 78 : 62) + 9 * Math.min(1.35, Math.max(0, k.speed) / D.speed) - 5 + (k.boost > 0 ? 7 : 0);
   game.fov += (fov - game.fov) * (1 - Math.exp(-5 * dt));
+}
+// --- Visite libre : on roule seul, et on décolle quand on veut
+const HOW = { // les commandes en vol
+  clavier: () => 'En volant : ↑ ↓ pour avancer et reculer, ← → pour tourner, Espace pour monter, C pour descendre, V et B ou la souris pour regarder en haut et en bas.',
+  manette: () => `En volant : stick gauche pour avancer et tourner, stick droit pour regarder, ${document.querySelector('[data-touche=gas]').textContent} pour monter, ${document.querySelector('[data-touche=brake]').textContent} pour descendre.`,
+  doigt: () => 'En volant : pouce gauche pour avancer et tourner, glisse à droite pour regarder.',
+};
+let taught = false;
+function setVol(on) {
+  if (!on === !vol) return;
+  vol = on ? createVol(world.track, camera, world.far) : null;
+  document.body.classList.toggle('vol', on);
+  ui.voler.querySelector('span').textContent = on ? '↩ Revenir au kart' : '🕊️ Voler';
+  if (!on) { game.tour = game.penche = 0; return; }
+  if (!taught) { taught = true; ui.toast.textContent = HOW[input.touch ? 'doigt' : input.pad ? 'manette' : 'clavier'](); game.toastTimer = 7; }
+}
+function flying(dt) {
+  if (game.state === 'race') vol.update(dt, input.fly());
+  vol.look(focus);
+  game.fov += ((camera.aspect < 0.8 ? 78 : 64) - game.fov) * (1 - Math.exp(-5 * dt));
 }
 // Derrière le menu : survol du circuit
 function flyover(dt) {
@@ -166,7 +195,7 @@ function flyover(dt) {
 const AUTO = { auto: true }, REST = { steer: 0 };
 function myControl() {
   const k = race.player;
-  return input.control({ started: race.started, item: !!k.item && !(k.item === 'coeur' && k.hearts >= T.heartsMax) }); // cœurs au maximum : on lance plutôt une banane
+  return input.control({ hero: k.id, started: race.started, item: !!k.item && !(k.item === 'coeur' && k.hearts >= T.heartsMax) }); // cœurs au maximum : on lance plutôt une banane
 }
 function onlineControls() {
   const other = race.karts.find((k) => k.human && k !== race.player);
@@ -176,9 +205,10 @@ function onlineControls() {
 // Renvoie faux s'il faut attendre l'autre joueur
 function step(dt) {
   const online = !replay && salon?.live;
-  const controls = replay ? tape.inputs[replay.i++] : online ? onlineControls() : salon ? [AUTO, AUTO] : [myControl()];
+  if (game.libre && input.take('voler')) setVol(!vol);
+  const controls = replay ? tape.inputs[replay.i++] : online ? onlineControls() : salon ? [AUTO, AUTO] : [vol ? { steer: 0, brake: race.player.speed > 1 } : myControl()];
   if (!controls) return false;
-  if (online || game.state === 'race') tape.inputs.push(controls);
+  if (online || (game.state === 'race' && !game.libre)) tape.inputs.push(controls);
   race.step(dt, controls);
   if (online) {
     salon.sync.stepped(race.digest);
@@ -187,7 +217,7 @@ function step(dt) {
   effects.update(dt);
   game.shake = Math.max(0, game.shake - 1.8 * dt);
   const k = race.player, along = Math.cos(k.heading - world.track.heading(k.proj.s));
-  game.wrong = race.started && !k.finished && along < -0.4 && k.speed > 3 ? game.wrong + dt : 0;
+  game.wrong = race.started && !game.libre && !k.finished && along < -0.4 && k.speed > 3 ? game.wrong + dt : 0;
   if (game.wrong > 1) { ui.toast.textContent = 'Demi-tour !'; game.toastTimer = 0.3; }
   if (replay) { if (replay.i >= tape.inputs.length) closeReplay(); }
   else if (k.finished && game.state === 'race' && (game.endTimer += dt) > 2.6) finish();
@@ -207,7 +237,7 @@ function showMenu(state) {
   const paused = state === 'pause', over = state === 'over', duo = state === 'duo';
   ui.menu.classList.toggle('over', over);
   ui.choices.hidden = ui.help.hidden = ui.astuce.hidden = ui.credit.hidden = paused || over || duo;
-  ui.adeux.hidden = ui.coupe.hidden = state !== 'menu';
+  ui.adeux.hidden = ui.coupe.hidden = ui.libre.hidden = state !== 'menu';
   document.body.classList.toggle('podium', state === 'podium');
   ui.play.hidden = false;
   ui.play.disabled = busy; ui.again.disabled = ui.review.disabled = false;
@@ -222,6 +252,11 @@ function showMenu(state) {
   ui.again.hidden ||= duo;
   showDuo();
   showCup();
+  if (paused && game.libre) {
+    ui.again.hidden = true;
+    ui.title.textContent = TRACES[game.circuit].name;
+    ui.etat.textContent = `Visite libre. ${HOW[input.touch ? 'doigt' : input.pad ? 'manette' : 'clavier']()}`;
+  }
 }
 const ordinal = (n) => `${n}${n === 1 ? 'er' : 'e'}`;
 function finish() {
@@ -236,7 +271,7 @@ function finish() {
 }
 
 // --- Championnat : les écrans. Rien ici pendant une partie en ligne
-const lireCup = () => championnat.enCours(Object.keys(heroes), CIRCUITS.length);
+const lireCup = () => championnat.enCours(IDS, CIRCUITS.length);
 function openCup() {
   souhait = game.hero;
   cup = lireCup() ?? championnat.nouveau(game.hero);
@@ -314,6 +349,27 @@ async function run(task, label = 'Chargement…') {
   busy = ui.play.disabled = ui.coupe.disabled = false;
   showDuo();
 }
+// Aide et boutons au doigt du héros choisi, écrits d'après sa fiche (heros.js)
+function showHero(id) {
+  const { gestes, munition } = HEROS[id], arme = MUNITIONS[munition], coup = POUVOIRS[pouvoir(id, 'coup')], special = POUVOIRS[pouvoir(id, 'special')];
+  const fill = (name, text) => { for (const el of document.querySelectorAll(`[data-fiche=${name}]`)) { el.textContent = text ?? ''; if (el.tagName === 'DD') el.hidden = el.previousElementSibling.hidden = !text; } };
+  fill('munition', arme.nom); fill('coup', coup?.aide); fill('special', special?.aide);
+  for (const c of ['fire', 'power', 'drop']) fill(c, gestes[c] === 'lancer' ? `${arme.nom} explosive (stick vers le bas : derrière toi)` : POUVOIRS[gestes[c]]?.aide); // manette
+  const lines = (box, rows) => { for (const el of document.querySelectorAll('.ligne-' + box)) el.remove(); for (const dl of document.querySelectorAll(`dl[data-${box}]`)) { const end = dl.querySelector(`[data-avant=${box}]`); for (const [t, d] of rows) for (const [tag, text] of [['dt', t], ['dd', d]]) dl.insertBefore(Object.assign(document.createElement(tag), { textContent: text, className: 'ligne-' + box }), end); } };
+  lines('plus', [coup, special].flatMap((p) => (p?.plus ? [p.plus] : [])));
+  const pads = ['fire', 'drop', 'power'].filter((c) => gestes[c] && gestes[c] !== 'derriere').map((c) => ({ c, p: gestes[c] === 'lancer' ? { icone: arme.icone, nom: `Lancer une ${arme.nom}`, doigt: `${arme.nom} explosive` } : POUVOIRS[gestes[c]] }));
+  lines('boutons', pads.map(({ c, p }) => [c === 'power' ? p.nom : p.icone, p.doigt]));
+  for (const [c, action] of [['fire', 'throw'], ['drop', 'drop'], ['power', 'pound']]) {
+    const el = document.querySelector(`.pad[data-action=${action}]`), p = pads.find((o) => o.c === c)?.p;
+    el.hidden = !p;
+    if (!p) continue;
+    el.querySelector('b').textContent = p.icone; el.setAttribute('aria-label', p.nom);
+    const name = el.querySelector('span'); if (name) name.textContent = p.nom;
+  }
+}
+// Les héros qui courent quand on joue seul avec celui-ci. Un modèle n'est chargé que lorsqu'on en a besoin.
+const besoin = (id) => grille([null, id]).filter((h) => HEROS[h] && !heroes[h]);
+const loadHeroes = (ids) => Promise.all(ids.map(async (id) => { const h = await createHero(id); heroes[id] ??= [h]; }));
 function mark() {
   for (const b of ui.heroes.querySelectorAll('[data-hero]')) {
     const metal = championnat.meilleure(b.dataset.hero);
@@ -324,16 +380,21 @@ function mark() {
   ui.dore.setAttribute('aria-pressed', championnat.dore(game.hero));
   ui.dore.textContent = championnat.dore(game.hero) ? '✨ Kart doré' : 'Kart doré';
   for (const b of ui.circuits.children) b.setAttribute('aria-pressed', b.dataset.circuit === game.circuit);
-  document.body.classList.toggle('riri', game.hero === 'riri');
+  showHero(game.hero);
   ui.credit.textContent = TRACES[game.circuit].credit ?? '';
-  document.querySelector('.pad[data-action=throw]').setAttribute('aria-label', game.hero === 'riri' ? 'Manger' : 'Lancer une banane');
 }
-function chooseHero(id) { if (salon && salon.starting) return; game.hero = id; mark(); salon?.changed(); }
+function chooseHero(id) {
+  if (salon && salon.starting) return;
+  game.hero = id; mark(); salon?.changed();
+  if (!salon && !busy && besoin(id).length) return run(() => loadHeroes(besoin(game.hero)));
+}
 const chooseCircuit = (id) => run(async () => { await loadWorld(id); mark(); });
-function go(seed = Math.floor(Math.random() * 2 ** 32), players = [{ hero: game.hero, gold: championnat.dore(game.hero) }], me = 0) {
+function go(seed = Math.floor(Math.random() * 2 ** 32), players = [{ hero: game.hero, gold: championnat.dore(game.hero) }], me = 0, libre = false) {
   const sound = initAudio();
   Object.keys(shown).forEach((k) => delete shown[k]);
-  tape = { seed, players, me, inputs: [] };
+  tape = { seed, players, me, libre, inputs: [] };
+  game.libre = libre;
+  document.body.classList.toggle('libre', libre);
   startRace(tape);
   resume();
   if (!sound) { ui.toast.textContent = document.body.classList.contains('touch') ? 'Touche l’écran pour avoir le son' : 'Clique ou appuie sur une touche pour avoir le son'; game.toastTimer = 5; }
@@ -364,6 +425,7 @@ function openDuo(code = '') {
       await follow(circuit);
       if (world?.id !== circuit) throw new Error('circuit non chargé');
       const id = players[0].hero;
+      await loadHeroes(players.map((p) => p.hero).filter((h, i, all) => !heroes[h] && all.indexOf(h) === i));
       if (players[1].hero === id) heroes[id][1] ??= await createHero(id);
     },
     launch({ seed, players, me }) { if (replay) closeReplay(); go(seed, players, me); },
@@ -394,7 +456,7 @@ function showDuo() {
     ui.quit.textContent = stage === 'entree' ? 'Menu' : 'Quitter la partie';
     if (stage === 'appel') status = 'Connexion…';
     if (stage === 'attente') status = 'Envoie ce code à l’autre joueur. On attend son arrivée…';
-    if (together) status = `${salon.note ? `${salon.note} ` : ''}${other.name ? `${name} joue ${other.hero === 'riri' ? 'Riri' : 'Pom'}` : `L’autre joueur a pris ${name}`}${other.ready ? ', c’est prêt !' : ' et choisit encore.'}${salon.host ? ' C’est toi qui choisis le circuit.' : ` Circuit choisi par ${other.name || 'l’autre joueur'}.`}`;
+    if (together) status = `${salon.note ? `${salon.note} ` : ''}${other.name ? `${name} joue ${HEROS[other.hero].name}` : `L’autre joueur a pris ${name}`}${other.ready ? ', c’est prêt !' : ' et choisit encore.'}${salon.host ? ' C’est toi qui choisis le circuit.' : ` Circuit choisi par ${other.name || 'l’autre joueur'}.`}`;
     if (!busy) ui.play.textContent = salon.starting ? 'Départ…' : salon.ready ? `On attend ${name}…` : 'Prêt !';
   } else if (state === 'pause') {
     ui.again.hidden = true;
@@ -415,6 +477,14 @@ function showDuo() {
 }
 function backToSalon() { race?.dispose(); race = null; salon.sync = null; salon.toggle(false); showMenu('duo'); mark(); }
 const invite = () => `${location.origin}${location.pathname}?partie=${salon.code}`;
+ui.libre.addEventListener('click', async () => {
+  if (busy || !world) return;
+  initAudio();
+  if (besoin(game.hero).length) { await run(() => loadHeroes(besoin(game.hero))); if (besoin(game.hero).length) return; }
+  go(undefined, undefined, 0, true);
+  ui.toast.textContent = `Roule où tu veux ! Pour voler : ${input.touch ? 'touche 🕊️' : ui.voler.querySelector(input.pad ? '.a-manette' : '.souris').textContent}`; game.toastTimer = 5;
+});
+ui.voler.addEventListener('click', () => { if (game.libre && game.state === 'race') setVol(!vol); ui.voler.blur(); });
 ui.adeux.addEventListener('click', () => { if (!busy) openDuo(); });
 ui.prenom.addEventListener('change', () => { ui.prenom.value = cleanName(ui.prenom.value); try { localStorage.setItem(NAME_KEY, ui.prenom.value); } catch { /* stockage indisponible */ } });
 ui.creer.addEventListener('click', () => salon.create());
@@ -551,7 +621,7 @@ function pause() {
   showMenu('pause');
 }
 function unpause() { if (salon) { salon.resume(); resumeDuo(); } else resume(); }
-function toMenu() { leaveDuo(); closeCup(); race?.dispose(); race = null; showMenu('menu'); mark(); }
+function toMenu() { leaveDuo(); closeCup(); setVol(false); game.libre = false; document.body.classList.remove('libre'); race?.dispose(); race = null; showMenu('menu'); mark(); }
 
 ui.heroes.addEventListener('click', (e) => { const b = e.target.closest('[data-hero]'); if (b && b.dataset.hero !== game.hero) chooseHero(b.dataset.hero); });
 ui.circuits.addEventListener('click', async (e) => {
@@ -565,6 +635,7 @@ ui.play.addEventListener('click', async () => {
   initAudio();
   if (game.state === 'pause') return unpause();
   if (salon) return salon.toggle();
+  if (besoin(cup?.hero ?? game.hero).length) { await run(() => loadHeroes(besoin(cup?.hero ?? game.hero))); if (besoin(cup?.hero ?? game.hero).length) return; }
   if (cup) return playCup();
   if (game.state === 'over') await chooseCircuit(CIRCUITS[(CIRCUITS.indexOf(game.circuit) + 1) % CIRCUITS.length]);
   if (world) go();
@@ -698,7 +769,7 @@ function render(dt) {
   if (!world) return;
   if (replay) dt = replay.paused ? 0 : dt * replay.speed;
   if (race) {
-    if (replay && replay.view !== 'suivi') { game.fov = replay.director.update(dt, viewed(), replay.view); focus.copy(viewed().pos); } else chase(dt);
+    if (replay && replay.view !== 'suivi') { game.fov = replay.director.update(dt, viewed(), replay.view); focus.copy(viewed().pos); } else if (vol) flying(dt); else chase(dt);
     showHud();
   } else if (podium) { game.fov = podium.update(dt, camera) * (camera.aspect < 0.8 ? 1.2 : 1); focus.copy(podium.focus); } else flyover(dt);
   camera.fov = game.fov;
@@ -719,15 +790,15 @@ renderer.setAnimationLoop((now) => {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
   }
-  if (race && game.state === 'race') { const k = race.player; engine(k.stall <= 0 || !race.started, race.started ? k.speed : k.rev > T.startTwo ? 40 + 6 * Math.sin(now / 25) : k.rev ? 22 : 0, k.boost > 0, !!k.drift && k.grounded); }
+  if (race && game.state === 'race') { const k = race.player; engine(!vol && (k.stall <= 0 || !race.started), race.started ? k.speed : k.rev > T.startTwo ? 40 + 6 * Math.sin(now / 25) : k.rev ? 22 : 0, k.boost > 0, !!k.drift && k.grounded); }
   render(dt);
 });
 
 for (const el of document.querySelectorAll('.objets')) el.textContent = Object.values(OBJETS).map((o) => o.icon).join(' ');
+ui.dore.before(...IDS.map((id) => { const b = Object.assign(document.createElement('button'), { textContent: HEROS[id].name, disabled: true }); b.dataset.hero = id; b.setAttribute('aria-pressed', id === game.hero); return b; }));
 for (const id of CIRCUITS) drawTrack(ui.circuits.querySelector(`[data-circuit=${id}] canvas`), outlines[id], { width: 7 });
 try {
-  const [pom, riri] = await Promise.all([createHero('pom'), createHero('riri')]);
-  heroes = { pom: [pom], riri: [riri] }; // un deuxième exemplaire s'ajoute si deux joueurs prennent le même
+  await loadHeroes(besoin(game.hero)); // un deuxième exemplaire s'ajoute si deux joueurs prennent le même
 } catch (e) {
   ui.play.textContent = 'Le chargement a échoué, recharge la page';
   throw e;
@@ -736,11 +807,11 @@ busy = false;
 await chooseCircuit('jungle');
 ui.play.textContent = 'Course !';
 showCup();
-for (const b of document.querySelectorAll('#heroes button, #circuits button, #adeux, #coupe')) b.disabled = false;
+for (const b of document.querySelectorAll('#heroes button, #circuits button, #adeux, #coupe, #libre')) b.disabled = false;
 { // Invitation reçue : on ouvre le salon avec le code déjà rempli
   const code = cleanCode(new URLSearchParams(location.search).get('partie') ?? '');
   if (code) { history.replaceState(null, '', location.pathname); openDuo(code); ui.etat.textContent = 'Tu es invité à une course : entre ton prénom si tu veux, puis rejoins la partie.'; }
 }
 
 // Accès pour les tests en développement
-if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get cup() { return cup; }, get podium() { return podium; }, get race() { return race; }, get salon() { return salon; }, openDuo, get world() { return world; } };
+if (import.meta.env.DEV) window.__pom = { THREE, T, D, game, input, scene, camera, renderer, step, render, go, openReplay, closeReplay, seek, playReplay, act, get tape() { return tape; }, get replay() { return replay; }, chooseHero, chooseCircuit, get cup() { return cup; }, get podium() { return podium; }, get race() { return race; }, get salon() { return salon; }, openDuo, get world() { return world; }, get vol() { return vol; }, setVol };

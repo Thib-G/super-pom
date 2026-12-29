@@ -1,5 +1,5 @@
-// Pom ou Riri : charge le modèle et choisit l'animation selon ce que fait le joueur.
-// Origine au sol, regarde vers +Z. Pom : 1,85 de haut ; Riri : 2,4.
+// Un héros : charge le modèle et choisit l'animation selon ce que fait le joueur.
+// Origine au sol, regarde vers +Z. Pom : 1,85 de haut ; Riri : 2,4. Os attendus : handR ; footL et footR si ses pieds grossissent.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -51,13 +51,14 @@ export async function createHero(id) {
   actions.Throw ??= mixer.clipAction(pawThrow()).setLoop(THREE.LoopOnce);
   actions.Throw.timeScale = THROW_SPEED;
 
-  const feet = ['footL', 'footR'].map((n) => object.getObjectByName(n)).map((bone) => ({ bone, base: bone.scale.clone() }));
+  const feet = ['footL', 'footR'].map((n) => object.getObjectByName(n)).filter(Boolean).map((bone) => ({ bone, base: bone.scale.clone() }));
   let current = 'Idle', landing = 0, footSize = 1;
   actions.Idle.play();
 
   function play(name, fade = 0.1, restart = false) {
     if (name === current && !restart) return;
     const next = actions[name];
+    if (!next) return; // ce modèle n'a pas cette animation
     if (name !== current) actions[current].fadeOut(fade);
     next.reset().play();
     if (name !== current) next.fadeIn(fade);

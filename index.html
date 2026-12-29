@@ -25,7 +25,7 @@
   canvas { display: block; }
   body > canvas { touch-action: none; }
   [hidden] { display: none !important; }
-  .riri .pour-pom, body:not(.riri) .pour-riri, .touch .souris, body:not(.touch) .doigts, .manette .souris, body:not(.manette) .a-manette { display: none !important; }
+  .touch .souris, body:not(.touch) .doigts, .manette .souris, body:not(.manette) .a-manette { display: none !important; }
   /* Pendant la course */
   #hud { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); pointer-events: none; text-shadow: 0 2px 0 #3b2413; font-weight: 700; }
   #place { position: absolute; bottom: 12px; left: 24px; font-size: 80px; line-height: 1; color: #ffe14d; text-shadow: 0 4px 0 #3b2413; }
@@ -70,6 +70,16 @@
   .touch #map { width: 104px; height: 104px; top: 8px; right: 10px; }
   .touch #place { font-size: 48px; top: 112px; right: 24px; left: auto; bottom: auto; }
   .touch #toast { top: 20%; }
+  /* Visite libre : pas de tours, de temps ni de place ; en vol, plus rien du kart */
+  #voler { display: none; position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 18px; padding: 8px 16px; background: #3b2413d9; color: #fff; white-space: nowrap; }
+  #voler kbd { font: inherit; font-size: 15px; margin-left: 10px; padding: 0 8px; border-radius: 6px; background: #ffe14d; color: #3b2413; }
+  .libre.course #voler { display: block; }
+  .touch #voler { top: calc(58px + env(safe-area-inset-top)); font-size: 15px; padding: 8px 12px; }
+  .libre :is(#lap, #time, #place), .vol :is(#info, .en-kart), body:not(.vol) .en-vol { display: none; }
+  .pad[data-action=descendre] { display: none; width: 84px; height: 84px; font-size: 13px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .vol .pad:is([data-action=throw], [data-action=drop], [data-action=pound], [data-action=item]) { display: none; }
+  .vol .pad[data-action=descendre] { display: grid; }
+  .vol #toast { font-size: clamp(16px, 2.3vw, 22px); left: 50%; transform: translateX(-50%); width: min(720px, 86vw); }
   /* Replay */
   #replay { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(760px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: #2b1a0ebf; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   #replay input { flex: 1 0 100%; margin: 0; height: 24px; accent-color: #ffe14d; cursor: pointer; }
@@ -98,7 +108,7 @@
   .choix button[aria-pressed=true] { border-color: #ffe14d; color: #ffe14d; }
   #circuits canvas { width: 120px; height: 96px; margin: 0 auto 4px; }
   @media (max-width: 480px) { #circuits canvas { width: 96px; height: 77px; } #menu button:not(#full) { font-size: 21px; padding: 10px 22px; } #menu .choix button:not(#full) { font-size: 18px; padding: 6px 14px; } }
-  #quit, #again, #review, #adeux, #coupe { background: #3b2413d9; color: #fff; margin: 4px 0 0 8px; }
+  #quit, #again, #review, #adeux, #coupe, #libre { background: #3b2413d9; color: #fff; margin: 4px 0 0 8px; }
   #result { font-size: 22px; margin: 0 auto 16px; max-width: 620px; }
   .podium #again { background: #ffe14d; color: #3b2413; }
   #board time { white-space: pre; }
@@ -139,24 +149,26 @@
   dd { margin: 0; text-align: left; }
   @media (max-height: 680px) { h1 { margin-bottom: 10px; } dl { gap: 1px 18px; margin-bottom: 10px; font-size: 16px; } .choix { margin-bottom: 10px; } }
   @media (max-width: 820px) { #circuits canvas { width: 84px; height: 66px; } #full span { display: none; } }
-  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again, #review, #adeux, #coupe { font-size: 20px; padding: 10px 20px; } }
-  @media (max-height: 520px) { #full { font-size: 14px; padding: 6px 10px; } h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again, #review, #adeux, #coupe { font-size: 18px; padding: 8px 24px; } #etat { font-size: 15px; margin-bottom: 8px; } #duo input { font-size: 17px; padding: 5px 10px; } #duo label { font-size: 15px; margin-bottom: 8px; } .cartes > div { padding: 8px 14px; } .cartes button, #partager { font-size: 17px; padding: 7px 16px; } .cartes small, .note { font-size: 12px; margin: 4px auto; } #lecode { font-size: 40px; margin-bottom: 4px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
+  @media (max-width: 480px) { #circuits canvas { width: 84px; height: 66px; } .choix { gap: 8px; } .choix button { font-size: 16px; padding: 6px 10px; } dl { font-size: 14px; gap: 4px 12px; } #astuce { font-size: 14px; } #play, #quit, #again, #review, #adeux, #coupe, #libre { font-size: 20px; padding: 10px 20px; } }
+  @media (max-height: 520px) { #full { font-size: 14px; padding: 6px 10px; } h1 { font-size: 30px; margin-bottom: 8px; } .choix { margin-bottom: 8px; } .choix button { font-size: 15px; padding: 4px 14px; } #circuits canvas { width: 72px; height: 48px; } dl { font-size: 13px; gap: 2px 12px; margin-bottom: 8px; } #astuce { font-size: 13px; margin-top: 4px; } #menu > div { padding: 3px 16px; } #play, #quit, #again, #review, #adeux, #coupe, #libre { font-size: 18px; padding: 8px 24px; } #etat { font-size: 15px; margin-bottom: 8px; } #duo input { font-size: 17px; padding: 5px 10px; } #duo label { font-size: 15px; margin-bottom: 8px; } .cartes > div { padding: 8px 14px; } .cartes button, #partager { font-size: 17px; padding: 7px 16px; } .cartes small, .note { font-size: 12px; margin: 4px auto; } #lecode { font-size: 40px; margin-bottom: 4px; } #board { font-size: 14px; margin-bottom: 8px; } #board li { padding: 3px 12px; margin-bottom: 2px; } #result { font-size: 16px; margin-bottom: 8px; } .touch #place { top: 14px; right: 130px; } }
 </style>
 </head>
 <body>
 <div id="hud" hidden>
-  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div><div id="objet" class="vide"><b></b><span></span><kbd class="souris">C</kbd><kbd class="a-manette" data-touche="attaque">LT</kbd></div></div>
+  <div id="info"><div id="lap"></div><div id="time"></div><div id="items"></div><div id="hearts"></div><div id="objet" class="vide"><b></b><span></span><kbd class="souris">C</kbd><kbd class="a-manette" data-touche="item">LB</kbd></div></div>
   <div id="place"></div><canvas id="map" width="340" height="340"></canvas><div id="banner"></div><div id="toast" role="status"></div>
 </div>
 <div id="touch">
   <div id="stick" hidden><i></i></div>
-  <button class="pad" data-action="jump"><b>⬆</b>Saut</button>
-  <button class="pad" data-action="pound"><b class="pour-pom">🦶</b><b class="pour-riri">💤</b><span class="pour-pom">Pieds</span><span class="pour-riri">Posto</span></button>
-  <button class="pad" data-action="throw" aria-label="Lancer une banane"><b class="pour-pom">🍌</b><b class="pour-riri">😋</b></button>
-  <button class="pad pour-riri" data-action="drop" aria-label="Lancer une noisette"><b>🌰</b></button>
+  <button class="pad" data-action="jump"><b>⬆</b><span class="en-kart">Saut</span><span class="en-vol">Monter</span></button>
+  <button class="pad" data-action="pound"><b></b><span></span></button>
+  <button class="pad" data-action="throw"><b></b></button>
+  <button class="pad" data-action="drop"><b></b></button>
   <button class="pad" data-action="item"><b></b></button>
+  <button class="pad" data-action="descendre"><b>⬇</b>Descendre</button>
   <button id="pause" aria-label="Pause">❚❚</button>
 </div>
+<button id="voler"><span>🕊️ Voler</span><kbd class="souris">Entrée</kbd><kbd class="a-manette" data-touche="voler">Vue</kbd></button>
 <div id="replay" role="group" aria-label="Replay" hidden>
   <input id="rseek" type="range" min="1" value="1" aria-label="Moment de la course">
   <button id="rplay">Pause</button><button id="rspeed"></button><button id="rview"></button><button id="rkart"></button><button id="rclose">Fermer</button>
@@ -179,8 +191,6 @@
   <ol id="board" hidden></ol>
   <div id="choices">
     <div id="heroes" class="choix" role="group" aria-label="Choisir son personnage">
-      <button data-hero="pom" aria-pressed="true" disabled>Pom</button>
-      <button data-hero="riri" aria-pressed="false" disabled>Riri</button>
       <button id="dore" hidden></button>
     </div>
     <div id="circuits" class="choix" role="group" aria-label="Choisir son circuit">
@@ -191,44 +201,37 @@
     </div>
   </div>
   <div id="help">
-  <dl class="souris">
+  <dl class="souris" data-plus>
     <dt>Flèches</dt><dd>conduire</dd>
     <dt>Espace</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
     <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
-    <dt>C</dt><dd>attaque : l'objet de la caisse <span class="objets"></span><br><span class="pour-pom">sinon une banane explosive</span><span class="pour-riri">sinon une noisette explosive</span> (avec ↓ : derrière toi)</dd>
-    <dt>V</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
-    <dt>B</dt><dd class="pour-pom">banane, en gardant ton objet</dd><dd class="pour-riri">noisette, en gardant ton objet</dd>
-    <dt class="pour-riri">N</dt><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
+    <dt>C</dt><dd>attaque : l'objet de la caisse <span class="objets"></span><br>sinon une <span data-fiche="munition"></span> explosive (avec ↓ : derrière toi)</dd>
+    <dt>V</dt><dd data-fiche="coup"></dd>
+    <dt>B</dt><dd><span data-fiche="munition"></span>, en gardant ton objet</dd>
+    <dt>N</dt><dd data-fiche="special"></dd>
     <dt>X</dt><dd>regarder derrière</dd>
-    <dt class="pour-pom">Super Gros Pied</dt><dd class="pour-pom">après 3 sauts + écrasements : écrase même les piquants</dd>
-    <dt class="pour-riri">Limace</dt><dd class="pour-riri">un cœur, qui protège d'un coup</dd>
-    <dt><span class="plein">F, </span>Échap</dt><dd><span class="plein">plein écran, </span>pause</dd>
+    <dt data-avant="plus"><span class="plein">F, </span>Échap</dt><dd><span class="plein">plein écran, </span>pause</dd>
   </dl>
   <dl class="a-manette">
-    <dt data-touche="gas">B</dt><dd>accélérer</dd>
-    <dt data-touche="brake">A</dt><dd>freiner, reculer</dd>
-    <dt data-touche="jump">RT</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
+    <dt data-touche="gas">RT</dt><dd>accélérer</dd>
+    <dt data-touche="brake">LT</dt><dd>freiner, reculer</dd>
+    <dt data-touche="jump">A</dt><dd>sauter ; maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
     <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
-    <dt data-touche="attaque">LT</dt><dd>attaque : l'objet de la caisse <span class="objets"></span><br><span class="pour-pom">sinon une banane explosive</span><span class="pour-riri">sinon une noisette explosive</span> (stick vers le bas : derrière toi)</dd>
-    <dt data-touche="coup">LB</dt><dd class="pour-pom">gros pieds, au sol ou en l'air</dd><dd class="pour-riri">Gloup ! manger les monstres, mordre les karts</dd>
-    <dt class="pour-riri" data-touche="posto">RB</dt><dd class="pour-riri">posto : invincible, 3 fois par tour</dd>
-    <dt data-touche="munition">X</dt><dd class="pour-pom">banane, en gardant ton objet</dd><dd class="pour-riri">noisette, en gardant ton objet</dd>
-    <dt data-touche="regard">Y</dt><dd>regarder derrière</dd>
+    <dt data-touche="throw">X</dt><dd data-fiche="fire"></dd>
+    <dt data-touche="pound">B</dt><dd data-fiche="power"></dd>
+    <dt data-touche="alt">Y</dt><dd data-fiche="drop"></dd>
+    <dt data-touche="item">LB</dt><dd>l'objet trouvé dans une caisse : <span class="objets"></span></dd>
+    <dt>Stick droit</dt><dd>bouger la caméra ; enfoncé : regarder derrière</dd>
     <dt data-touche="start">Menu</dt><dd>pause</dd>
   </dl>
-  <dl class="doigts">
+  <dl class="doigts" data-boutons>
     <dt>Pouce gauche</dt><dd>tourner ; vers le bas : freiner</dd>
     <dt>Saut</dt><dd>maintenu en tournant : déraper, puis turbo (bleu, orange, violet)</dd>
     <dt>Figure</dt><dd>saut sur un tremplin : turbo à l'atterrissage</dd>
     <dt>Bouton « ? »</dt><dd>l'objet trouvé dans une caisse : <span class="objets"></span></dd>
-    <dt class="pour-pom">🍌</dt><dd class="pour-pom">banane explosive</dd>
-    <dt class="pour-riri">😋</dt><dd class="pour-riri">mange les monstres, mord les karts</dd>
-    <dt class="pour-riri">🌰</dt><dd class="pour-riri">noisette explosive</dd>
-    <dt class="pour-pom">Pieds</dt><dd class="pour-pom">écrase, au sol ou en l'air</dd>
-    <dt class="pour-riri">Posto</dt><dd class="pour-riri">invincible, 3 fois par tour</dd>
   </dl>
   </div>
-  <button id="play" disabled>Chargement…</button><button id="coupe" disabled>Championnat</button><button id="adeux" disabled>Jouer à deux</button><button id="again" hidden>Recommencer</button><button id="review" hidden>Revoir la course</button><button id="quit" hidden>Menu</button>
+  <button id="play" disabled>Chargement…</button><button id="coupe" disabled>Championnat</button><button id="adeux" disabled>Jouer à deux</button><button id="libre" disabled>Visite libre</button><button id="again" hidden>Recommencer</button><button id="review" hidden>Revoir la course</button><button id="quit" hidden>Menu</button>
   <p id="astuce">🎮 Tu peux aussi jouer à la manette : branche-la et appuie sur un bouton.</p>
   <p id="credit"></p>
 </div></div>

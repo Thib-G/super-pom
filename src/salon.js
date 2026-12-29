@@ -1,5 +1,6 @@
 // Le salon d'une partie en ligne : qui est là, qui est prêt, départ, pause, départs imprévus.
 // N'affiche rien lui-même : prévient main.js, qui tient les menus et la course.
+import { HEROS, PREMIER, existe } from './heros.js';
 import { VERSION, cleanName, connect, createSync } from './reseau.js';
 
 const QUIET = 15000, QUIET_PAUSE = 60000; // sans nouvelles pendant ce temps, l'autre est considéré comme parti
@@ -12,10 +13,10 @@ export function createSalon(mine, circuits, on, options) {
     code: '', host: false, note: '', other: null, ready: false, paused: false, lost: false, sync: null, live: false, // paused : 'autre' si c'est l'autre qui l'a demandé
     get me() { return salon.host ? 0 : 1; },
   };
-  const hero = (h) => (h === 'riri' ? 'riri' : 'pom');
+  const hero = (h) => (existe(h) ? h : PREMIER);
   const read = (m) => ({ name: cleanName(m.name), hero: hero(m.hero), ready: m.ready === true });
   const card = () => { const m = mine(); return { name: cleanName(m.name), hero: m.hero, ready: salon.ready, ...(salon.host && { circuit: m.circuit }) }; };
-  const title = (p) => p.name || (p.hero === 'riri' ? 'Riri' : 'Pom');
+  const title = (p) => p.name || HEROS[p.hero].name;
   salon.otherName = () => (salon.other ? title(salon.other) : 'l’autre joueur');
 
   function stop(note = '') {
