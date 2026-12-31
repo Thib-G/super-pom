@@ -55,7 +55,7 @@ export function createDirector(track, camera) {
         if (shot === 'bord' && since > 0.15) { since = 0; lost = age > 0.8 && !sees(spot, k); }
         if (!shot || (shot === 'bord' ? gone || lost || age > 8 : age > 3.6)) { cut(k); yaw = k.heading; flank = k.proj.lat > 0 ? -1 : 1; }
         kind = shot;
-      } else if (mode === 'ciel' && track.tunnelAt(k.proj.s)) kind = 'face';
+      } else if (mode === 'ciel' && (track.tunnelAt(k.proj.s) || track.ceiling(k.pos.x, k.pos.z) !== track.ceiling(k.pos.x - Math.sin(yaw) * 15, k.pos.z - Math.cos(yaw) * 15))) kind = 'face'; // à la porte du magasin, le mur cacherait le kart
 
       yaw += angle(k.heading - yaw) * (1 - Math.exp(-5 * dt));
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -65,7 +65,7 @@ export function createDirector(track, camera) {
         camera.position.copy(spot);
         goal = THREE.MathUtils.clamp(2 * Math.atan(5.5 / spot.distanceTo(k.pos)) * 57.3, 20, 62);
       } else if (kind === 'ciel') {
-        camera.position.set(k.pos.x - fx * 15, k.pos.y + 27, k.pos.z - fz * 15);
+        camera.position.set(k.pos.x - fx * 15, Math.min(k.pos.y + 27, track.ceiling(k.pos.x, k.pos.z) - 2), k.pos.z - fz * 15);
         look.x += fx * 5; look.z += fz * 5;
       } else {
         const [front, side, up] = kind === 'cote' ? [2.2, flank * (3 + 1.2 * k.height), 1.5] : [6.8, flank * 1.2, 1.9];

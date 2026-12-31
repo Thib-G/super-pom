@@ -7,6 +7,7 @@ import * as X from './textures.js';
 import * as C from './ville.js';
 import { chamonix } from './montagne.js';
 import { abbaye } from './abbaye.js';
+import { supermarche } from './supermarche.js';
 import { TRACES, toLine } from './traces.js';
 import { createTrack, ribbon, smooth, terrainGeometry } from './track.js';
 
@@ -19,6 +20,7 @@ const AMBIANCE = {
   charleroi: { top: 0x6d86a3, horizon: 0xffd0a0, fog: 0xd9c0a8, near: 110, far: 390, sun: 0xffcf98, power: 3, dir: [65, 46, 50], sky: 0xeae6ee, ground: 0x71655c, ambient: 1.45, clouds: 0.72 },
   chamonix: { top: 0x1c5cb4, horizon: 0xc4dcf2, fog: 0xcfdfee, near: 170, far: 640, view: 1300, sun: 0xffe9c8, power: 2.7, dir: [-70, 56, -34], sky: 0xdfecff, ground: 0x9fb2c8, ambient: 1.15, clouds: 0.3 },
   abbaye: { top: 0x4a8fd0, horizon: 0xffe9c4, fog: 0xe6dfc0, near: 95, far: 360, sun: 0xffe2ac, power: 3.2, dir: [-48, 58, 56], sky: 0xf4f0ea, ground: 0x8a7f52, ambient: 1.35, clouds: 0.45 },
+  supermarche: { top: 0x3f8fd8, horizon: 0xe6f1f6, fog: 0xe4ecee, near: 130, far: 430, sun: 0xfff3dc, power: 2.3, dir: [-34, 78, 46], sky: 0xffffff, ground: 0xa9a294, ambient: 1.6, clouds: 0.45 },
 };
 
 function createSky(a) {
@@ -293,8 +295,8 @@ export function createWorld(id, scene, renderer) {
       }
       if (track.tunnels.length) { // il fait plus sombre sous la ville
         shade += ((track.tunnelAt(track.project(focus.x, focus.z).s) ? 1 : 0) - shade) * (1 - Math.exp(-5 * dt));
-        hemi.intensity = amb.ambient * (1 - (def.roof && !def.dark ? 0.15 : 0.5) * shade);
-        scene.environmentIntensity = 0.35 * (1 - (def.roof && !def.dark ? 0 : 0.6) * shade);
+        hemi.intensity = amb.ambient * (1 - (track.clear ? 0.15 : 0.5) * shade);
+        scene.environmentIntensity = 0.35 * (1 - (track.clear ? 0 : 0.6) * shade);
       }
       // L'ombre suit le joueur, calée sur sa grille pour ne pas scintiller
       const texel = (reach * 2) / sun.shadow.mapSize.x * 4;
@@ -345,6 +347,7 @@ function ropeRails({ mesh, track, N, THREE: T }, postMat, ropeMat, tall = 1.25) 
 const DECOR = {
   chamonix: (q) => chamonix(q, { std, shader, ropeRails }),
   abbaye: (q) => abbaye(q, { std, shader }),
+  supermarche: (q) => supermarche(q, { std }),
   jungle(q) {
     const { N, X, mesh, scatter, spots, deal, many, edge, half, THREE: T } = q;
     const earth = X.rough([92, 62, 38], [150, 106, 66], { freq: 7, seed: 12 }), green = X.grass([44, 82, 26], [128, 168, 62], 3);

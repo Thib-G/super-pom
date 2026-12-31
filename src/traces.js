@@ -1,6 +1,8 @@
 // Tracés des circuits. points : [x, z, altitude] dans le sens de la course ; l'arrivée est au premier point.
 // at, bridges, segments : position sur la boucle, de 0 à 1.
 // gaps : crevasses à sauter (at : bord de départ, len : largeur en mètres) ; un tremplin est ajouté juste avant. ice : tronçons glissants.
+// gapSide : largeur de la crevasse de chaque côté de la route [pleine, fondue]. serre : le bord se resserre avant les ponts, tunnels et crevasses, comme avec roof.
+// magasin : bâtiment couvert { x0, x1, z0, z1, h } ; les caméras restent sous son plafond h. dark : false, les tunnels restent clairs.
 // roof : épaisseur au-dessus des tunnels ; ils traversent alors une butte au lieu de passer sous la ville. dark : il y fait sombre.
 import { hills } from './textures.js';
 
@@ -71,5 +73,14 @@ export const TRACES = {
       const pond = bump(x, z, 78, 104, 46, 8), bed = Math.max(0, 1 - toLine(x, z, TRACES.abbaye.stream) / 11);
       return 1.2 + 1.2 * (hills(x, z, 34, 9) - 0.5) + far * (5 + 24 * (hills(x, z, 60, 12) - 0.25)) + bump(x, z, 112, -66, 56, 13) - pond - 5.5 * bed * (1 - far);
     },
+  },
+  // Un supermarché vu par des peluches : tout y est géant. x va vers l'est, z vers le sud ; magasin dans supermarche.js, aux mêmes coordonnées.
+  // Parking, primeurs, produits frais, épicerie, surgelés, caisses, tapis roulant, mezzanine, réserve, quai de livraison.
+  supermarche: {
+    name: 'INTER', half: 7.5, margin: 3, fall: 5, dip: 0.06, water: -60, serre: true, dark: false, gapSide: [11, 13.5], magasin: { x0: -126, x1: 142, z0: -106, z1: 80, h: 25 },
+    bridges: [[0.657, 0.843]], tunnels: [[0.847, 0.881]], gaps: [{ at: 0.4645, len: 11 }], ice: [[0.43, 0.452]],
+    ramps: [{ at: 0.296 }, { at: 0.574, h: 1.9 }, { at: 0.89, h: 1.8 }], pads: [{ at: 0.03, lat: 3 }, { at: 0.165, lat: -3 }, { at: 0.446, lat: 0 }, { at: 0.666, lat: 0 }, { at: 0.725, lat: 0 }, { at: 0.862, lat: 0 }], boxes: [0.14, 0.332, 0.553, 0.71, 0.874],
+    points: [[33, 112, 0], [16, 112, 0], [-1, 112, 0], [-18.5, 112, 0], [-35.5, 112, 0], [-53, 112, 0], [-70, 112, 0], [-78.5, 110.5, 0], [-85.5, 105.5, 0], [-90.5, 98.5, 0], [-92, 90, 0], [-89.5, 73.5, 0], [-88, 56.5, 0], [-88.5, 40, 0], [-90.5, 23.5, 0], [-93.5, 6.5, 0], [-95.5, -10, 0], [-96, -26.5, 0], [-94.5, -43.5, 0], [-92, -60, 0], [-90.5, -67.5, 0], [-86, -74, 0], [-79.5, -78.5, 0], [-72, -80, 0], [-52.5, -83.5, 0], [-33, -80, 0], [-13.5, -76.5, 0], [6, -80, 0], [17.5, -77.5, 0], [27, -71, 0], [33.5, -61.5, 0], [36, -50, 0], [36, -30, 0], [36, -10, 0], [34.5, -3, 0], [30.5, 2.5, 0], [25, 6.5, 0], [18, 8, 0], [-1, 8, 0], [-19.5, 8, 0], [-38.5, 8, 0], [-46, 9.5, 0], [-52.5, 13.5, 0], [-56.5, 20, 0], [-58, 28.5, 0], [-56.5, 36, 0], [-52.5, 42.5, 0], [-46, 46.5, 0], [-38.5, 48, 0], [-20, 51.5, 0], [-1.5, 50, 0], [17, 46, 0], [35.5, 44.5, 0], [54, 48, 0], [65.5, 45.5, 0], [75, 39, 0], [81.5, 29.5, 0], [84, 18, 0.6], [84, -1, 3.7], [84, -19.5, 6], [84, -38.5, 6], [84, -57, 6], [85.5, -64.5, 6], [89.5, -70.5, 6], [95.5, -74.5, 6], [103, -76, 6], [110.5, -74.5, 6], [116.5, -70.5, 6], [120.5, -64.5, 6], [122, -57, 6], [122, -40.5, 6], [122, -24, 4.2], [122, -7.5, 1.4], [122, 9, 0], [122, 25.5, 0], [122, 42.5, 0], [122, 59, 0], [122, 75.5, 0], [122, 92, 0], [120.5, 99.5, 0], [116, 106, 0], [109.5, 110.5, 0], [102, 112, 0], [85, 112, 0], [67.5, 112, 0], [50.5, 112, 0]],
+    natural: (x, z) => { const { x0, x1, z0, z1 } = TRACES.supermarche.magasin; return x > x0 + 1 && x < x1 - 1 && z > z0 + 1 && z < z1 - 1 ? -0.4 : 0; }, // sous le carrelage
   },
 };

@@ -6,6 +6,7 @@ export const CIRCUITS = {
   foret: { cam: { s: 0.69, lat: 0, up: 8 }, look: { s: 0.735, lat: 0, up: 3 }, fov: 46 },
   charleroi: { cam: [-112, 18, -80], look: [-87.6, 11.5, -40], fov: 54 },
   chamonix: { cam: { s: 0.03, lat: 0, up: 5 }, look: { s: 0.07, lat: 0, up: 9 }, fov: 50 },
+  supermarche: { cam: { s: 0.387, lat: 0, up: 5 }, look: { s: 0.42, lat: 0, up: 5 }, fov: 60 },
   abbaye: { cam: [54, 9, -4], look: [56, 14.5, -46], fov: 52 },
 };
 // Les héros posent dans leur kart, de trois quarts, sur un circuit qui leur va

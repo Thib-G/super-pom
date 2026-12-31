@@ -6,13 +6,13 @@ Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et
 
 ## Règles du jeu
 
-**Le but :** finir premier après 3 tours, contre 5 autres karts. Cinq circuits : jungle, forêt, Pays Noir (le petit ring R9 de Charleroi), Mont-Blanc, avec sa glace et ses crevasses, et Ruines Orva, dans une abbaye inspirée de celle d'Orval : nef, rosace, caves voûtées, cloître et fontaine Mathilde. Le meilleur temps est gardé pour chaque circuit et chaque personnage, et on peut revoir la course à l'arrivée. Au menu, sans rien toucher pendant 10 secondes, on visite le circuit choisi.
+**Le but :** finir premier après 3 tours, contre 5 autres karts. Six circuits : jungle, forêt, Pays Noir (le petit ring R9 de Charleroi), Mont-Blanc, avec sa glace et ses crevasses, Ruines Orva, dans une abbaye inspirée de celle d'Orval : nef, rosace, caves voûtées, cloître et fontaine Mathilde, et INTER, un supermarché géant : rayons, bac à surgelés à sauter, caisses, tapis roulant et réserve. Le meilleur temps est gardé pour chaque circuit et chaque personnage, et on peut revoir la course à l'arrivée. Au menu, sans rien toucher pendant 10 secondes, on visite le circuit choisi.
 
 **Seul ou à deux :** en ligne, l'un crée une partie et envoie le code de 5 lettres ou le lien à l'autre. L'ordinateur conduit les 4 karts restants. Ces temps-là ne comptent pas dans les records.
 
 ### Championnat
 
-Les cinq circuits à la suite, en solo. À chaque arrivée, les six karts marquent 15, 12, 10, 8, 7 ou 6 points ; à égalité, le mieux placé de la dernière course passe devant. Les trois premiers montent sur le podium et gagnent une coupe d'or, d'argent ou de bronze, affichée au menu à côté du personnage. La coupe d'or débloque un kart doré : il ne va pas plus vite.
+Les six circuits à la suite, en solo. À chaque arrivée, les six karts marquent 15, 12, 10, 8, 7 ou 6 points ; à égalité, le mieux placé de la dernière course passe devant. Les trois premiers montent sur le podium et gagnent une coupe d'or, d'argent ou de bronze, affichée au menu à côté du personnage. La coupe d'or débloque un kart doré : il ne va pas plus vite.
 
 On peut s'arrêter entre deux courses et reprendre plus tard, sur le même appareil. Une course quittée en route est à refaire.
 
@@ -104,7 +104,7 @@ Pour lancer derrière soi : stick vers le bas, ou en freinant.
 
 Nulle part sous forme de fichiers 3D ou d'images : le jeu les fabrique au chargement. Un circuit est une liste de points avec quelques réglages (relief, ponts, tremplins, tunnels), et le code en tire la route, le terrain, les arbres, les bâtiments et les montagnes. Même les textures (herbe, écorce, glace) sont peintes par le code.
 
-Les cinq circuits et tout le code du jeu tiennent ainsi dans environ 100 Ko compressés. Les trois personnages pèsent presque tout le reste : environ 13 Mo de modèles, car chaque tache et chaque mèche ont été refaites dans Blender d'après des photos.
+Les six circuits et tout le code du jeu tiennent ainsi dans environ 100 Ko compressés. Les trois personnages pèsent presque tout le reste : environ 13 Mo de modèles, car chaque tache et chaque mèche ont été refaites dans Blender d'après des photos.
 
 | Fichier | Contenu |
 |---|---|

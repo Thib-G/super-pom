@@ -1,4 +1,4 @@
-// Le championnat : les cinq circuits à la suite, des points à chaque arrivée, une coupe à la fin.
+// Le championnat : les six circuits à la suite, des points à chaque arrivée, une coupe à la fin.
 // Ne fait que compter et garder en mémoire ; les écrans sont dans main.js, le podium dans podium.js.
 export const POINTS = [15, 12, 10, 8, 7, 6];
 export const COUPES = { or: { nom: 'or', icon: '🥇', couleur: 0xffc21f }, argent: { nom: 'argent', icon: '🥈', couleur: 0xd5dce6 }, bronze: { nom: 'bronze', icon: '🥉', couleur: 0xc9783a } };

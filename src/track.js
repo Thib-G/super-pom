@@ -12,7 +12,7 @@ export function createTrack(def) {
   const pts = curve.getSpacedPoints(n);
   const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), TX = new Float32Array(n), TZ = new Float32Array(n), K = new Float32Array(n);
   const mod = (i) => ((i % n) + n) % n, wrapS = (s) => ((s % length) + length) % length;
-  for (let i = 0; i < n; i++) { X[i] = pts[i].x; Y[i] = pts[i].y; Z[i] = pts[i].z; }
+  for (let i = 0; i < n; i++) { X[i] = pts[i].x; Y[i] = def.magasin ? Math.max(0, pts[i].y) : pts[i].y; Z[i] = pts[i].z; }
   for (let i = 0; i < n; i++) {
     const a = mod(i - 1), b = mod(i + 1), dx = X[b] - X[a], dz = Z[b] - Z[a], d = Math.hypot(dx, dz);
     TX[i] = dx / d; TZ[i] = dz / d;
@@ -53,6 +53,7 @@ export function createTrack(def) {
   const heading = (s) => { const i = mod(Math.round(s / step)); return Math.atan2(TX[i], TZ[i]); };
   const curvature = (s) => K[mod(Math.round(s / step))];
 
+  const [side0, side1] = def.gapSide ?? [15, 46];
   // --- Terrain : relief naturel, qui rejoint la route en douceur
   const box = { x0: Math.min(...X) - BORDER, x1: Math.max(...X) + BORDER, z0: Math.min(...Z) - BORDER, z1: Math.max(...Z) + BORDER };
   const nx = Math.ceil((box.x1 - box.x0) / CELL), nz = Math.ceil((box.z1 - box.z0) / CELL);
@@ -70,13 +71,13 @@ export function createTrack(def) {
       sum += w * py; weight += w;
       if (q < d2) { d2 = q; wall = trench; }
     }
-    const d = Math.sqrt(d2), t = wall ? smooth(half + 4, half + 6.2, d) : smooth(half + 2, half + 2 + fall, d), dip = 0.35 * (1 - smooth(half - 0.5, half + 3, d));
+    const d = Math.sqrt(d2), t = wall ? smooth(half + 4, half + 6.2, d) : smooth(half + 2, half + 2 + fall, d), dip = (def.dip ?? 0.35) * (1 - smooth(half - 0.5, half + 3, d));
     let wild = def.natural(x, z);
     if (def.roof) for (const [px, py, pz, , , trench] of near) if (trench) { const q = Math.hypot(x - px, z - pz); if (q < 40) wild = Math.max(wild, py + def.roof - 0.55 * Math.max(0, q - 17)); }
     let h = (sum / weight - dip) * (1 - t) + wild * t;
     for (const { a, b } of gaps) { // la crevasse se prolonge des deux côtés de la route
       const p = point((a + b) / 2), i = mod(Math.round((a + b) / 2 / step)), dx = x - p.x, dz = z - p.z, side = Math.abs(dz * TX[i] - dx * TZ[i]);
-      if (side < 46 && Math.abs(dx * TX[i] + dz * TZ[i]) < (b - a) / 2 + 1.5) h -= DEEP * (1 - smooth(15, 46, side));
+      if (side < side1 && Math.abs(dx * TX[i] + dz * TZ[i]) < (b - a) / 2 + 1.5) h -= DEEP * (1 - smooth(side0, side1, side));
     }
     H[k] = Math.min(under, h);
     D[k] = Math.sqrt(all);
@@ -114,11 +115,14 @@ export function createTrack(def) {
     if (bridgeAt(s)) return half - 1.1;
     let k = cutAt(s) ? 0 : 1;
     // Le bord se resserre peu à peu avant une crevasse ou un tunnel sous la glace
-    if (def.roof) for (const [a, b] of narrow) k = Math.min(k, smooth(0, 16, Math.max(a - s, s - b)));
+    if (def.roof || def.serre) for (const [a, b] of narrow) k = Math.min(k, smooth(0, 16, Math.max(a - s, s - b)));
     return half + def.margin * k;
   };
 
-  return { def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt, tunnels, cutAt, tunnelAt, gaps, gapAt, iceAt };
+  // Hauteur du plafond du magasin en ce point ; Infinity dehors
+  const m = def.magasin, ceiling = (x, z) => (m && x > m.x0 && x < m.x1 && z > m.z0 && z < m.z1 ? m.h : Infinity);
+
+  return { ceiling, clear: def.dark === false || !!(def.roof && !def.dark), def, length, n, step, half, X, Y, Z, TX, TZ, K, box, nx, nz, CELL, H, ramps, bridges, project, point, heading, curvature, terrain, distance, ground, groundAt, limit, wrapS, bridgeAt, tunnels, cutAt, tunnelAt, gaps, gapAt, iceAt };
 }
 
 // --- Maillages

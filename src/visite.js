@@ -22,6 +22,9 @@ export function createVol(track, camera, far) {
     } else if (track.bridgeAt(p.s) && a < half + 1.5) {
       if (pos.y > p.y - 0.5) floor = p.y; else roof = p.y - 2;
     }
+    // Dans le magasin, sous le plafond ; dehors, au-dessus du toit
+    const h = track.ceiling(pos.x, pos.z);
+    if (h < Infinity) { if (pos.y < h) roof = Math.min(roof, h - 1.5); else floor = h + 2; }
     pos.y = Math.max(floor + V.low, Math.min(roof, pos.y));
   }
 
