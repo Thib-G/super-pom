@@ -237,6 +237,27 @@ export function dystopie(q, { std }) {
     up.rotation.x = -0.52 * (1 - shut); low.rotation.x = 0.66 * (1 - shut);
   });
 
+  // --- « Mon épée! » : l'épée en briques de l'utilisateur, d'après ses images : une plaque blanche de 1 x 8 pour la lame,
+  // deux rondelles rouges translucides pour la garde. Unité : un plot (8 mm en vrai), agrandie K fois ; la lame monte, les plots sont vers +X
+  {
+    const K = 2.5, o = new T.Group(); o.position.set(25, 0, -41); o.rotation.y = -0.64; group.add(o);
+    mesh(merge([block(9, 0.9, 9, 0, 0.45, 0, { r: 0.12, tile: 6 }), block(7.2, 0.9, 7.2, 0, 1.35, 0, { r: 0.12, tile: 6 }), block(5, 5.2, 5, 0, 4.3, 0, { r: 0.15, tile: 6 }), block(6, 0.8, 6, 0, 7.2, 0, { r: 0.15, tile: 6 })]), concrete, { parent: o });
+    const e = new T.Group(); e.position.y = 7.5; e.rotation.y = -0.28; e.scale.setScalar(K); o.add(e);
+    const plot = (y) => lathe([[0, 0.21], [0.28, 0.21], [0.3, 0.19], [0.3, 0]], 28).rotateZ(-Math.PI / 2).translate(0.2, y, 0);
+    const lame = [box(0.12, 8, 1, 0.14, 4, 0), box(0.4, 8, 0.15, 0, 4, 0.425), box(0.4, 8, 0.15, 0, 4, -0.425), box(0.4, 0.15, 1, 0, 0.075, 0), box(0.4, 0.15, 1, 0, 7.925, 0)];
+    for (let i = 0; i < 8; i++) { lame.push(plot(i + 0.5)); if (i) lame.push(new T.CylinderGeometry(0.1, 0.1, 0.32, 14).rotateZ(Math.PI / 2).translate(-0.02, i, 0)); }
+    mesh(merge(lame), flat(0xf4f4f1, { roughness: 0.25, envMapIntensity: 1.3 }), { parent: e });
+    const ronde = lathe([[0.27, 0], [0.4, 0], [0.4, 0.2], [0.48, 0.2], [0.5, 0.22], [0.5, 0.38], [0.48, 0.4], [0.3, 0.4], [0.3, 0.6], [0.2, 0.6], [0.2, 0.3], [0.27, 0.3], [0.27, 0]], 36).rotateZ(-Math.PI / 2);
+    mesh(merge([ronde.clone().translate(0.2, 2.5, 0), ronde.translate(-0.6, 2.5, 0)]), flat(0xd8101c, { roughness: 0.06, envMapIntensity: 1.8, emissive: 0x4a0206, transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }), { parent: e });
+    mesh(merge([-3.4, 3.4].map((x) => box(0.45, 7.4, 0.35, x, 3.7, 5.2)).concat(block(9.6, 3.7, 0.3, 0, 5.6, 5.4, { r: 0.1, tile: 6 }))), flat(0x6b4526, { roughness: 0.9 }), { parent: o });
+    const m = mesh(plan(9.2, 3.3), sheet(1024, 367, (g, w, h) => {
+      g.fillStyle = '#d9b27a'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(110,66,26,${0.1 + (i % 5) * 0.05})`; g.lineWidth = 2 + i % 3; const y = (i * 83) % h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (i % 7) * 4 - 12, w * 0.7, y - (i % 5) * 4 + 8, w, y); g.stroke(); }
+      g.fillStyle = 'rgba(70,38,14,.55)'; for (const k of [1, 2]) g.fillRect(0, h * k / 3 - 2, w, 5); for (const x of [135, w - 135]) for (const y of [30, h - 30]) disc(g, x, y, 9, '#3a2614');
+      text(g, 'Mon épée!', w / 2, h / 2 + 8, 210, w - 90, '#2b1608');
+    }), { parent: o, cast: false }); m.position.set(0, 5.6, 5.57);
+  }
+
   // --- Le défilé : des peluches grises bien rangées, et une rose qui danse
   const teddy = (suit, fur, muzzle) => colored([tone(ball(0.62, 0.78, 0.5, 0, 1.15, 0), suit), tone(ball(0.52, 0.5, 0.48, 0, 2.25, 0), fur), tone(ball(0.24, 0.19, 0.2, 0, 2.14, 0.42, 7), muzzle), tone(ball(0.09, 0.07, 0.07, 0, 2.2, 0.6, 6), 0x17130f),
     ...[-1, 1].flatMap((s) => [tone(ball(0.19, 0.19, 0.11, s * 0.4, 2.66, 0, 7), fur), tone(ball(0.17, 0.5, 0.18, s * 0.66, 1.25, 0.05, 7), suit), tone(ball(0.24, 0.34, 0.27, s * 0.29, 0.3, 0.05, 7), suit), tone(ball(0.055, 0.075, 0.05, s * 0.19, 2.36, 0.44, 5), 0x17130f)])]);
