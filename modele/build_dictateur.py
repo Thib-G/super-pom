@@ -3,7 +3,7 @@
   blender --background --python-exit-code 1 --python modele/build_dictateur.py
 
 Repère Blender : Z en haut, il regarde vers -Y, sa droite est en -X. Assis, il mesure ~1,85 de haut, comme Pom.
-D'après photos/dictateur. Demandes de l'utilisateur : poil beige, trous de la fourrure visibles (version 2 ; la 1 était sans usure),
+D'après photos/dictateur. Demandes de l'utilisateur : poil beige, trous de la fourrure visibles (version 3, plus dodue ; la 1 était sans usure, la 2 trop maigre),
 bouche fermée, l'air gentil, yeux dans le masque. Produit : modele/dictateur.blend, modele/textures/dictateur_*.png, modele/rendus_dictateur/*.png, public/models/dictateur.glb
 """
 import math
@@ -42,14 +42,14 @@ def groups(p):
         ears = e if ears is None else np.minimum(ears, e)
     g["ears"] = ears
     g["head"] = smin(smin(skull, g["muzzle"], 0.12), ears, 0.03)
-    g["torso"] = smin(ell(p, (0, 0.05, 0.42), (0.43, 0.40, 0.42)), ell(p, (0, 0.03, 0.85), (0.285, 0.25, 0.33)), 0.16)
+    g["torso"] = smin(ell(p, (0, 0.05, 0.43), (0.515, 0.475, 0.43)), ell(p, (0, 0.03, 0.85), (0.375, 0.325, 0.37)), 0.18)
     for s, n in SIDES:
-        arm = smin(cap(p, (s * 0.23, 0.02, 0.98), (s * 0.46, -0.04, 0.74), 0.085, 0.085), cap(p, (s * 0.46, -0.04, 0.74), (s * 0.60, -0.24, 0.55), 0.085, 0.095), 0.05)
-        g["arm" + n] = smin(arm, ell(p, (s * 0.625, -0.29, 0.51), (0.125, 0.135, 0.13)), 0.06)
-        leg = cap(p, (s * 0.21, -0.12, 0.25), (s * 0.36, -0.60, 0.20), 0.215, 0.175)
-        g["foot" + n] = ell(p, (s * 0.395, -0.74, 0.225), (0.200, 0.180, 0.225))
+        arm = smin(cap(p, (s * 0.29, 0.02, 0.98), (s * 0.54, -0.04, 0.74), 0.118, 0.115), cap(p, (s * 0.54, -0.04, 0.74), (s * 0.66, -0.24, 0.55), 0.115, 0.12), 0.05)
+        g["arm" + n] = smin(arm, ell(p, (s * 0.68, -0.29, 0.51), (0.15, 0.155, 0.15)), 0.06)
+        leg = cap(p, (s * 0.25, -0.12, 0.27), (s * 0.40, -0.60, 0.235), 0.265, 0.225)
+        g["foot" + n] = ell(p, (s * 0.43, -0.75, 0.25), (0.245, 0.195, 0.25))
         g["leg" + n] = smin(leg, g["foot" + n], 0.07)
-    g["tail"] = smin(cap(p, TAIL[0], TAIL[1], 0.075, 0.105), cap(p, TAIL[1], TAIL[2], 0.105, 0.115), 0.04)
+    g["tail"] = smin(cap(p, TAIL[0], TAIL[1], 0.09, 0.12), cap(p, TAIL[1], TAIL[2], 0.12, 0.13), 0.04)
     return g
 
 
@@ -85,7 +85,8 @@ def mask(p, head):
 FACE = {
     "head": [[(-0.02, 1.71), (-0.02, 1.90), (-0.15, 1.88), (-0.28, 1.79), (-0.30, 1.69), (-0.14, 1.72)],                    # front, de part et d'autre de la couture
              [(0.03, 1.71), (0.03, 1.90), (0.18, 1.87), (0.32, 1.76), (0.38, 1.58), (0.37, 1.46), (0.335, 1.46), (0.335, 1.60), (0.25, 1.69), (0.12, 1.72)]],
-    "museau": [[(-0.24, 1.21), (-0.10, 1.255), (0.08, 1.255), (0.14, 1.20), (0.11, 1.135), (-0.03, 1.12), (-0.24, 1.17)],       # sous la truffe
+    "museau": [[(0.02, 1.595), (0.13, 1.625), (0.24, 1.615), (0.30, 1.56), (0.29, 1.50), (0.265, 1.555), (0.21, 1.59), (0.12, 1.595)],      # au-dessus de l'œil gauche
+               [(-0.24, 1.21), (-0.10, 1.255), (0.08, 1.255), (0.14, 1.20), (0.11, 1.135), (-0.03, 1.12), (-0.24, 1.17)],       # sous la truffe
                [(-0.24, 1.16), (-0.03, 1.11), (0.05, 1.105), (0.03, 1.04), (-0.12, 1.00), (-0.26, 1.05)],                      # menton
                [(0.075, 1.425), (0.105, 1.435), (0.125, 1.40), (0.115, 1.375), (0.09, 1.385)]],                                       # à côté de la truffe
     "torso": [[(-0.20, 1.15), (0.17, 1.15), (0.20, 0.85), (0.19, 0.64), (0.12, 0.47), (0.0, 0.40), (-0.16, 0.45), (-0.26, 0.64), (-0.21, 0.88)]],
@@ -110,12 +111,21 @@ ACCROCS = [("armL", (0.27, -0.09, 0.99), (0.47, -0.14, 0.78), 0.058), ("armL", (
 TOUFFES = [((-0.09, -0.24, 0.89), 0.040), ((-0.12, -0.27, 0.80), 0.034), ((0.075, -0.33, 0.62), 0.028), ((-0.24, 0.24, 0.90), 0.045)]      # restes de poil au milieu des trous
 
 
+def mince(p, names):
+    """Ramène un point du corps dodu à sa place sur le corps mince, où les trous sont dessinés."""
+    q = p * np.where(names == "torso", 1, 0)[:, None] * np.array([0.78, 0.78, 1]) + p * (names != "torso")[:, None]
+    for s, n in SIDES:
+        q[:, 0] -= s * (0.065 * (names == "arm" + n) + 0.035 * (names == "leg" + n))
+    return q
+
+
 def worn(p, n, g=None):
     """Distance signée au bord des trous : négative là où la trame est à nu."""
     g = g or groups(p)
     part = np.argmin([g[k] for k in PARTS], axis=0)
     names = np.array(PARTS)[part]
     snout = (part == 0) & (p[:, 1] < -0.27)
+    m = mince(p, names)
     d = np.full(len(p), 1.0)
 
     def views(table, uv, ok):
@@ -125,18 +135,18 @@ def worn(p, n, g=None):
             for poly in polys:
                 d = np.where(where, np.minimum(d, poly_sd(uv, poly)), d)
 
-    views(FACE, p[:, [0, 2]], n[:, 1] < np.where(part == 0, -0.12, -0.25))
-    views(DOS, p[:, [0, 2]], n[:, 1] > 0.25)
+    views(FACE, m[:, [0, 2]], n[:, 1] < np.where(part == 0, -0.12, -0.25))
+    views(DOS, m[:, [0, 2]], n[:, 1] > 0.25)
     for s in (-1, 1):
-        views(COTE[s], p[:, [1, 2]], s * n[:, 0] > 0.45)
+        views(COTE[s], m[:, [1, 2]], s * n[:, 0] > 0.45)
         # Oreilles : à droite, un anneau usé autour d'une touffe ; à gauche, une tache
         o = np.linalg.norm((p - np.array([s * 0.53, 0.12, 1.44])) / np.array([1.0, 0.075, 0.105]), axis=1)
         d = np.where((part == 0) & (s * p[:, 0] > 0.46), np.minimum(d, (np.abs(o - 0.72) - 0.34) * 0.08 if s < 0 else (o - 0.62) * 0.08), d)
     for zone, a, b, r in ACCROCS:
-        d = np.where(names == zone, np.minimum(d, cap(p, a, b, r, r * 0.8)), d)
+        d = np.where(names == zone, np.minimum(d, cap(m, a, b, r + 0.022, r * 0.8 + 0.022)), d)
     d = d + (noise(p * 13 + 7) - 0.5) * 0.050 + (noise(p * 34 + 3) - 0.5) * 0.024      # bords déchiquetés
     for c, r in TOUFFES:
-        d = np.maximum(d, r - np.linalg.norm(p - np.array(c), axis=1) + (noise(p * 40) - 0.5) * 0.02)
+        d = np.maximum(d, r - np.linalg.norm(m - np.array(c), axis=1) + (noise(p * 40) - 0.5) * 0.02)
     return d
 
 
@@ -173,14 +183,14 @@ def paint(p, n):
     cloth = CREME * (0.70 + 0.33 * knit)[:, None] * (1 - noise(p * 5 + 9)[:, None] * np.array([0.02, 0.06, 0.17]))
     # Coutures reprises à la main : milieu du ventre et du dos, avec des fils qui dépassent
     torso, sew = part == 1, np.full(len(p), 1.0)
-    for x0, back in ((0.07, False), (-0.11, True), (0.24, True)):
+    for x0, back in ((0.09, False), (-0.14, True), (0.29, True)):
         sew = np.where(torso & ((n[:, 1] > 0.25) if back else (n[:, 1] < -0.25)), np.minimum(sew, np.abs(p[:, 0] - x0 - 0.016 * np.sin(p[:, 2] * 95) - 0.012 * (noise(p * 30) - 0.5))), sew)
     fil = np.exp(-(sew / 0.0065) ** 2)
     ombre = np.exp(-(sew / 0.022) ** 2) * 0.22
     cloth = cloth * (1 - ombre[:, None]) * (1 - 0.55 * (fil * (0.5 + 0.5 * np.cos(p[:, 2] * 260)))[:, None])
     # Vrais petits trous : aisselle droite, poitrine
     for c, r in (((-0.255, -0.09, 0.93), 0.020), ((-0.245, -0.13, 0.885), 0.014), ((-0.15, -0.23, 0.93), 0.016), ((-0.27, 0.0, 0.90), 0.015), ((-0.21, 0.20, 0.86), 0.013)):
-        q = np.linalg.norm(p - np.array(c), axis=1) + (noise(p * 70) - 0.5) * 0.012
+        q = np.linalg.norm(p * np.array([0.78, 0.78, 1]) - np.array(c), axis=1) + (noise(p * 70) - 0.5) * 0.012
         cloth = np.where((q < r)[:, None], rgb(70, 48, 36), cloth * (1 - 0.3 * np.exp(-((q - r) / 0.010) ** 2))[:, None])
     bare = np.clip(0.5 - w / 0.014, 0, 1)
     fringe = 1 - 0.20 * np.exp(-((w - 0.003) / 0.009) ** 2)
@@ -271,7 +281,7 @@ def build_tufts(rng):
 
 
 # ------------------------------------------------------------------ squelette
-GRIP = Vector((-0.635, -0.33, 0.52))         # la main droite tient l'épée
+GRIP = Vector((-0.69, -0.34, 0.52))         # la main droite tient l'épée
 BLADE = Vector((-0.20, -0.16, 1)).normalized()
 BONES = {
     "root": (None, (0, 0, 0), (0, 0, 0.2)),
@@ -282,11 +292,11 @@ BONES = {
     "tail2": ("tail1", tuple(TAIL[1]), tuple(TAIL[2])),
 }
 for _s, _n in SIDES:
-    BONES["arm" + _n] = ("chest", (_s * 0.25, 0.02, 0.97), (_s * 0.46, -0.04, 0.74))
-    BONES["forearm" + _n] = ("arm" + _n, (_s * 0.46, -0.04, 0.74), (_s * 0.58, -0.21, 0.58))
-    BONES["hand" + _n] = ("forearm" + _n, (_s * 0.58, -0.21, 0.58), (_s * 0.66, -0.36, 0.46))
-    BONES["leg" + _n] = ("hips", (_s * 0.21, -0.14, 0.25), (_s * 0.36, -0.58, 0.21))
-    BONES["foot" + _n] = ("leg" + _n, (_s * 0.36, -0.58, 0.21), (_s * 0.40, -0.88, 0.21))
+    BONES["arm" + _n] = ("chest", (_s * 0.30, 0.02, 0.97), (_s * 0.54, -0.04, 0.74))
+    BONES["forearm" + _n] = ("arm" + _n, (_s * 0.54, -0.04, 0.74), (_s * 0.64, -0.21, 0.58))
+    BONES["hand" + _n] = ("forearm" + _n, (_s * 0.64, -0.21, 0.58), (_s * 0.72, -0.36, 0.46))
+    BONES["leg" + _n] = ("hips", (_s * 0.25, -0.14, 0.27), (_s * 0.40, -0.58, 0.24))
+    BONES["foot" + _n] = ("leg" + _n, (_s * 0.40, -0.58, 0.24), (_s * 0.43, -0.88, 0.24))
     BONES["lid" + _n] = ("head", (0, 0, 0), (0, 0, 1))        # recalé sur l'oeil
 BONES["epee"] = ("handR", tuple(GRIP), tuple(GRIP + BLADE * 0.5))
 
@@ -309,7 +319,7 @@ def weights(p):
     out, up = {"head": part["head"]}, step(p[:, 2], 0.42, 0.72)
     out["chest"], out["hips"] = part["torso"] * up, part["torso"] * (1 - up)
     for s, n in SIDES:
-        along = (p - np.array([s * 0.25, 0.02, 0.97])) @ (np.array([s * 0.38, -0.31, -0.46]) / 0.673)
+        along = (p - np.array([s * 0.30, 0.02, 0.97])) @ (np.array([s * 0.38, -0.31, -0.46]) / 0.673)
         fore, hand = step(along, 0.27, 0.37), step(along, 0.50, 0.58)
         out["arm" + n], out["forearm" + n], out["hand" + n] = part["arm" + n] * (1 - fore), part["arm" + n] * fore * (1 - hand), part["arm" + n] * hand
         foot = step(-p[:, 1], 0.50, 0.64)

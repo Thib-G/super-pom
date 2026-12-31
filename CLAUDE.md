@@ -20,7 +20,7 @@ Répondre en français.
 - **Grand chantier** (plan approuvé le 28/12/2026), une étape à la fois, publiée après accord : 1. conduite (en ligne depuis le 28/12/2026, avis de l’utilisateur attendu), 2. objets à garder (en ligne depuis le 28/12/2026, avis attendu), 3. championnat (en ligne depuis le 28/12/2026, solo ; avis attendu), 4. voix enregistrées par la famille, 5. fiches de héros (`heros.js` ; faites le 29/12/2026, le jeu se comporte exactement comme avant), 6. nouvelles peluches. Photos et enregistrements viendront plus tard : gameplay d'abord.
 - Autre piste : musique.
 - **Orva (troisième personnage, elle)**, un verre de bière avec des yeux : demandée et ajoutée au jeu le 29/12/2026, modèle version 4. En ligne depuis le 29/12/2026 (règles plus bas).
-- **Monservan (quatrième personnage, il)**, un petit singe avec ses trous : modèle version 2 visible sur `singe.html?perso=dictateur` depuis le 31/12/2026, pas encore dans le jeu ; avis de l'utilisateur attendu. Source : `modele/build_dictateur.py`. Le circuit Le Dictateur ne doit pas changer ni citer son nom.
+- **Monservan (quatrième personnage, il)**, un petit singe avec ses trous : modèle version 3 (plus dodu) visible sur `singe.html?perso=dictateur` depuis le 31/12/2026, pas encore dans le jeu ; avis de l'utilisateur attendu. Source : `modele/build_dictateur.py`. Le circuit Le Dictateur ne doit pas changer ni citer son nom.
 - **Riri (deuxième personnage) : modèle version 5 validé, et jouable** (choix au menu, règles plus bas).
 
 Mettre cette section à jour à chaque étape terminée.
