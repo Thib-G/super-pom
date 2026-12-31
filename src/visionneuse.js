@@ -1,21 +1,23 @@
 import './polices.js';
-// Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri, ?perso=orva Orva.
+// Page de contrôle des modèles : tourner autour d'une peluche et jouer ses animations. singe.html?perso=riri montre Riri, ?perso=orva Orva, ?perso=dictateur Monservan.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HEROS, PREMIER, existe } from './heros.js';
+import { HEROS, PREMIER } from './heros.js';
 import { createVerre } from './monkey.js';
 
+// Monservan se montre ici avant d'entrer dans le jeu : sa fiche n'est pas encore dans heros.js
+const PERSOS = { ...HEROS, dictateur: { name: 'Monservan', vue: [2, 1.9, 4.8], centre: 0.95 } };
 const wanted = new URLSearchParams(location.search).get('perso');
-const id = existe(wanted) ? wanted : PREMIER, perso = HEROS[id];
+const id = wanted && Object.hasOwn(PERSOS, wanted) ? wanted : PREMIER, perso = PERSOS[id];
 document.title = `${perso.name} en 3D`;
-for (const [k, p] of Object.entries(HEROS)) {
+for (const [k, p] of Object.entries(PERSOS)) {
   const a = Object.assign(document.createElement('a'), { href: `?perso=${k}`, textContent: p.name });
   if (k === id) a.setAttribute('aria-current', 'page');
   document.getElementById('persos').append(a);
 }
 
-const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air', Eat: 'Gloup !', Posto: 'Posto', Pour: 'Verser' };
+const LABELS = { Idle: 'Repos', Run: 'Bonds', Jump: 'Saut', Fall: 'Chute', Land: 'Atterrissage', Throw: 'Lancer', Stomp: 'Écrasement assis', Pound: 'Écrasement en l\'air', Eat: 'Gloup !', Posto: 'Posto', Pour: 'Verser', Epee: 'Coup d’épée' };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
