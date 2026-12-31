@@ -15,6 +15,7 @@ export const PORTRAITS = {
   pom: { circuit: 'jungle', s: 0.36, cam: [5.2, 2.5, 2.2], look: [0.1, 0, 1.45], fov: 24 },
   riri: { circuit: 'foret', s: 0.36, cam: [6.4, 3, 2.7], look: [0.2, 0, 1.75], fov: 25 },
   orva: { circuit: 'abbaye', s: 0.96, cam: [5.6, 2.7, 2.3], look: [0.2, 0, 1.75], fov: 25 },
+  dictateur: { circuit: 'dystopie', s: 0.96, cam: [5.8, 2.7, 2.6], look: [0, 0, 1.6], fov: 27 },
 };
 const W = 400, H = 260;
 

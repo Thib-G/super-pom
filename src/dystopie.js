@@ -76,7 +76,7 @@ const oeil = (g, x, y, k, c = CREME, iris = NOIR) => { // l'œil des télécrans
   disc(g, x, y, 23 * k, iris); disc(g, x - 7 * k, y - 8 * k, 6 * k, c);
 };
 // L'emblème des drapeaux : une banane sinistre au regard inquisiteur, haute de 150 k
-function banane(g, x, y, k) {
+export function banane(g, x, y, k) {
   g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
   const corps = () => { g.beginPath(); g.moveTo(24, -66); g.bezierCurveTo(-42, -52, -66, 10, -10, 52); g.quadraticCurveTo(12, 68, 40, 62); g.lineTo(42, 52); g.bezierCurveTo(16, 44, 14, 18, 22, -10); g.quadraticCurveTo(28, -40, 36, -62); g.closePath(); };
   corps(); g.lineWidth = 9; g.strokeStyle = NOIR; g.stroke(); g.fillStyle = '#f0c22c'; g.fill();

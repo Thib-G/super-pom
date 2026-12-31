@@ -1,6 +1,6 @@
 # Super Pom Kart
 
-Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et Riri le hérisson. Orva, un verre de bière avec des yeux, court avec eux.
+Un jeu de kart en 3D dont les héros sont deux vraies peluches : Pom le singe et Riri le hérisson. Orva, un verre de bière avec des yeux, court avec eux, et une troisième peluche aussi : Monservan, un petit singe beige qui a gardé tous ses trous.
 
 **Jouer : https://super-pom.goelff.be/** (gratuit, dans le navigateur, sur ordinateur ou téléphone)
 
@@ -32,8 +32,8 @@ Seul sur le circuit choisi, sans adversaires, monstres, tours ni chrono. On roul
 - **Départ canon :** se mettre à accélérer juste après l'apparition du « 2 », et garder appuyé. Un peu plus tard, le turbo est plus petit ; avant le « 2 », le moteur explose et on perd une seconde et demie. Au doigt, c'est le bouton Saut qu'il faut garder appuyé.
 - **Aspiration :** rester juste derrière un kart pendant un peu plus d'une seconde donne un petit turbo.
 - **Figures :** appuyer sur saut au bout d'un tremplin ou juste après ; le turbo vient à l'atterrissage.
-- **Viseur jaune :** il montre ce que la banane, la noisette ou la capsule va toucher. Rouge, c'est le kart que poursuit ton abeille.
-- **Caisses :** une banane, une noisette ou une capsule, et un objet que l'on garde pour s'en servir au bon moment. On n'en porte qu'un ; les derniers reçoivent les plus forts.
+- **Viseur jaune :** il montre ce que la banane, la noisette, la capsule ou le missile va toucher. Rouge, c'est le kart que poursuit ton abeille.
+- **Caisses :** une banane, une noisette, une capsule ou un missile, et un objet que l'on garde pour s'en servir au bon moment. On n'en porte qu'un ; les derniers reçoivent les plus forts.
 - **Cœurs :** on part avec 1, et on en garde 3 au plus. Un cœur encaisse un coup ; sans cœur, c'est le tête-à-queue.
 - **Accélérateurs** au sol : un turbo. **Hors de la route :** on ralentit. **Crevasses :** il faut les sauter ; si on tombe, on ressort de l'autre côté, presque arrêté.
 - **Monstres :** les toucher fait mal, sauf en plein turbo ; seules les limaces, présentes avec Riri, sont inoffensives. Les épineux sortent leurs piquants 2 secondes, puis les rentrent 2 secondes : piquants sortis, même le turbo ne protège pas.
@@ -54,6 +54,11 @@ Seul sur le circuit choisi, sans adversaires, monstres, tours ni chrono. On roul
 
 - **Capsules :** comme les bananes de Pom, 3 au départ et 6 au plus.
 - **Bière :** elle la verse tout autour d'elle. Les karts à moins de 6 mètres collent à la route pendant une seconde et demie, et si elle en touche au moins un, elle reçoit un turbo. Elle en a 3, rendues à chaque tour : le niveau dans son verre montre ce qui reste.
+
+### Monservan
+
+- **Épée :** son épée en briques balaie tout devant lui et sur ses côtés, à moins de 5 mètres. Les karts partent en tête-à-queue, les monstres sont éjectés, et toucher donne un petit turbo. Les épineux aux piquants sortis sont seulement repoussés, mais ils ne le blessent pas.
+- **Missiles atomiques :** 2 au départ et 2 au plus, couchés sur les flancs de son petit char : on voit ce qui lui reste. L'explosion, en champignon, porte plus loin que celle d'une banane. On peut aussi en poser un derrière soi, debout sur la route.
 
 ### Objets
 
@@ -76,8 +81,8 @@ Sur manette, les boutons gardent la même place quelle que soit la marque.
 | Accélérer | RT | ZR | R2 |
 | Freiner, reculer | LT | ZL | L2 |
 | Sauter, déraper, figure | A ou RB | B ou R | Croix ou R1 |
-| Banane (Pom), manger (Riri), capsule (Orva) | X | Y | Carré |
-| Gros pieds (Pom), posto (Riri), bière (Orva) | B | A | Rond |
+| Banane (Pom), manger (Riri), capsule (Orva), missile (Monservan) | X | Y | Carré |
+| Gros pieds (Pom), posto (Riri), bière (Orva), épée (Monservan) | B | A | Rond |
 | Noisette (Riri) | Y | X | Triangle |
 | Objet | LB | L | L1 |
 | Bouger la caméra | stick droit | stick droit | stick droit |
@@ -90,9 +95,9 @@ Sur manette, les boutons gardent la même place quelle que soit la marque.
 | Accélérer | ↑ | automatique |
 | Freiner, reculer | ↓ | pouce vers le bas |
 | Sauter, déraper, figure | Espace | Saut |
-| Attaque : l'objet, sinon une banane, une noisette ou une capsule | C | bouton « ? » pour l'objet, 🍌, 🌰 ou 🪙 |
-| Banane, noisette ou capsule, en gardant l'objet | B | 🍌, 🌰 ou 🪙 |
-| Gros pieds (Pom), manger (Riri), bière (Orva) | V | Pieds, 😋 ou Bière |
+| Attaque : l'objet, sinon une banane, une noisette, une capsule ou un missile | C | bouton « ? » pour l'objet, 🍌, 🌰, 🪙 ou 🚀 |
+| Banane, noisette, capsule ou missile, en gardant l'objet | B | 🍌, 🌰, 🪙 ou 🚀 |
+| Gros pieds (Pom), manger (Riri), bière (Orva), épée (Monservan) | V | Pieds, 😋, Bière ou Épée |
 | Posto (Riri) | N | Posto |
 | Regarder derrière | X | |
 | Pause | Échap | bouton pause |
@@ -114,7 +119,7 @@ Les sept circuits et tout le code du jeu tiennent ainsi dans environ 100 Ko comp
 | `src/textures.js` | les textures |
 | `src/heros.js` | une fiche par héros : taille, kart, pouvoirs |
 | `src/race.js` | les règles de la course |
-| `modele/build_pom.py`, `modele/build_riri.py`, `modele/build_orva.py` | les personnages |
+| `modele/build_pom.py`, `modele/build_riri.py`, `modele/build_orva.py`, `modele/build_dictateur.py` | les personnages |
 
 ## Lancer le jeu chez soi
 

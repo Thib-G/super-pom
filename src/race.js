@@ -22,6 +22,7 @@ export const T = {
   eatBite: 0.18, eatSafe: 0.3, eatEnd: 0.42, eatRest: 0.12, eatReach: 6, eatMax: 3,
   postos: 3, postoTime: 3, // postos par tour, et leur durée
   bieres: 3, biereSplash: 0.2, biereEnd: 0.68, biereRadius: 6, biereSlow: 1.5, biereBoost: 1.1, // bières par tour ; elle gicle, puis fin du geste ; portée ; effets
+  epeeImpact: 0.2, epeeSafe: 0.32, epeeEnd: 0.56, epeeRest: 0.45, epeeReach: 4.8, // coup d'épée : il touche, il est à l'abri des monstres jusque-là, fin du geste ; portée
   crushBoost: 0.8, eatBoost: 0.5, padBoost: 1.1,
   // Départ canon, comme dans Mario Kart : accélérer juste après l'apparition du « 2 » et garder appuyé. Avant, le moteur explose.
   // En secondes avant « Partez ! » : startTwo, le « 2 » (un cheveu de marge) ; jusqu'à startFull, turbo complet ; jusqu'à startLate, petit turbo
@@ -41,6 +42,7 @@ export const RACERS = {
 export const SKIN = { rond: 0xe5567a, sauteur: 0x2fb7a8, epineux: 0xf08a24, limace: 0xc98a5b };
 const angleTo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const clamp = THREE.MathUtils.clamp;
+const de = (nom) => (nom.startsWith('Le ') ? `du ${nom.slice(3)}` : `de ${nom}`);
 
 // Karts, pilotes monstres et caisses servent à toutes les courses : on ne les fabrique qu'une fois
 const number = new Float64Array(1), words = new Uint32Array(number.buffer);
@@ -124,12 +126,12 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     tilt.add(rider); group.add(object);
     const pos = track.point(s, i % 2 ? 2.8 : -2.8);
     const k = {
-      id, pieds: peut(id, 'pieds'), gloup: peut(id, 'gloup'), sieste: peut(id, 'posto'), biere: peut(id, 'biere'), munition: MUNITIONS[def.munition], // ses pouvoirs
+      id, pieds: peut(id, 'pieds'), gloup: peut(id, 'gloup'), sieste: peut(id, 'posto'), biere: peut(id, 'biere'), epee: peut(id, 'epee'), munition: MUNITIONS[def.munition], // ses pouvoirs
       seat, human, name: (human && players[seat].name) || def.name, hero, rider, kart, object, tilt, pos, vel: new THREE.Vector3(), heading: track.heading(s), proj: track.project(pos.x, pos.z),
       radius: def.radius, height: def.height, skill: def.skill, pace: 1, grounded: true, ground: pos.y, air: 0, steer: 0, speed: 0, boost: 0, drift: 0, driftTime: 0,
       spin: 0, spinTime: 1, squashed: false, safe: 0, press: 1, pitch: 0, roll: 0, yaw: 0,
-      hearts: human ? 1 : 0, ammo: heroes[id] ? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
-      stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: peut(id, 'posto') ? T.postos : 0, bieres: peut(id, 'biere') ? T.bieres : 0, verse: 0, verseRest: 0,
+      hearts: human ? 1 : 0, ammo: heroes[id] ? MUNITIONS[def.munition].depart ?? T.ammo : 0, throwTimer: 0, throwBack: false, cooldown: 0, charge: 0,
+      stomp: 0, stompRest: 0, pound: 0, poundTimer: 0, strike: { hit: false, super: false }, eat: 0, eatRest: 0, posto: 0, postos: peut(id, 'posto') ? T.postos : 0, bieres: peut(id, 'biere') ? T.bieres : 0, verse: 0, verseRest: 0, sabre: 0, sabreRest: 0,
       item: null, slow: 0, slip: 0, // objet gardé ; ralenti par le miel ou l'orage ; qui glisse
       late: 0, stall: 0, rev: 0, early: 0, hot: 0, draft: 0, draftRest: 0, flight: false, trick: 0, trickSide: 1,
       dist: s, lap: 1, place: i + 1, finished: 0, auto: !human,
@@ -181,7 +183,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   }
   // Une caisse : un objet à garder si on n'en a pas déjà un, et une banane ou une noisette
   function openBox(k) {
-    const ammo = k.hero && k.ammo < T.ammoMax, had = k.item;
+    const ammo = k.hero && k.ammo < (k.munition.max ?? T.ammoMax), had = k.item;
     if (ammo) k.ammo++;
     if (!had) { k.item = objets.draw(k); k.ai.item = 1 + hasard() * 4; k.ai.held = 0; }
     if (!isPlayer(k) || (had && !ammo)) return;
@@ -200,7 +202,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   function hit(k, { squashed = false, by = null, what = null } = {}) {
     if (k.posto > 0 || k.safe > 0 || k.finished) return false;
     effects.burst(lift(k.pos, 1), [0xffffff, 0xffe14d], 14, 7, 0.16);
-    k.stomp = k.eat = k.verse = k.pound = k.throwTimer = k.trick = k.draft = 0; k.flight = false;
+    k.stomp = k.eat = k.verse = k.sabre = k.pound = k.throwTimer = k.trick = k.draft = 0; k.flight = false;
     if (isPlayer(k)) shake(0.6);
     if (k.hearts > 0) {
       k.hearts--; k.safe = 1.4;
@@ -248,20 +250,23 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     turbo(k, T.crushBoost);
   }
   function explode(pos, owner) {
-    effects.explosion(pos, T.blastRadius);
-    const d = pos.distanceTo(player.pos), { nom, mot, eclate, eclats } = owner.munition;
+    const d = pos.distanceTo(player.pos), { nom, un = 'une', mot, eclate, eclats, rayon = T.blastRadius, tue = T.blastKill, champignon, rire } = owner.munition;
+    let touche = false;
+    effects.explosion(pos, rayon);
+    if (champignon) effects.champignon(pos, rayon);
     effects.burst(pos, ...eclats);
-    effects.word(lift(pos, 2.2), ...mot, 1.25);
+    effects.word(lift(pos, champignon ? 1 : 2.2), ...mot, champignon ? 1.6 : 1.25);
     if (d < 60) { volume(1 - 0.75 * d / 60); sounds[eclate](); volume(1); }
-    shake(0.55 * Math.max(0, 1 - d / 28));
+    shake((champignon ? 0.8 : 0.55) * Math.max(0, 1 - d / 28));
     for (const m of monsters.list) {
       const q = m.pos.distanceTo(pos);
-      if (!monsters.isAlive(m) || q > T.blastRadius) continue;
-      const lethal = q < T.blastKill;
+      if (!monsters.isAlive(m) || q > rayon) continue;
+      const lethal = q < tue;
       if (lethal) gone(m);
-      monsters.fling(m, pos, 6 + 7 * (1 - q / T.blastRadius), lethal);
+      monsters.fling(m, pos, 6 + 7 * (1 - q / rayon), lethal);
     }
-    for (const k of karts) if (k !== owner && k.pos.distanceTo(pos) < T.blastRadius) hit(k, { by: owner, what: `Touché par une ${nom} de ${owner.name} !` });
+    for (const k of karts) if (k !== owner && k.pos.distanceTo(pos) < rayon && hit(k, { by: owner, what: `Touché par ${un} ${nom} ${de(owner.name)} !` })) touche = true;
+    if (touche && rire) effects.word(lift(owner.pos, 4), rire, '#ffd98a', 1.2);
   }
   function crushZone(k, at, kill, radius, strike) {
     let stung = false;
@@ -295,7 +300,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     return best;
   }
   function release(k) {
-    const from = k.hero.hand.getWorldPosition(new THREE.Vector3());
+    const from = (k.kart.missiles?.[Math.min(k.ammo, k.kart.missiles.length - 1)] ?? k.hero.hand).getWorldPosition(new THREE.Vector3()); // un missile part du flanc du kart
     if (k.throwBack) bananas.launch(k, from, track.point(k.proj.s - 7, k.proj.lat), 0.35, true);
     else {
       const m = aim(k);
@@ -306,6 +311,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       } else bananas.launch(k, from, track.point(k.proj.s + Math.max(0, k.speed) * 1.1 + 20, k.proj.lat), 1.1);
     }
     loud(k, k.throwBack ? 'drop' : k.munition.lance);
+    if (k.munition.cri) effects.word(lift(k.pos, 4), k.munition.cri, '#ffd98a', 1.2);
   }
   // Gloup ! Avale jusqu'à trois monstres devant lui et mord le kart qui le précède
   function bite(k) {
@@ -378,6 +384,21 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
     if (n) turbo(k, T.biereBoost);
     if (isPlayer(k)) { say(n > 1 ? `${n} karts arrosés !` : n ? 'Arrosé !' : 'Personne à arroser !'); if (n) sounds.hit(); }
   }
+  // Coup d'épée : tout ce qui est devant lui et sur ses côtés, jusqu'à portée. L'épée est longue : les piquants ne le blessent pas, mais ils ne tombent pas
+  function slash(k) {
+    const dx = Math.sin(k.heading), dz = Math.cos(k.heading);
+    const inReach = (m, more) => { const x = m.pos.x - k.pos.x, z = m.pos.z - k.pos.z, d = Math.hypot(x, z); return d < T.epeeReach + more && Math.abs(m.pos.y - k.pos.y) < 2.5 && x * dx + z * dz > -0.2 * d; };
+    let n = 0;
+    effects.tranche(lift(k.pos, 1.35), k.heading, T.epeeReach);
+    for (const m of monsters.list) {
+      if (!monsters.isAlive(m) || !inReach(m, m.radius * 0.5)) continue;
+      n++;
+      effects.burst(lift(m.pos, 0.6), [m.color, 0xffffff], 14, 7, 0.14);
+      if (m.spiky) monsters.fling(m, k.pos, 7, false); else { monsters.fling(m, k.pos, 11, true); gone(m); }
+    }
+    for (const o of karts) if (o !== k && inReach(o, 0.4) && hit(o, { by: k, what: `Un coup d’épée ${de(k.name)} !` })) n++;
+    if (n) { loud(k, 'tchac'); effects.word(lift(front(k, 3), 2.8), 'TCHAC !', '#ffffff', 1.2); turbo(k, T.crushBoost); if (isPlayer(k)) shake(0.3); }
+  }
   // c.fire, c.power, c.drop : ce qu'elles font dépend du héros (gestes dans heros.js) ; c.back : lance vers l'arrière
   const veut = (k, c, geste) => !!c[commande(k.id, geste)];
   function attack(k, c, dt) {
@@ -432,6 +453,20 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
         if (k.verse > T.biereEnd) { k.verse = 0; k.verseRest = 0.3; }
       }
     }
+    if (k.epee) {
+      k.sabreRest -= dt;
+      if (veut(k, c, 'epee') && !k.sabre && k.sabreRest <= 0 && !stunned) { k.sabre = 1e-6; loud(k, 'sabre'); }
+      if (k.sabre) {
+        const before = k.sabre;
+        k.sabre += dt;
+        if (k.sabre > 0.12 && before < T.epeeSafe) for (let i = 3; i < 5; i++) { // la trace de la lame, de sa droite à sa gauche
+          const a = k.heading - 1.6 + 3.2 * Math.min(1, (k.sabre - 0.12 + i * dt / 5) / 0.2), d = T.epeeReach * (0.45 + 0.13 * i), p = new THREE.Vector3(k.pos.x + Math.sin(a) * d, k.pos.y + 1.5, k.pos.z + Math.cos(a) * d);
+          effects.fly(p, p, i > 3 ? 0xffe9b0 : 0xffffff, 0.12, 0.2);
+        }
+        if (before < T.epeeImpact && k.sabre >= T.epeeImpact) slash(k);
+        if (k.sabre > T.epeeEnd) { k.sabre = 0; k.sabreRest = T.epeeRest; }
+      }
+    }
     if (k.sieste) {
       if (veut(k, c, 'posto') && k.posto <= 0 && k.postos > 0) { k.postos--; k.posto = T.postoTime; k.spin = 0; loud(k, 'posto'); effects.word(lift(k.pos, 4), 'POSTO !', '#ffe14d', 1.15); effects.ring(k.pos, 4.5, 0.6, 0xffe14d); effects.burst(lift(k.pos, 1.5), [0xffe14d, 0xffffff], 26, 8, 0.16); }
     }
@@ -455,7 +490,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
         } else { monsters.fling(m, k.pos, 3, false); loud(k, 'bump'); k.vel.y = T.bounce; }
         continue;
       }
-      if (k.pound || (k.stomp && k.stomp < T.stompSafe) || (k.eat && k.eat < T.eatSafe)) continue;
+      if (k.pound || (k.stomp && k.stomp < T.stompSafe) || (k.eat && k.eat < T.eatSafe) || (k.sabre && k.sabre < T.epeeSafe)) continue;
       if (m.harmless) { if (!k.gloup) squash(k, m); continue; }
       gone(m);
       monsters.fling(m, k.pos, 9, true);
@@ -565,6 +600,10 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       // Avec un posto, le lancer a son propre minuteur
       if (k.sieste) ai.nut -= dt;
       if ((k.sieste ? ai.nut : ai.fire) <= 0 && k.ammo > 0 && aim(k)?.kart) { fait('lancer'); if (k.sieste) ai.nut = 7 + hasard() * 8; else ai.fire = 6 + hasard() * 7; }
+      if (k.epee && k.sabreRest < -1) {
+        const near = front(k, 2.4);
+        if ([...monsters.list.filter((m) => monsters.isAlive(m) && !m.spiky), ...karts.filter((o) => o !== k && !o.safe && !objets.immune(o))].some((m) => m.pos.distanceTo(near) < 2.4)) fait('epee', hasard() < 0.05);
+      }
       if (k.pieds) {
         const near = front(k, T.stompReach);
         if (k.stompRest < -2 && [...monsters.list.filter((m) => monsters.isAlive(m) && !m.spiky), ...karts.filter((o) => o !== k && !o.safe && !spiky(o))].some((m) => m.pos.distanceTo(near) < 2)) fait('pieds', hasard() < 0.05);
@@ -702,7 +741,8 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
       if (k.gauge) showGauge(k);
       if (k.bubble) k.bubble.material.uniforms.time.value = clock;
       if (k.bubble) k.bubble.visible = k.posto > 0 && (k.posto > 0.7 || Math.floor(k.posto * 12) % 2 === 0); // clignote avant la fin
-      k.hero?.update(dt, { moving: false, grounded: k.air < 0.12, vy: k.vel.y, pounding: k.pound > 0, stomping: k.stomp > 0, eating: k.eat > 0, posto: k.posto > 0, pouring: k.verse > 0, fill: k.biere ? k.bieres / T.bieres : 1, superFoot: superReady(k) || (k.pound > 0 && k.strike.super) });
+      k.hero?.update(dt, { moving: false, grounded: k.air < 0.12, vy: k.vel.y, pounding: k.pound > 0, stomping: k.stomp > 0, eating: k.eat > 0, posto: k.posto > 0, pouring: k.verse > 0, slashing: k.sabre > 0, fill: k.biere ? k.bieres / T.bieres : 1, superFoot: superReady(k) || (k.pound > 0 && k.strike.super) });
+      k.kart.missiles?.forEach((m, i) => { m.visible = i < k.ammo; }); // on voit ce qui lui reste
       if (!k.hero) { const b = 1 + 0.05 * Math.sin(clock * 9 + k.radius * 40); k.rider.scale.set(1.12 / b, 1.12 * b, 1.12 / b); k.rider.rotation.z = -k.steer * 0.2; }
       if (superReady(k) && Math.random() < 10 * dt) effects.burst(lift(k.pos, 1), [0xffe14d, 0xfff3b0], 1, 3, 0.1);
     }
@@ -731,7 +771,7 @@ export function createRace({ scene, world, heroes, players, me = 0, effects, say
   race.digest = () => {
     let h = 2166136261;
     const add = (v) => { number[0] = v; h = Math.imul(h ^ words[0], 16777619); h = Math.imul(h ^ words[1], 16777619); };
-    for (const k of karts) { add(k.pos.x); add(k.pos.y); add(k.pos.z); add(k.heading); add(k.speed); add(k.hearts * 64 + k.ammo * 8 + k.place); add(k.spin); add(NOMS.indexOf(k.item)); add(k.slow); if (k.biere) add(k.bieres + k.verse); }
+    for (const k of karts) { add(k.pos.x); add(k.pos.y); add(k.pos.z); add(k.heading); add(k.speed); add(k.hearts * 64 + k.ammo * 8 + k.place); add(k.spin); add(NOMS.indexOf(k.item)); add(k.slow); if (k.biere) add(k.bieres + k.verse); if (k.epee) add(k.sabre); }
     for (const b of objets.bees) add(b.s);
     for (const p of objets.puddles) add(p.s);
     for (const m of monsters.list) { add(m.pos.x); add(m.pos.z); }

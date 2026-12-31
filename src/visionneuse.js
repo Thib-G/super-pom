@@ -3,15 +3,13 @@ import './polices.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HEROS, PREMIER } from './heros.js';
+import { HEROS, PREMIER, existe } from './heros.js';
 import { createVerre } from './monkey.js';
 
-// Monservan se montre ici avant d'entrer dans le jeu : sa fiche n'est pas encore dans heros.js
-const PERSOS = { ...HEROS, dictateur: { name: 'Monservan', vue: [2, 1.9, 4.8], centre: 0.95 } };
 const wanted = new URLSearchParams(location.search).get('perso');
-const id = wanted && Object.hasOwn(PERSOS, wanted) ? wanted : PREMIER, perso = PERSOS[id];
+const id = existe(wanted) ? wanted : PREMIER, perso = HEROS[id];
 document.title = `${perso.name} en 3D`;
-for (const [k, p] of Object.entries(PERSOS)) {
+for (const [k, p] of Object.entries(HEROS)) {
   const a = Object.assign(document.createElement('a'), { href: `?perso=${k}`, textContent: p.name });
   if (k === id) a.setAttribute('aria-current', 'page');
   document.getElementById('persos').append(a);

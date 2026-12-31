@@ -86,7 +86,7 @@ function showHud() {
 function showItems(k) {
   const row = (icon, n, total) => `<span>${icon.repeat(n)}<i>${icon.repeat(Math.max(0, total - n))}</i></span>`;
   const pied = k.pieds && k.charge >= T.superHits;
-  const items = (k.munition ? row(k.munition.icone, k.ammo, T.ammo) : '') + (pied ? '<b>🦶 Super Gros Pied !</b>' : k.pieds ? row('🦶', k.charge, T.superHits) : '') + (k.sieste ? row('💤', k.postos, T.postos) : '') + (k.biere ? row('🍺', k.bieres, T.bieres) : '');
+  const items = (k.munition ? row(k.munition.icone, k.ammo, k.munition.depart ?? T.ammo) : '') + (pied ? '<b>🦶 Super Gros Pied !</b>' : k.pieds ? row('🦶', k.charge, T.superHits) : '') + (k.sieste ? row('💤', k.postos, T.postos) : '') + (k.biere ? row('🍺', k.bieres, T.bieres) : '');
   if (shown.objet !== k.item) { // sans objet, l'emplacement reste visible, avec un « ? »
     shown.objet = k.item;
     const o = OBJETS[k.item], pad = document.querySelector('.pad[data-action=item]'), name = o?.nom ?? 'Pas d’objet';
@@ -351,13 +351,13 @@ async function run(task, label = 'Chargement…') {
 }
 // Aide et boutons au doigt du héros choisi, écrits d'après sa fiche (heros.js)
 function showHero(id) {
-  const { gestes, munition } = HEROS[id], arme = MUNITIONS[munition], coup = POUVOIRS[pouvoir(id, 'coup')], special = POUVOIRS[pouvoir(id, 'special')];
+  const { gestes, munition } = HEROS[id], arme = MUNITIONS[munition], coup = POUVOIRS[pouvoir(id, 'coup')], special = POUVOIRS[pouvoir(id, 'special')], tir = `${arme.nom} ${arme.sorte ?? 'explosive'}`;
   const fill = (name, text) => { for (const el of document.querySelectorAll(`[data-fiche=${name}]`)) { el.textContent = text ?? ''; if (el.tagName === 'DD') el.hidden = el.previousElementSibling.hidden = !text; } };
-  fill('munition', arme.nom); fill('coup', coup?.aide); fill('special', special?.aide);
-  for (const c of ['fire', 'power', 'drop']) fill(c, gestes[c] === 'lancer' ? `${arme.nom} explosive (stick vers le bas : derrière toi)` : POUVOIRS[gestes[c]]?.aide); // manette
+  fill('munition', arme.nom); fill('tir', `${arme.un ?? 'une'} ${tir}`); fill('coup', coup?.aide); fill('special', special?.aide);
+  for (const c of ['fire', 'power', 'drop']) fill(c, gestes[c] === 'lancer' ? `${tir} (stick vers le bas : derrière toi)` : POUVOIRS[gestes[c]]?.aide); // manette
   const lines = (box, rows) => { for (const el of document.querySelectorAll('.ligne-' + box)) el.remove(); for (const dl of document.querySelectorAll(`dl[data-${box}]`)) { const end = dl.querySelector(`[data-avant=${box}]`); for (const [t, d] of rows) for (const [tag, text] of [['dt', t], ['dd', d]]) dl.insertBefore(Object.assign(document.createElement(tag), { textContent: text, className: 'ligne-' + box }), end); } };
   lines('plus', [coup, special].flatMap((p) => (p?.plus ? [p.plus] : [])));
-  const pads = ['fire', 'drop', 'power'].filter((c) => gestes[c] && gestes[c] !== 'derriere').map((c) => ({ c, p: gestes[c] === 'lancer' ? { icone: arme.icone, nom: `Lancer une ${arme.nom}`, doigt: `${arme.nom} explosive` } : POUVOIRS[gestes[c]] }));
+  const pads = ['fire', 'drop', 'power'].filter((c) => gestes[c] && gestes[c] !== 'derriere').map((c) => ({ c, p: gestes[c] === 'lancer' ? { icone: arme.icone, nom: `Lancer ${arme.un ?? 'une'} ${arme.nom}`, doigt: tir } : POUVOIRS[gestes[c]] }));
   lines('boutons', pads.map(({ c, p }) => [c === 'power' ? p.nom : p.icone, p.doigt]));
   for (const [c, action] of [['fire', 'throw'], ['drop', 'drop'], ['power', 'pound']]) {
     const el = document.querySelector(`.pad[data-action=${action}]`), p = pads.find((o) => o.c === c)?.p;

@@ -55,6 +55,10 @@ export const sounds = {
   pop: () => { tone('sine', 190, 760, 0.09, 0.5); hiss(4200, 300, 0.45, 0.4, 0.04); tone('sine', 150, 40, 0.35, 0.4, 0.05); for (let i = 0; i < 3; i++) tone('triangle', 2300 - i * 260, 2000 - i * 260, 0.09, 0.09, 0.16 + i * 0.09); }, // elle éclate et tinte
   pour: () => { for (let i = 0; i < 5; i++) tone('sine', 230 + i * 45, 420 + i * 60, 0.07, 0.26, i * 0.075); hiss(900, 3200, 0.5, 0.2, 0.05); }, // glou glou
   splash: () => { hiss(3000, 350, 0.45, 0.45); tone('sine', 260, 90, 0.2, 0.3); hiss(6500, 4500, 0.9, 0.09, 0.15, 'highpass'); }, // la bière gicle, puis pétille
+  missile: () => { hiss(500, 4200, 0.75, 0.42); tone('sawtooth', 120, 620, 0.6, 0.12); tone('sine', 700, 1500, 0.5, 0.08, 0.1); }, // la fusée part
+  atome: () => { hiss(3200, 50, 1.7, 0.7); tone('sine', 130, 22, 1.5, 0.7); tone('square', 70, 26, 0.6, 0.16); hiss(400, 60, 1.4, 0.35, 0.35); }, // gros boum qui roule
+  sabre: () => { hiss(900, 5200, 0.17, 0.4, 0, 'bandpass', 2); hiss(5200, 1100, 0.15, 0.3, 0.15, 'bandpass', 2); }, // l'épée fend l'air
+  tchac: () => { tone('square', 1900, 1300, 0.06, 0.14); tone('triangle', 2600, 2500, 0.3, 0.16, 0.02); hiss(3000, 500, 0.12, 0.35); tone('sine', 210, 70, 0.18, 0.4); },
   drop: () => { tone('sine', 520, 160, 0.12, 0.28); tone('sine', 300, 420, 0.07, 0.16, 0.12); }, // posée derrière : « plop »
   explode: () => { hiss(2400, 80, 0.7, 0.55); tone('sine', 150, 32, 0.55, 0.5); tone('square', 90, 40, 0.18, 0.12); },
   crack: () => { for (let i = 0; i < 4; i++) hiss(5200 - i * 700, 1800, 0.045, 0.4, i * 0.045, 'bandpass', 2.5); hiss(1800, 90, 0.5, 0.45, 0.05); tone('sine', 190, 45, 0.35, 0.4, 0.05); }, // coque qui éclate

@@ -5,7 +5,7 @@ import { HEROS, MUNITIONS } from './heros.js';
 import { TEXTE } from './polices.js';
 import { panel } from './textures.js';
 
-const GRAVITY = 24, LINGER = 14;
+const GRAVITY = 24, LINGER = 14, HAUT = new THREE.Vector3(0, 1, 0);
 const V = (x, y) => new THREE.Vector3(x, y, 0);
 let geo, nut;
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: 0x3a2a00 });
@@ -73,8 +73,35 @@ export function capMesh(scale = 1) {
   return m;
 }
 
+// Missile atomique, pointe vers le haut : corps blanc, nez rouge, ailerons, et un trèfle jaune et noir. Un groupe, pour pouvoir le tourner dans son vol
+let rocket;
+export function missileMesh(scale = 1) {
+  if (!rocket) {
+    const V2 = (l) => l.map(([x, y]) => new THREE.Vector2(x, y)), fin = new THREE.Shape(V2([[0.1, -0.36], [0.27, -0.46], [0.27, -0.3], [0.12, -0.08]]));
+    const skin = panel(512, 256, (g, w, h) => {
+      g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8281c'; g.fillRect(0, h * 0.86, w, h);
+      g.fillStyle = '#17130f'; g.fillRect(0, h * 0.2, w, 10); g.fillRect(0, h * 0.8, w, 10);
+      for (const u of [0.25, 0.75]) { // trèfle radioactif de chaque côté
+        g.save(); g.translate(u * w, h * 0.5); g.scale(0.62, 1); g.fillStyle = '#17130f'; g.beginPath(); g.arc(0, 0, 66, 0, 7); g.fill(); g.fillStyle = '#ffd426'; g.beginPath(); g.arc(0, 0, 57, 0, 7); g.fill(); g.fillStyle = '#17130f';
+        for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.5236; g.beginPath(); g.arc(0, 0, 47, a, a + 1.0472); g.arc(0, 0, 17, a + 1.0472, a, true); g.fill(); }
+        g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill(); g.restore();
+      }
+    });
+    rocket = {
+      body: new THREE.LatheGeometry(V2([[0, -0.4], [0.1, -0.4], [0.13, -0.33], [0.155, -0.18], [0.16, 0.08], [0.145, 0.22]]), 24), nose: new THREE.LatheGeometry(V2([[0.147, 0.22], [0.128, 0.31], [0.09, 0.4], [0.045, 0.46], [0, 0.48]]), 24),
+      fin: new THREE.ExtrudeGeometry(fin, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015),
+      white: new THREE.MeshStandardMaterial({ map: skin, roughness: 0.35, envMapIntensity: 1.3 }), red: new THREE.MeshStandardMaterial({ color: 0xd8281c, roughness: 0.35, envMapIntensity: 1.3, emissive: 0x2a0402 }),
+    };
+  }
+  const o = new THREE.Group(), add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; o.add(m); return m; };
+  add(rocket.body, rocket.white); add(rocket.nose, rocket.red);
+  for (let i = 0; i < 4; i++) add(rocket.fin, rocket.red).rotation.y = i * Math.PI / 2 + Math.PI / 4;
+  o.scale.setScalar(scale);
+  return o;
+}
+
 // Halo autour du projectile, pour le suivre des yeux ; posé sur la route, il palpite
-const FORMES = { banane: bananaMesh, noisette: nutMesh, capsule: capMesh }, glow = {};
+const FORMES = { banane: bananaMesh, noisette: nutMesh, capsule: capMesh, missile: missileMesh }, glow = {};
 const halo = (color) => {
   glow[color] ??= new THREE.SpriteMaterial({ map: panel(64, 64, (g) => { g.clearRect(0, 0, 64, 64); const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(255,255,255,.95)'); c.addColorStop(0.45, 'rgba(255,255,255,.4)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); }), color, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
   const m = new THREE.Sprite(glow[color]);
@@ -111,9 +138,10 @@ export function createBananas(scene, track, effects) {
         if (!b.resting) {
           b.vel.y -= GRAVITY * dt;
           p.addScaledVector(b.vel, dt);
-          b.object.rotation.x += 14 * dt;
-          b.object.rotation.z += 9 * dt;
-          b.halo.scale.setScalar(1.3);
+          if (b.kind.champignon) { // le missile file le nez devant, en crachant des flammes
+            const dir = b.vel.clone().normalize(); b.object.quaternion.setFromUnitVectors(HAUT, dir); b.halo.scale.setScalar(0.9);
+            if (Math.random() < 60 * dt) effects.puff(p.clone().addScaledVector(dir, -1), [0xff8a1f, 0xffe14d, 0xe8e0d4][Math.floor(Math.random() * 3)], 1, 1.2, 0.3, 0.8, 0.7);
+          } else { b.object.rotation.x += 14 * dt; b.object.rotation.z += 9 * dt; b.halo.scale.setScalar(1.3); }
           for (let j = 0; j < 4; j++) { const q = p.clone().addScaledVector(b.vel, -dt * j / 4); effects.fly(q, q, b.kind.couleur, 0.2, 0.3); }
         } else { b.object.rotation.y += dt * 1.5; b.halo.scale.setScalar(1.35 + 0.35 * Math.sin(b.age * 7)); }
         const at = track.project(p.x, p.z, b.hint), g = track.ground(at, p.x, p.z);
@@ -124,6 +152,7 @@ export function createBananas(scene, track, effects) {
           b.resting = true;
           p.y = g + 0.15;
           b.object.rotation.set(0, 0, 0);
+          if (b.kind.champignon) for (const m of b.object.children) if (m !== b.halo) m.position.y = 0.42; // debout sur ses ailerons
         } else if (hit || down || b.age > LINGER) {
           p.y = Math.max(p.y, g + 0.1);
           scene.remove(b.object);

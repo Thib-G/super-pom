@@ -23,6 +23,11 @@ export function createEffects(scene) {
 
   const rings = [], sphereGeo = new THREE.SphereGeometry(1, 20, 14), ringGeo = new THREE.TorusGeometry(1, 0.07, 6, 40);
   ringGeo.rotateX(Math.PI / 2);
+  // Croissant de lame, à plat, tourné vers +Z : large au milieu, en pointe aux deux bouts
+  const lame = new THREE.Shape(), CROC = 1.75;
+  for (let i = 0; i <= 40; i++) { const a = -CROC + CROC * i / 20; lame[i ? 'lineTo' : 'moveTo'](Math.sin(a), Math.cos(a)); }
+  for (let i = 40; i >= 0; i--) { const a = -CROC + CROC * i / 20, r = 1 - 0.42 * Math.cos(a / CROC * Math.PI / 2); lame.lineTo(Math.sin(a) * r, Math.cos(a) * r); }
+  const lameGeo = new THREE.ShapeGeometry(lame).rotateX(Math.PI / 2);
   const zig = new THREE.CatmullRomCurve3([[0, 5], [0.9, 2.6], [-0.7, 1.4], [0.6, -1.2], [-0.5, -2.4], [0.1, -5]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.05), boltGeo = new THREE.TubeGeometry(zig, 30, 0.14, 6);
   let next = 0;
   const m4 = new THREE.Matrix4(), stretch = new THREE.Vector3();
@@ -43,6 +48,24 @@ export function createEffects(scene) {
       c.m.visible = true;
     }
   }
+
+  // Champignon atomique de dessin animé, peint une fois : base, pied, collerette et gros chapeau, cernés de brun
+  let atome; const bombes = [];
+  const peindre = () => panel(512, 512, (g) => {
+    g.clearRect(0, 0, 512, 512);
+    const ronds = [[90, 468, 34], [150, 455, 46], [215, 462, 44], [297, 462, 44], [362, 455, 46], [422, 468, 34], [256, 205, 120], [120, 215, 74], [392, 215, 74], [165, 140, 82], [347, 140, 82], [256, 105, 92], [75, 235, 46], [437, 235, 46]];
+    const pied = () => { g.beginPath(); g.moveTo(196, 250); g.quadraticCurveTo(232, 360, 178, 470); g.lineTo(334, 470); g.quadraticCurveTo(280, 360, 316, 250); g.closePath(); }, col = () => { g.beginPath(); g.ellipse(256, 345, 88, 24, 0, 0, 7); };
+    const disque = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    g.lineJoin = 'round'; g.strokeStyle = '#3b2413'; g.lineWidth = 22;
+    pied(); g.stroke(); col(); g.stroke(); for (const [x, y, r] of ronds) { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
+    for (const [x, y, r] of ronds.slice(0, 6)) { disque(x, y, r, '#d98a4a'); disque(x - r * 0.12, y - r * 0.16, r * 0.8, '#f2c08a'); }
+    pied(); g.fillStyle = '#ff8a2e'; g.fill(); g.save(); pied(); g.clip(); g.fillStyle = '#ffd23d'; g.beginPath(); g.ellipse(250, 360, 30, 150, 0, 0, 7); g.fill(); g.restore();
+    col(); g.fillStyle = '#ffb35c'; g.fill();
+    for (const [x, y, r] of ronds.slice(6)) disque(x, y, r, '#e8641e');
+    for (const [x, y, r] of ronds.slice(6)) disque(x - r * 0.08, y - r * 0.14, r * 0.84, '#ff9a35');
+    for (const [x, y, r] of ronds.slice(9, 12)) disque(x - r * 0.15, y - r * 0.25, r * 0.55, '#ffd76a');
+    g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#c24c12'; for (const [x, y, r, a] of [[190, 190, 46, 0.3], [322, 200, 50, 0.6], [256, 160, 40, 0.2], [118, 225, 34, 0.5], [398, 228, 34, 0.2]]) { g.beginPath(); g.arc(x, y, r, a, a + 1.9); g.stroke(); }
+  });
 
   // Mots de bande dessinée : BOUM !, GLOUP !... Chaque image n'est peinte qu'une fois
   const painted = {}, words = [];
@@ -120,6 +143,17 @@ export function createEffects(scene) {
       light.position.copy(pos).y += 1;
       light.intensity = 220;
     },
+    // Coup d'épée : deux croissants, blanc et rouge, dans la direction heading
+    tranche(pos, heading, radius) { for (const [k, c, w, y] of [[1, 0xffffff, 0, 0], [0.86, 0xff5a4d, 0.05, -0.12]]) { expand(lameGeo, pos, radius * k, 0.34, c, w); const { m } = rings.at(-1); m.material.side = THREE.DoubleSide; m.rotation.y = heading; m.position.y += y; } },
+    // Champignon atomique de dessin animé : un pied, un anneau à la base et un gros chapeau qui monte
+    champignon(pos, radius) {
+      atome ??= peindre();
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: atome, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+      m.center.set(0.5, 0.06); m.position.copy(pos).y -= 0.4; m.renderOrder = 6;
+      scene.add(m); bombes.push({ m, t: 0, size: radius * 1.55 });
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; puff(new THREE.Vector3(pos.x + Math.cos(a) * radius * 0.6, pos.y + 0.4, pos.z + Math.sin(a) * radius * 0.6), 0xe8cfa6, 1, 2.2, 0.5, 1.5, 1.4); }
+      const p = pos.clone(); p.y += 0.3; expand(ringGeo, p, radius * 1.15, 0.6, 0xffffff, 0.08);
+    },
     // Éclair : une colonne claire et mince, sans éblouir tout l'écran
     bolt(pos) {
       const p = pos.clone();
@@ -144,6 +178,12 @@ export function createEffects(scene) {
         c.m.position.addScaledVector(c.v, dt); c.v.multiplyScalar(Math.exp(-2.5 * dt));
         c.m.scale.setScalar(c.size * (0.45 + 0.9 * Math.sqrt(c.t)));
         c.m.material.opacity = 0.9 * (1 - c.t) ** 1.3;
+      }
+      for (let i = bombes.length - 1; i >= 0; i--) { // pousse d'un coup, gonfle encore un peu, puis s'efface
+        const o = bombes[i]; o.t += dt;
+        if (o.t > 1.7) { scene.remove(o.m); o.m.material.dispose(); bombes.splice(i, 1); continue; }
+        const k = Math.min(1, o.t / 0.28), s = o.size * (k * (1.8 - 0.8 * k) + 0.1 * o.t);
+        o.m.scale.set(s * (0.75 + 0.25 * k), s, 1); o.m.material.opacity = Math.min(1, o.t * 14, (1.7 - o.t) * 2.2);
       }
       for (let i = words.length - 1; i >= 0; i--) { // surgit, dépasse un peu, puis s'efface en montant
         const o = words[i];

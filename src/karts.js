@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Shape, solid } from './nature.js';
 import { bark, panel, rough } from './textures.js';
-import { capGeometry, capMaterial } from './bananas.js';
+import { capGeometry, capMaterial, missileMesh } from './bananas.js';
+import { banane } from './dystopie.js';
 import { TEXTE } from './polices.js';
 
 export const D = {
@@ -45,14 +46,14 @@ function orvaLabel(g) {
   }
 }
 
-// style : banane (Pom), rondin (Riri), bouteille (Orva), wagonnet (monstres)
+// style : banane (Pom), rondin (Riri), bouteille (Orva), char (Monservan), wagonnet (monstres)
 // second : kart du deuxième joueur qui a pris le même personnage, d'une autre couleur
 // gold : kart doré, gagné au championnat
 export function buildKart(style, color = 0xffffff, second = false, gold = false) {
   const { tread, hub, rubber, steel } = parts(), body = new THREE.Group(), wheels = [], fronts = [];
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; body.add(m); return m; };
   const shine = gold && gilt(); // jantes et pots dorés aussi
-  let width = 0.85, axle = 0.95, seat = 0.8;
+  let width = 0.85, axle = 0.95, seat = 0.8, missiles;
   if (style === 'banane') {
     const pts = [], radii = [];
     for (let i = 0; i <= 16; i++) { const t = i / 8 - 1; pts.push(V(0, 0.4 + 0.95 * Math.abs(t) ** 2.4, t * 2 - 0.12)); radii.push(0.075 + 0.4 * (1 - Math.abs(t) ** 2.3)); }
@@ -91,6 +92,28 @@ export function buildKart(style, color = 0xffffff, second = false, gold = false)
     stick(-0.66, 0.62, [[0.25, Math.PI / 2, 0.86], [0.75, -Math.PI / 2, 0.86]]);
     const ring = add(new THREE.TorusGeometry(0.5, 0.075, 10, 36).rotateX(Math.PI / 2), gold ? gilt() : new THREE.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.9 }), 0, 1.06, -0.1); // sa place : un anneau de mousse
     ring.scale.set(1, 1.3, 1);
+  } else if (style === 'char') { // petit char de parade en jouet : un missile couché sur chaque flanc, un drapeau à la banane à l'arrière
+    width = 1.02; axle = 1.05; seat = 0.86;
+    const metal = (r, g, b) => (gold ? gilt() : new THREE.MeshStandardMaterial({ ...rough([r - 7, g - 7, b - 6], [r + 8, g + 8, b + 7], { freq: 3, seed: 97, relief: 0.25 }), roughness: 0.55, metalness: 0.2, envMapIntensity: 1.3 }));
+    const coque = second ? metal(96, 122, 150) : metal(112, 122, 74), sombre = gold ? shine : new THREE.MeshStandardMaterial({ color: second ? 0x3a4d63 : 0x454c2c, roughness: 0.7 }), rouge = new THREE.MeshStandardMaterial({ color: 0xb5281e, roughness: 0.5, envMapIntensity: 1.3 });
+    add(new RoundedBoxGeometry(1.5, 0.5, 2.9, 5, 0.17), coque, 0, 0.6, -0.05);
+    const nez = add(new RoundedBoxGeometry(1.36, 0.34, 0.95, 5, 0.14), coque, 0, 0.82, 1.02); nez.rotation.x = 0.36; // capot incliné
+    add(new RoundedBoxGeometry(1.42, 0.62, 0.34, 5, 0.14), coque, 0, 0.98, -1.18); // dossier
+    for (const s of [-1, 1]) {
+      add(new RoundedBoxGeometry(0.42, 0.13, 2.95, 4, 0.06), coque, s * 0.98, 0.97, -0.02); // garde-boue
+      for (const z of [-0.62, 0.5]) add(new RoundedBoxGeometry(0.4, 0.16, 0.16, 3, 0.05), sombre, s * 1, 1.08, z); // berceaux du missile
+      add(new RoundedBoxGeometry(0.05, 0.12, 2.3, 3, 0.02), rouge, s * 0.755, 0.62, -0.05);
+      add(new THREE.SphereGeometry(0.15, 16, 12).scale(1, 1, 0.6), new THREE.MeshStandardMaterial({ color: 0xfff3c8, emissive: 0xffd98a, emissiveIntensity: 0.8 }), s * 0.46, 0.74, 1.47);
+    }
+    const rivets = []; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) rivets.push([s * 0.75, 0.79, -1.2 + i * 0.42], [s * 0.6, 1.2, -1.36]);
+    for (const [x, y, z] of rivets) add(new THREE.SphereGeometry(0.035, 8, 6), sombre, x, y, z);
+    const mat = add(new THREE.CylinderGeometry(0.022, 0.028, 1.5, 8), steel, -0.66, 1.9, -1.26); mat.rotation.set(-0.1, 0, 0.2);
+    const toile = new THREE.PlaneGeometry(0.84, 0.56, 10, 1).translate(-0.42, 0, 0), p = toile.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.07 * Math.sin(p.getX(i) * 6.5) * Math.min(1, -p.getX(i) * 3));
+    toile.computeVertexNormals();
+    const drapeau = add(toile, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9, map: panel(384, 256, (g, w, h) => { g.fillStyle = '#b5281e'; g.fillRect(0, 0, w, h); g.fillStyle = '#f1e6cf'; g.beginPath(); g.arc(w / 2, h / 2, 100, 0, 7); g.fill(); banane(g, w / 2, h / 2, 1.18); }) }), -0.76, 2.34, -1.31); // vers l'extérieur : il ne cache pas sa tête
+    drapeau.rotation.set(-0.1, 0, 0.2);
+    missiles = [-1, 1].map((s) => { const m = missileMesh(1.4); m.rotation.x = Math.PI / 2; m.position.set(s * 1.03, 1.3, -0.05); body.add(m); return m; });
   } else {
     width = 0.92; axle = 0.85; seat = 0.62;
     const tex = rough([170, 165, 160], [255, 250, 245], { freq: 5, seed: 93, relief: 1.4 });
@@ -115,7 +138,7 @@ export function buildKart(style, color = 0xffffff, second = false, gold = false)
   add(new THREE.CylinderGeometry(0.06, 0.06, width * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.45, axle);
   add(new THREE.CylinderGeometry(0.06, 0.06, width * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.48, -axle);
   const exhaust = [-1, 1].map((s) => { const m = add(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 12, 1, true).rotateX(Math.PI / 2 - 0.25), gold ? gilt({ side: THREE.DoubleSide }) : steel, s * width * 0.45, 0.5, -axle - 0.75); return m.position; });
-  return { object: body, wheels, fronts, seat, exhaust };
+  return { object: body, wheels, fronts, seat, exhaust, missiles };
 }
 
 // Avance un kart. c : { steer (droite = 1), gas, brake, jump (appui), hold (maintenu) }

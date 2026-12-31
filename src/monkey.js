@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
-const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat', 'Pour'];
-const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3, Pour: 1.2 };
+const ONCE = ['Jump', 'Land', 'Pound', 'Stomp', 'Eat', 'Pour', 'Epee'];
+const SPEED = { Run: 1.15, Land: 1.3, Eat: 1.3, Pour: 1.2, Epee: 1.1 };
 const THROW_SPEED = 1.3;
 const SUPER_FOOT = 1.5; // Super Gros Pied : taille des pieds en l'air et pendant l'écrasement
-const THROW_BONES = { orva: /^(handR|body)\./ }, ARMS = /^(chest|head|armR|armL|forearmR|forearmL)\./;
+const THROW_BONES = { orva: /^(handR|body)\./, dictateur: /^(chest|head|armR|armL|epee)\./ }, ARMS = /^(chest|head|armR|armL|forearmR|forearmL)\./;
 // Le verre d'Orva (modele/build_orva.py) : rayon du verre selon le niveau de la bière, de 0 (fond) à 1 (plein)
 const VERRE = [[0, 0.17], [0.065, 0.43], [0.22, 0.62], [0.44, 0.74], [0.7, 0.81], [1, 0.848]];
 const VIDE = 0.1; // il reste toujours un fond de mousse
@@ -101,11 +101,12 @@ export async function createHero(id) {
     land() { landing = 0.2; },
     // Repart exactement du même état : le replay en dépend, car le projectile part de la main
     reset() { mixer.stopAllAction(); mixer.time = 0; for (const f of feet) f.base.copy(f.bone.scale); landing = 0; footSize = 1; verre?.reset(); current = 'Idle'; actions.Idle.reset().play(); },
-    update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto, pouring, fill = 1 }) { // fill : ce qui reste dans le verre, de 0 à 1
+    update(dt, { moving, grounded, vy, pounding, stomping, superFoot, eating, posto, pouring, slashing, fill = 1 }) { // fill : ce qui reste dans le verre, de 0 à 1
       landing -= dt;
       if (posto) play('Posto', 0.12);
       else if (eating) play('Eat', 0.04);
       else if (pouring) play('Pour', 0.05);
+      else if (slashing) play('Epee', 0.04);
       else if (pounding) play('Pound', 0.05);
       else if (stomping) play('Stomp', 0.05);
       else if (!grounded) play(vy > 0 ? 'Jump' : 'Fall', 0.12);
