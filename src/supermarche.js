@@ -8,22 +8,22 @@ import { ribbon } from './track.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const KEEP = ['position', 'normal', 'uv'];
-const merge = (list, keep = KEEP) => mergeGeometries(list.map((g) => {
+export const merge = (list, keep = KEEP) => mergeGeometries(list.map((g) => {
   const o = g.index ? g.toNonIndexed() : g;
   for (const k of Object.keys(o.attributes)) if (!keep.includes(k)) o.deleteAttribute(k);
   return o;
 }));
 // Donne une couleur unie à une forme (material vertexColors)
-const tone = (geo, hex) => {
+export const tone = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
 };
-const colored = (list) => merge(list, ['position', 'normal', 'color']);
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+export const colored = (list) => merge(list, ['position', 'normal', 'color']);
+export const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-function text(g, s, x, y, size, max, fill, stroke = null, line = 0.16) {
+export function text(g, s, x, y, size, max, fill, stroke = null, line = 0.16) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   taille(g, s, size, max);
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = size * line; g.strokeText(s, x, y); }
@@ -31,7 +31,7 @@ function text(g, s, x, y, size, max, fill, stroke = null, line = 0.16) {
 }
 
 // --- Les produits : une planche de 32 emballages dessinés (8 x 4), que toutes les formes se partagent
-const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+export const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const eyes = (g, x, y, d, r) => { for (const s of [-1, 1]) { disc(g, x + s * d, y, r, '#fff'); disc(g, x + s * d * 0.9, y + r * 0.1, r * 0.5, '#1b1512'); } };
 const DESSINS = {
   pom(g) { for (const s of [-1, 1]) disc(g, 128 + s * 52, 160, 18, '#e8b48c'); disc(g, 128, 160, 52, '#7a4526'); g.fillStyle = '#f0c39a'; g.beginPath(); g.ellipse(128, 174, 38, 34, 0, 0, 7); g.fill(); for (const s of [-1, 1]) disc(g, 128 + s * 17, 156, 6, '#17100c'); disc(g, 128, 173, 7, '#5a2f22'); g.strokeStyle = '#5a2f22'; g.lineWidth = 5; g.beginPath(); g.arc(128, 178, 15, 0.4, 2.7); g.stroke(); },
@@ -211,7 +211,7 @@ function sign3d(word) {
 }
 
 // --- Dehors : voiture (22 m, avant vers +z) et caddie
-function car() {
+export function car() {
   const slab = (pts, w, bevel) => { const s = new THREE.Shape(); pts.forEach(([z, y], i) => (i ? s.lineTo(z, y) : s.moveTo(z, y))); return new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(w - bevel * 2) / 2).rotateY(-Math.PI / 2); };
   const wheel = (z, x, r, w) => new THREE.CylinderGeometry(r, r, w, 20).rotateZ(Math.PI / 2).translate(x, 1.75, z), dark = [], shiny = [];
   const body = [slab([[-10, 1.5], [10, 1.5], [10.4, 3], [10, 4.4], [5, 5.2], [-9, 5.4], [-10.4, 4.6], [-10.4, 2.6]], 9, 0.5), slab([[-7.2, 8.4], [-1.4, 8.6], [0.2, 8.3], [0, 8.15], [-1.4, 8.3], [-7.2, 8.1]], 7.2, 0.35)];

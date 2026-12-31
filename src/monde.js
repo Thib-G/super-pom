@@ -8,6 +8,7 @@ import * as C from './ville.js';
 import { chamonix } from './montagne.js';
 import { abbaye } from './abbaye.js';
 import { supermarche } from './supermarche.js';
+import { dystopie } from './dystopie.js';
 import { TRACES, toLine } from './traces.js';
 import { createTrack, ribbon, smooth, terrainGeometry } from './track.js';
 
@@ -21,6 +22,7 @@ const AMBIANCE = {
   chamonix: { top: 0x1c5cb4, horizon: 0xc4dcf2, fog: 0xcfdfee, near: 170, far: 640, view: 1300, sun: 0xffe9c8, power: 2.7, dir: [-70, 56, -34], sky: 0xdfecff, ground: 0x9fb2c8, ambient: 1.15, clouds: 0.3 },
   abbaye: { top: 0x4a8fd0, horizon: 0xffe9c4, fog: 0xe6dfc0, near: 95, far: 360, sun: 0xffe2ac, power: 3.2, dir: [-48, 58, 56], sky: 0xf4f0ea, ground: 0x8a7f52, ambient: 1.35, clouds: 0.45 },
   supermarche: { top: 0x3f8fd8, horizon: 0xe6f1f6, fog: 0xe4ecee, near: 130, far: 430, sun: 0xfff3dc, power: 2.3, dir: [-34, 78, 46], sky: 0xffffff, ground: 0xa9a294, ambient: 1.6, clouds: 0.45 },
+  dystopie: { top: 0x38444e, horizon: 0xc9a77c, fog: 0x9f9785, near: 70, far: 330, sun: 0xffcf98, power: 2.1, dir: [58, 44, 52], sky: 0xdfe4e6, ground: 0x6d675c, ambient: 1.5, clouds: 0.55 },
 };
 
 function createSky(a) {
@@ -348,6 +350,7 @@ const DECOR = {
   chamonix: (q) => chamonix(q, { std, shader, ropeRails }),
   abbaye: (q) => abbaye(q, { std, shader }),
   supermarche: (q) => supermarche(q, { std }),
+  dystopie: (q) => dystopie(q, { std }),
   jungle(q) {
     const { N, X, mesh, scatter, spots, deal, many, edge, half, THREE: T } = q;
     const earth = X.rough([92, 62, 38], [150, 106, 66], { freq: 7, seed: 12 }), green = X.grass([44, 82, 26], [128, 168, 62], 3);

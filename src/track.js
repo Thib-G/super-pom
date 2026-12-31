@@ -12,7 +12,7 @@ export function createTrack(def) {
   const pts = curve.getSpacedPoints(n);
   const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), TX = new Float32Array(n), TZ = new Float32Array(n), K = new Float32Array(n);
   const mod = (i) => ((i % n) + n) % n, wrapS = (s) => ((s % length) + length) % length;
-  for (let i = 0; i < n; i++) { X[i] = pts[i].x; Y[i] = def.magasin ? Math.max(0, pts[i].y) : pts[i].y; Z[i] = pts[i].z; }
+  for (let i = 0; i < n; i++) { X[i] = pts[i].x; Y[i] = def.serre ? Math.max(0, pts[i].y) : pts[i].y; Z[i] = pts[i].z; }
   for (let i = 0; i < n; i++) {
     const a = mod(i - 1), b = mod(i + 1), dx = X[b] - X[a], dz = Z[b] - Z[a], d = Math.hypot(dx, dz);
     TX[i] = dx / d; TZ[i] = dz / d;
